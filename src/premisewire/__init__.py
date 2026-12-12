@@ -1,6 +1,7 @@
 """A portable language for agent observations, rule evaluation and corrections."""
 
 from .binary import pack
+from .followup import check_followup
 from .impact import impact
 from .investigation import investigate
 from .model import Event, Policy, Rule, WireError
@@ -22,7 +23,7 @@ from .runtime import evaluate
 from .store import Replica
 from .transition import explain_transition
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 __all__ = [
     "Replica",
@@ -34,6 +35,7 @@ __all__ = [
     "WireError",
     "canonical",
     "capture_network",
+    "check_followup",
     "cursor",
     "digest",
     "evaluate",

@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [receiver plan](receiver/PLAN.md) tests how the same local models interpret revised evidence across six answer orders. Two deterministic consumers check the required review step independently.
+
 The [five-agent comparison](../docs/network-results.md) tests 360 pairs of histories against independent replay. It tracks stale receipts separately from verdict changes and missing decisions.
 
 The [rerun study](../docs/rerun-results.md) compares the workflow conclusion, a dictionary of required jobs and the language across 1,152 pairs of attempts and 11 pairs within an attempt.

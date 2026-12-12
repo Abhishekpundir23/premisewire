@@ -46,7 +46,7 @@ The [five-agent experiment](docs/network-results.md) covered 840 decisions with 
 
 ### 7. Test whether a receiving model acts on the correction
 
-Freeze a new set of downstream questions before running local models. Include disagreements, unavailable writers, fresh evidence for an unchanged answer and shared causes. Compare reading history directly, reading a compact trace, a simple task-specific summary and consuming a verified answer programmatically. Match the information available and record any extra computation by the host. Rotate answer positions and record missed stale decisions, wrong claims of readiness, abstentions, prompt tokens and latency. Keep the test read-only. If direct programmatic use suffices, identify where a language model is still needed.
+The [read-only checker](docs/followup.md) and [frozen design](experiments/receiver/PLAN.md) define 60 new downstream questions. Run both local checkpoints and retain the first complete results. Include disagreements, unavailable writers, fresh evidence for an unchanged answer and shared causes. Compare reading history directly, reading a compact trace, a simple task-specific summary and consuming a verified answer programmatically. Match the information available and record any extra computation by the host. Rotate answer positions and record missed stale decisions, wrong claims of readiness, abstentions, prompt tokens and latency. Keep the test read-only. If direct programmatic use suffices, identify where a language model is still needed.
 
 ### 8. Validate a paid pilot
 

@@ -40,6 +40,19 @@ Open `trace.html`. Three verdicts changed, QA needs a fresh receipt and two inde
 
 [Write a network and verify a handoff](docs/network.md) · [Inspect a trace over MCP](docs/mcp.md#trace-a-correction-across-agents) · [See the controlled comparison](docs/network-results.md)
 
+## Check what another agent proposes
+
+Even when QA is still confident, its original evidence may be stale. Ask the receiver to check a proposed step against both histories.
+
+```sh
+before=examples/network/before.pwn
+after=examples/network/after.pwn
+premisewire trace "$before" "$after" |
+  premisewire followup - qa --before "$before" --after "$after" --proposed keep
+```
+
+This prints `"action":"refresh"` and `"matches":false`, then exits 1. Omitting the proposal returns the checked step directly. [Follow-up checks](docs/followup.md) can recommend keeping, refreshing, withdrawing, pausing or requesting evidence. They never execute the proposed action.
+
 ## Check what changed after a rerun
 
 A workflow reports success after a rerun. Two failures cleared, but the required Package job is missing from this attempt. Should a second agent trust the earlier package check? Generate an offline report and open it in your browser.
@@ -160,7 +173,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.7.0
+## Scope of v0.8.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

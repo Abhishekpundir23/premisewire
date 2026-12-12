@@ -8,6 +8,7 @@ from . import (
     WireError,
     __version__,
     canonical,
+    check_followup,
     cursor,
     digest,
     evaluate,
@@ -21,6 +22,7 @@ from . import (
     render,
     review,
 )
+from .followup import PROPOSALS
 from .protocol import MAX_BYTES, MAX_PACKET, decode
 from .receipt import receipt, verify
 from .studio import SAMPLES, sample
@@ -48,11 +50,12 @@ def _network_commands(commands):
         ("trace", "find stale decisions across two versions of a network"),
         ("why-network", "explain a changed decision using original inputs across agents"),
         ("verify-trace", "replay a trace against two trusted network sources"),
+        ("followup", "check a review step for a previously supported recommendation"),
     ):
         cmd = commands.add_parser(action, help=help_text)
         if action == "network":
             cmd.add_argument("file", help=".pwn source or - for stdin")
-        elif action == "verify-trace":
+        elif action in ("verify-trace", "followup"):
             cmd.add_argument("file", help="trace JSON or - for stdin")
             cmd.add_argument("--before", required=True, help="trusted earlier .pwn source")
             cmd.add_argument("--after", required=True, help="trusted later .pwn source")
@@ -65,6 +68,11 @@ def _network_commands(commands):
                 "--fail-on-review",
                 action="store_true",
                 help="exit 1 when any earlier decision needs review",
+            )
+        elif action == "followup":
+            cmd.add_argument("node", help="previously supported decision to check")
+            cmd.add_argument(
+                "--proposed", choices=PROPOSALS, help="exit 1 if this suggestion differs"
             )
         elif action == "why-network":
             cmd.add_argument("node", help="name of the decision to explain")
@@ -217,6 +225,17 @@ def _network_run(args):
     if args.action == "why-network":
         print(canonical(explain_network(before, after, args.node, unavailable=args.unavailable)))
         return 0
+    if args.action == "followup":
+        step = check_followup(
+            decode(_read(args.file)),
+            args.node,
+            before=before,
+            after=after,
+            unavailable=args.unavailable,
+            proposed=args.proposed,
+        )
+        print(canonical(step))
+        return int(step["matches"] is False)
     if args.action == "verify-trace":
         checked = verify_trace(
             decode(_read(args.file)), before=before, after=after, unavailable=args.unavailable
@@ -244,7 +263,7 @@ def _network_run(args):
 
 def run(args):
     action = args.action
-    if action in ("network", "trace", "why-network", "verify-trace", "mcp-trace"):
+    if action in ("network", "trace", "why-network", "verify-trace", "mcp-trace", "followup"):
         return _network_run(args)
     if action in ("from-github", "capture-github"):
         from .github import capture_run, from_run
