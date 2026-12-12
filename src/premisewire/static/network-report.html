@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Decision trace · $network</title>
+<style>
+:root {
+  --ink: #112923; --pine: #085232; --muted: #49655b; --line: #ceddd6;
+  color: var(--ink); background: #fff;
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: auto; padding: 0 clamp(16px, 4vw, 44px) 32px; max-width: 1120px; overflow-wrap: anywhere; }
+h1, h2, p, dl, dd, ul { margin: 0; }
+code, .name { font: .94em ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+code { font-weight: 540; }
+p, small, footer { color: var(--muted); }
+header, .brand, .summary, li { display: flex; align-items: center; }
+header { justify-content: space-between; padding: 18px 0; gap: 6px 14px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.brand { color: var(--pine); font-size: 1.28rem; letter-spacing: -.035em; }
+.brand svg { margin-right: 10px; width: 40px; fill: none; stroke: #138045; stroke-width: 2.8; }
+header p { font-size: .93rem; }
+.kicker { color: var(--pine); font-size: .76rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; margin: 28px 0 6px; }
+h1 { font-size: clamp(1.62rem,4vw,2.42rem); letter-spacing: -.037em; text-wrap: balance; line-height: 1.15; }
+h2 { font-size: 1.18rem; letter-spacing: -.02em; margin-bottom: 10px; }
+.summary { list-style: none; padding: 0; flex-wrap: wrap; gap: 8px 24px; margin: 16px 0 26px; }
+li { gap: 6px; color: var(--accent); font-size: .95rem; font-weight: 550; }
+li::before { box-sizing: border-box; content: ""; display: inline-block; width: .58rem; height: .58rem; border: .29rem solid; border-radius: 50%; }
+.changed { --accent: #204eac; --wash: #eaf1ff; }
+.renew { --accent: #854800; --wash: #fff0d3; }
+.blocked { --accent: #a32236; --wash: #ffeced; }
+.current { --accent: #156241; --wash: #e1f6e9; }
+.trace { margin-bottom: 26px; padding: 18px; background: #f4f8f6; border-block: 1px solid var(--line); }
+.trace p { font-size: .98rem; text-align: center; color: #31483f; }
+.trace code { font-weight: 650; color: var(--ink); }
+.flow { display: block; margin: 0 auto 14px; width: 100%; }
+.narrow { display: none; }
+.flow rect { fill: white; stroke: #bfd1c9; stroke-width: 1.25; }
+.name { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.flow circle, .action { fill: var(--accent); }
+.action { font-size: 13px; font-weight: 610; }
+.branch { stroke: #648476; fill: none; stroke-width: 2; }
+.arrow { fill: #648476; }
+table { border-collapse: collapse; table-layout: fixed; width: 100%; text-align: left; }
+th, td { padding: 12px; border-bottom: 1px solid var(--line); }
+.ref { display: block; font-size: .82rem; color: var(--muted); }
+thead th { padding-block: 8px; font-size: .84rem; background: #f4f8f6; font-weight: 600; color: var(--muted); }
+th:first-child { width: 23%; }
+th:nth-child(2), th:nth-child(3) { width: 14%; }
+th:nth-child(4) { width: 20%; }
+tbody th > code { font-weight: 650; }
+small { display: block; font-size: .85rem; }
+small code { font-weight: 400; }
+td { font-size: .92rem; }
+td:last-child { font-size: .88rem; color: var(--muted); }
+td:last-child code { color: var(--ink); }
+.label { display: inline-block; color: var(--accent); background: var(--wash); font-size: .86rem; font-weight: 600; padding: 3px 8px; border-radius: 5px; }
+footer { margin-top: 22px; font-size: .86rem; }
+footer h2 { font-size: .88rem; margin: 12px 0 4px; }
+dl { display: grid; grid-template-columns: 68px 1fr; }
+footer code { font-weight: 400; }
+@media screen and (max-width: 850px) {
+  th, td { padding-inline: 6px; }
+}
+@media screen and (max-width: 720px) {
+  .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .wide { display: none; }
+  .narrow { display: block; }
+  .trace { padding: 14px 4px; }
+  .trace p { text-align: left; padding-inline: 8px; }
+  table, tbody, th, td, tr { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  th:first-child { width: auto; background: #f4f8f6; padding: 10px; }
+  td { display: grid; grid-template-columns: 84px minmax(0,1fr); justify-items: start; padding: 5px 10px; border-bottom: none; }
+  td:first-of-type { padding-top: 10px; }
+  td:last-child { padding-bottom: 14px; }
+  td::before { content: attr(data-label); color: var(--muted); font-size: .85rem; font-weight: 500; }
+  dl { display: block; }
+  dd { margin-bottom: 8px; }
+}
+@media print {
+  :root { font-size: 10pt; }
+  body { max-width: none; padding: 0; }
+  header { padding: 0 0 10px; }
+  h1 { font-size: 21pt; }
+  h1, h2, .kicker { break-after: avoid; }
+  tr, .trace, .summary, dl { break-inside: avoid; }
+  .trace { padding: 12px 4px; }
+  .kicker, .trace, .summary, footer { margin-block: 12px; }
+  .label { padding: 2px 4px; border: 1px solid; }
+  td, th { padding: 5px 4px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 46 34" aria-hidden="true"><path d="m8 24 15-5 6-12M23 19l15 5"/>
+    <circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/></svg>
+    <b>PremiseWire</b> &nbsp;/ Trace</div>
+  <p>Network <code>$network</code></p>
+</header>
+<main>
+  <p class="kicker">Agent recommendations</p>
+  <h1>$headline</h1>
+  <ul class="summary" aria-label="Review totals">
+    <li class="changed">$changed changed</li>
+    <li class="renew">$renew to renew</li>
+    <li class="blocked">$blocked blocked</li>
+    <li class="current">$current current</li>
+  </ul>
+  <div class="trace">$diagram<p>$context</p></div>
+  <section aria-labelledby="readout">
+    <h2 id="readout">Decisions by agent</h2>
+    <table aria-labelledby="readout">
+      <thead><tr><th scope="col">Agent and goal</th><th scope="col">Before</th><th scope="col">Now</th><th scope="col">Review</th><th scope="col">Evidence</th></tr></thead>
+      <tbody>$rows</tbody>
+    </table>
+  </section>
+</main>
+<footer>
+  <p>Renew a receipt when the verdict stays the same and the evidence changes. Blocked agents need fresh input.</p>
+  <h2>Snapshot fingerprints</h2>
+  <dl>
+    <dt>Before</dt><dd><code>$before</code></dd>
+    <dt>After</dt><dd><code>$after</code></dd>
+  </dl>
+</footer>
+</body>
+</html>

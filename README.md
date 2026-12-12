@@ -27,6 +27,19 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Trace one correction across several agents
+
+A build result is withdrawn. QA has an independent device pass, so its answer still holds. Packaging needs the build and changes its answer. A coordinator sees both reports. There is only one underlying correction.
+
+```sh
+premisewire trace examples/network/before.pwn examples/network/after.pwn --format html > trace.html
+premisewire why-network examples/network/before.pwn examples/network/after.pwn coordinator
+```
+
+Open `trace.html`. Three verdicts changed, QA needs a fresh receipt and two independent decisions remain current. The explanation identifies the single original input `build:checks.pass`. A `use build as built` declaration passes the upstream decision into a local rule and records exactly which evidence it relied on.
+
+[Write a network and verify a handoff](docs/network.md) · [Inspect a trace over MCP](docs/mcp.md#trace-a-correction-across-agents) · [See the controlled comparison](docs/network-results.md)
+
 ## Check what changed after a rerun
 
 A workflow reports success after a rerun. Two failures cleared, but the required Package job is missing from this attempt. Should a second agent trust the earlier package check? Generate an offline report and open it in your browser.
@@ -131,6 +144,7 @@ Run `python examples/relay.py` to see the correction path. A local receipt can r
 | Exchange updates or implement a compatible producer | [Protocol v1](docs/protocol.md) and [Node.js 22+ writer](integrations/node/README.md) |
 | Test a correction across persistent replicas | [Two writers and a reviewer in a local demo](examples/relay.py) |
 | Let a model query and simulate evidence | [Read-only MCP tools](docs/mcp.md) |
+| Connect decisions and follow a correction across agents | [Network language](docs/network.md) and [Node.js trace verifier](integrations/node/README.md#verify-a-correction-across-agents) |
 | Track a recommendation across GitHub Actions attempts | [Offline comparison](docs/reruns.md) and [release review pilot](docs/pilot.md) |
 | Reproduce the model trial and byte counts | [Experiments and limitations](experiments/README.md) |
 
@@ -146,7 +160,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.6.0
+## Scope of v0.7.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

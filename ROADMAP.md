@@ -2,12 +2,13 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.6.0
+## What works in 0.7.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
 - A reviewer can [inspect draft reports](docs/review.md), defer uncertain readings, see which edits change a verdict together and share the outcome with a read-only agent. Drafts stay outside committed history.
 - An agent can [explain a changed decision](docs/reruns.md) and pass a GitHub checks comparison to Python or Node.js for independent verification against trusted captures.
+- [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - The [model control](experiments/paired.md) found no verdict advantage over a hand-written release checker. The [transport study](docs/transport-results.md) shows where compact messages help and where cursor traffic overwhelms the gains.
 - The [pilot](docs/pilot.md) is a proposed experiment. No buyer data or revenue is represented in these results.
 
@@ -37,12 +38,16 @@ In [64 synthetic reviews](docs/review-results.md) adaptive inspection used 144 c
 
 In [1,152 synthetic pairs](docs/rerun-results.md), relying on the overall workflow conclusion missed 114 of 660 verdict changes. A dictionary keyed by job name matched every verdict and minimum explanation. In 492 pairs the answer stayed the same while the earlier receipt became stale. Python and Node.js checked the same reports across all 729 pairs of three-job states. Replaying seven first attempts from this project reproduced four previously saved receipts and rejected all 21 cross-run pairs. Real partial reruns still need validation.
 
-## Next engineering experiments
-
 ### 6. Follow a correction through multiple agents
 
-Test a release assistant that cites a build check, a QA assistant that relies on the same check and a coordinator that depends on both. Determine which earlier recommendations need review after a correction. Distinguish unchanged conclusions with new evidence, independent corroboration, unrelated updates, duplicate deliveries and missing upstream information. Reject circular references. Compare with rechecking everything and replaying from the original observations. Measure missed stale decisions and unnecessary reviews separately. Keep all decisions read-only.
+The [five-agent experiment](docs/network-results.md) covered 840 decisions with every source available. Of 612 stale receipts, 136 still carried the same verdict. A queue tracking active observations matched every review list. A further 960 decisions included 460 blocked by missing sources. Across both panels [exhaustive substitutions](tests/test_network_explanations.py) matched every explanation, including 32 cases requiring joint changes. These results measure which decisions were flagged. Both network versions were evaluated in full.
 
-### 7. Validate a paid pilot
+## Next engineering experiments
+
+### 7. Test whether a receiving model acts on the correction
+
+Freeze a new set of downstream questions before running local models. Include disagreements, unavailable writers, fresh evidence for an unchanged answer and shared causes. Compare reading history directly, reading a compact trace, a simple task-specific summary and consuming a verified answer programmatically. Match the information available and record any extra computation by the host. Rotate answer positions and record missed stale decisions, wrong claims of readiness, abstentions, prompt tokens and latency. Keep the test read-only. If direct programmatic use suffices, identify where a language model is still needed.
+
+### 8. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

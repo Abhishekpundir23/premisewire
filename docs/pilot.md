@@ -28,6 +28,10 @@ Required job names match exactly, with 1–16 distinct names. A successful compl
 
 For a rerun, use [attempt-specific captures](reruns.md) of the same workflow and commit. Compare the two against the original receipt. Have a second reader verify the report using independently stored fingerprints. Record which jobs need review, whether the answer changed and how long the reviewer needed to reconcile it. Keep the team's preferred job-by-job comparison as a control. It matched every verdict in the [synthetic experiment](rerun-results.md).
 
+## Check who relied on the earlier answer
+
+For two observations of a single attempt, use [a network of decision records](network.md#connect-a-checks-document) to follow the checks into QA, packaging and a downstream recommendation. Compare the review list with the customer's own dependency map. Measure how many reviews confirmed a different answer, how many required fresh evidence for the same answer, and how many were blocked. If the team cares only about changed verdicts, record that separately. Cross-attempt comparisons stay in the rerun tool because a new attempt starts a different history.
+
 ## Offer to test with a buyer
 
 Proposed fixed-price discovery pilot for **US$500** over two weeks, subject to buyer feedback. The price is an untested hypothesis. No customer commitments are implied.

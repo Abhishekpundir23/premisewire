@@ -4,7 +4,15 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import replace
 
-from .engine import _atom, _canonical_rules, _dependencies, _graph, _propagate_masks, _status
+from .engine import (
+    _atom,
+    _canonical_rules,
+    _dependencies,
+    _Graph,
+    _graph,
+    _propagate_masks,
+    _status,
+)
 from .model import Event, Policy, WireError
 from .protocol import _Log, policy_id
 
@@ -73,7 +81,15 @@ def explain_transition(
     if not isinstance(goal, str) or (goal not in inputs and goal not in graph):
         raise WireError(f"expected a declared, unsigned goal, got {goal!r}")
 
-    start, end = _active(old), _active(new)
+    return {
+        "before_snapshot": old.digest(),
+        "after_snapshot": new.digest(),
+        **_explain_states(graph, goal, _active(old), _active(new)),
+    }
+
+
+def _explain_states(graph: _Graph, goal: str, start: set[str], end: set[str]) -> dict:
+    """Find sufficient subsets in an already validated and aligned rule graph."""
     changed = sorted({_atom(literal) for literal in start ^ end})
     relevant = _dependencies(goal, graph)
     names = [a for a in changed if a in relevant]
@@ -97,13 +113,7 @@ def explain_transition(
     last = 1 << (count - 1)
     first_status = _status(bool(positive & 1), bool(negative & 1))
     last_status = _status(bool(positive & last), bool(negative & last))
-    result = {
-        "before_snapshot": old.digest(),
-        "after_snapshot": new.digest(),
-        "before": first_status,
-        "after": last_status,
-        "changed": changed,
-    }
+    result = {"before": first_status, "after": last_status, "changed": changed}
     if first_status == last_status:
         return dict(result, minimum=True, sets=[], total=0, truncated=False)
     if not exact:

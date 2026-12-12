@@ -94,6 +94,27 @@ For example, marking `scheduler:1` unclear and having `scheduler:3` withdraw `re
 
 The summary includes the snapshot digest, proposal identifier and relevant report IDs. It omits source text, target maps and detailed issue messages. The 8 KiB budget preserves the entire set of required assertions and joint edits. Use [Studio or the original proposal](review.md) to read the reports locally.
 
+## Trace a correction across agents
+
+Launch a separate, read-only server with the two [network versions](network.md) chosen by the host.
+
+```sh
+premisewire mcp-trace examples/network/before.pwn examples/network/after.pwn
+```
+
+This mode exposes exactly two tools. Both report the same earlier and later network fingerprints. Requests cannot choose files, add observations or change availability. The examples below are tool arguments.
+
+| Tool | Arguments | Result in the example |
+| --- | --- | --- |
+| `list_decisions` | `{}` | Lists four decisions to review. Build, packaging and the coordinator changed verdicts. QA needs to renew its receipt. Docs and support remain current. |
+| `inspect_decision` | `{"node":"coordinator"}` | Returns the earlier and later verdicts, the two affected direct readers, one underlying origin and the smallest example `["build:checks.pass"]`. |
+
+For changed verdicts, `example` shows one complete group of original input changes. `total` counts all tied minimum groups. Beyond 16 relevant input changes the summary returns `minimum=false` with null `example` and `total`. For unchanged or blocked decisions all three fields are absent. A receipt renewal can therefore have nonempty `origins` with no example.
+
+Restart with `--unavailable qa` to mark QA unreachable. Both QA and the coordinator have `state="blocked"`, `after=null` and `missing=["qa"]`. The old answer still appears under `before`. Clients must check the state before using a verdict. Restart with fresh local histories to see new evidence.
+
+Summaries omit observation text and stay within 8 KiB. Node names, goal names, input labels, dependency relationships and verdicts can still be sensitive. Share only with an authorized client. A verified local comparison describes a record and carries no release permission.
+
 ## Interpret the result
 
 - The client receives `structuredContent` plus an equivalent serialized JSON text block for compatibility. Check `isError` first.

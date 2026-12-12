@@ -73,3 +73,31 @@ JS
 ```
 
 Pass the original compact UTF-8 JSON as bytes or text, with at most one final LF. The verifier throws on mismatched fingerprints, incompatible captures or any difference from the recomputed canonical report. It derives required-job verdicts and minimum explanations directly from pass, failure and unknown states. It compares the pinned receipts without recreating them. The host authenticates the captures and checks freshness. Even a verified result grants no release authority.
+
+## Verify a correction across agents
+
+A build correction can reach a coordinator through both packaging and QA. QA may have an independent reason to stand by its verdict. The coordinator still needs to see that its supporting evidence changed.
+
+The following demo uses the [two bundled histories](../../examples/network). Run it from the checkout with PremiseWire installed. The first two commands produce trusted captures from local records. The third checks that every writer’s earlier history is a prefix of its later history and prepares the handoff.
+
+```sh
+premisewire network examples/network/before.pwn > old-network.json
+premisewire network examples/network/after.pwn > new-network.json
+premisewire trace examples/network/before.pwn examples/network/after.pwn > trace.json
+node --input-type=module <<'JS'
+import { readFileSync } from 'node:fs';
+import { verifyTrace } from './integrations/node/verify-trace.mjs';
+const pin = file => JSON.parse(readFileSync(file, 'utf8')).fingerprint;
+const trace = verifyTrace(
+  readFileSync('trace.json'), pin('old-network.json'), pin('new-network.json')
+);
+console.log(trace.changed, trace.renew, trace.current);
+console.log(trace.nodes.coordinator.origins, trace.nodes.coordinator.via);
+JS
+```
+
+The build, release and coordinator verdicts change. QA needs a new receipt for the same verdict. The guide and support decisions stay current. The coordinator lists one origin, `build`, and two paths via `qa` and `release`. Try adding `--unavailable qa` to both the **later** capture and the trace command. QA and the coordinator appear in `trace.blocked`, with no current verdict to rely on.
+
+Use Node.js 22+ with the original compact UTF-8 JSON as bytes or text, allowing one trailing LF. The verifier checks the two pins, network bindings, receipt hashes, unavailable dependencies, correction routes and review lists. A mismatch throws. Senders cannot supply their own trusted pins. Obtain both fingerprints independently, in order, from a trusted process that validated the paired histories.
+
+The captures contain verdicts and hashes. They omit event text and rules, so Node cannot replay local decisions or prove that a writer preserved its earlier history. For that check, use `premisewire verify-trace trace.json --before examples/network/before.pwn --after examples/network/after.pwn` with the trusted sources and matching availability flags.

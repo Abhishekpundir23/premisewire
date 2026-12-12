@@ -7,6 +7,14 @@ from .protocol import _hash, policy_id
 from .runtime import evaluate
 
 
+def _active_facts(events, retired, dependencies):
+    return {
+        e.id: _hash([e.id, e.value, e.evidence])
+        for e in events
+        if e.kind == "assert" and e.id not in retired and e.value.removeprefix("!") in dependencies
+    }
+
+
 def receipt(policy: Policy, events, goal: str) -> dict:
     """Commit to the active observations in the complete dependency cone.
 
@@ -29,11 +37,7 @@ def receipt(policy: Policy, events, goal: str) -> dict:
                 dependencies.add(atom)
                 stack.append(atom)
     retired = set(result["retracted"])
-    facts = {
-        e.id: _hash([e.id, e.value, e.evidence])
-        for e in events
-        if e.kind == "assert" and e.id not in retired and e.value.removeprefix("!") in dependencies
-    }
+    facts = _active_facts(events, retired, dependencies)
     return {
         "format": "premisewire/receipt/1",
         "policy": policy_id(policy),

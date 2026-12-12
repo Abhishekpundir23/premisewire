@@ -4,6 +4,7 @@ from .binary import pack
 from .impact import impact
 from .investigation import investigate
 from .model import Event, Policy, Rule, WireError
+from .network import capture_network, explain_network, trace_network, verify_trace
 from .protocol import (
     canonical,
     cursor,
@@ -21,7 +22,7 @@ from .runtime import evaluate
 from .store import Replica
 from .transition import explain_transition
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 __all__ = [
     "Replica",
@@ -32,9 +33,11 @@ __all__ = [
     "Rule",
     "WireError",
     "canonical",
+    "capture_network",
     "cursor",
     "digest",
     "evaluate",
+    "explain_network",
     "explain_transition",
     "impact",
     "investigate",
@@ -46,4 +49,6 @@ __all__ = [
     "policy_id",
     "render",
     "review",
+    "trace_network",
+    "verify_trace",
 ]

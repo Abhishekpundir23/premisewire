@@ -1,9 +1,10 @@
-"""Read-only MCP tools over one immutable document, served on local stdio."""
+"""Read-only MCP tools over an immutable document or network trace on local stdio."""
 
 from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Iterable
 from typing import Any
 
 from . import (
@@ -268,8 +269,68 @@ def _client_info(value: Any) -> bool:
     )
 
 
+class _Trace:
+    """A separate tool set with no source arguments or observation text."""
+
+    def __init__(self, before: str, after: str, unavailable: Iterable[str]):
+        from .network import _pair, _trace, _unavailable
+
+        self.old, self.new = _pair(before, after)
+        self.absent = _unavailable(self.new, unavailable)
+        self.report = _trace(self.old, self.new, self.absent)
+        self.pins = {f"{k}_snapshot": self.report[k]["fingerprint"] for k in ("before", "after")}
+        self.tools = {
+            "list_decisions": _tool(
+                "list_decisions",
+                "Find earlier decisions needing review. Changed means a different verdict, "
+                "renew means the same verdict with different evidence, and blocked means "
+                "a missing snapshot. Current decisions have matching receipts.",
+            ),
+            "inspect_decision": _tool(
+                "inspect_decision",
+                "Trace one decision to all affected sources. For a changed verdict, example "
+                "lists one hypothetical group of original inputs sufficient to explain it. "
+                "A null after means unavailable. No result grants approval.",
+                node={"type": "string", "enum": sorted(self.new.nodes)},
+            ),
+        }
+        self.examples: dict[str, Json] = {}
+
+    def call(self, name: str, args: Json) -> Json:
+        from .network import _explain
+
+        _validate_args(self.tools[name]["inputSchema"], args)
+        if name == "list_decisions":
+            keys = ("review", "changed", "renew", "blocked", "current")
+            return {**self.pins, **{k: self.report[k] for k in keys}}
+        node = args["node"]
+        change = self.report["nodes"][node]
+        summary = {
+            **self.pins,
+            "node": node,
+            "goal": self.new.nodes[node].goal,
+            "before": self.report["before"]["nodes"][node]["status"],
+            "after": self.report["after"]["nodes"][node]["status"],
+            **change,
+        }
+        if change["state"] == "changed":
+            if node not in self.examples:
+                why = _explain(self.old, self.new, node, self.absent)
+                # One whole group fits the 8 KiB budget at the exact limit.
+                # For larger searches never show a partial group as sufficient.
+                self.examples[node] = {
+                    "example": why["sets"][0] if why["minimum"] else None,
+                    "total": why["total"],
+                    "minimum": why["minimum"],
+                }
+            summary.update(self.examples[node])
+        if len(_json(summary)) > 8192:
+            raise WireError("decision summary exceeds 8 KiB")
+        return summary
+
+
 class _Server:
-    def __init__(self, snapshot: _Snapshot):
+    def __init__(self, snapshot: _Snapshot | _Trace):
         self.snapshot = snapshot
         self.legacy_initialized = False
         self.legacy_ready = False
@@ -380,7 +441,15 @@ def _unique_fields(pairs: list[tuple[str, Any]]) -> Json:
 
 def serve(source: str, *, proposal: Json | None = None, decisions: Json | None = None) -> None:
     """Validate the snapshot and any opt-in review before accepting requests."""
-    server = _Server(_Snapshot(source, proposal=proposal, decisions=decisions))
+    _serve(_Server(_Snapshot(source, proposal=proposal, decisions=decisions)))
+
+
+def serve_trace(before: str, after: str, *, unavailable: Iterable[str] = ()) -> None:
+    """Validate both network versions and serve only their read-only comparison."""
+    _serve(_Server(_Trace(before, after, unavailable)))
+
+
+def _serve(server: _Server) -> None:
     stream = sys.stdin.buffer
     while line := stream.readline(_MAX_LINE + 1):
         if len(line) > _MAX_LINE:

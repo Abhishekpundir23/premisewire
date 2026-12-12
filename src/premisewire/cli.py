@@ -41,12 +41,49 @@ def _read(path, limit=MAX_BYTES):
     return _read_bytes(path, limit).decode("utf-8")
 
 
+def _network_commands(commands):
+    for action, help_text in (
+        ("network", "evaluate a network of agent decisions"),
+        ("mcp-trace", "serve one read-only network comparison over MCP stdio"),
+        ("trace", "find stale decisions across two versions of a network"),
+        ("why-network", "explain a changed decision using original inputs across agents"),
+        ("verify-trace", "replay a trace against two trusted network sources"),
+    ):
+        cmd = commands.add_parser(action, help=help_text)
+        if action == "network":
+            cmd.add_argument("file", help=".pwn source or - for stdin")
+        elif action == "verify-trace":
+            cmd.add_argument("file", help="trace JSON or - for stdin")
+            cmd.add_argument("--before", required=True, help="trusted earlier .pwn source")
+            cmd.add_argument("--after", required=True, help="trusted later .pwn source")
+        else:
+            cmd.add_argument("before", help="earlier .pwn source")
+            cmd.add_argument("after", help="later .pwn source extending all earlier histories")
+        if action == "trace":
+            cmd.add_argument("--format", choices=("json", "html"), default="json")
+            cmd.add_argument(
+                "--fail-on-review",
+                action="store_true",
+                help="exit 1 when any earlier decision needs review",
+            )
+        elif action == "why-network":
+            cmd.add_argument("node", help="name of the decision to explain")
+        cmd.add_argument(
+            "--unavailable",
+            action="append",
+            default=[],
+            metavar="NODE",
+            help="withhold this node in the latest snapshot, repeat as needed",
+        )
+
+
 def _parser():
     parser = argparse.ArgumentParser(
         prog="premisewire", description="Share, query and replay agent evidence"
     )
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="action", required=True)
+    _network_commands(commands)
     for action, help_text in (
         ("from-github", "convert a gh run view export to an evidence document"),
         ("capture-github", "capture required checks from a specific GitHub run attempt"),
@@ -161,8 +198,54 @@ def _review_files(args):
     return proposal, decisions
 
 
+def _network_run(args):
+    from .network import capture_network, explain_network, trace_network, verify_trace
+
+    if args.action == "network":
+        print(canonical(capture_network(_read(args.file), unavailable=args.unavailable)))
+        return 0
+    if args.action == "mcp-trace":
+        from .mcp import serve_trace
+
+        if "-" in (args.before, args.after):
+            raise WireError("MCP reserves standard input, specify two local files")
+        serve_trace(_read(args.before), _read(args.after), unavailable=args.unavailable)
+        return 0
+    if (args.before, args.after, getattr(args, "file", None)).count("-") > 1:
+        raise WireError("at most one network input can use stdin")
+    before, after = _read(args.before), _read(args.after)
+    if args.action == "why-network":
+        print(canonical(explain_network(before, after, args.node, unavailable=args.unavailable)))
+        return 0
+    if args.action == "verify-trace":
+        checked = verify_trace(
+            decode(_read(args.file)), before=before, after=after, unavailable=args.unavailable
+        )
+        print(
+            canonical(
+                {
+                    "verified": True,
+                    "before": checked["before"]["fingerprint"],
+                    "after": checked["after"]["fingerprint"],
+                    "review": checked["review"],
+                }
+            )
+        )
+        return 0
+    report = trace_network(before, after, unavailable=args.unavailable)
+    if args.format == "html":
+        from .network_report import render_trace
+
+        print(render_trace(report), end="")
+    else:
+        print(canonical(report))
+    return int(args.fail_on_review and bool(report["review"]))
+
+
 def run(args):
     action = args.action
+    if action in ("network", "trace", "why-network", "verify-trace", "mcp-trace"):
+        return _network_run(args)
     if action in ("from-github", "capture-github"):
         from .github import capture_run, from_run
 
