@@ -73,7 +73,7 @@ These are counterfactuals. They do not modify evidence or authorize action. They
 
 ## Bounded search
 
-The forward verdict and its support are exact under these rules. Only the frontier search has an approximation budget.
+The forward verdict and its support are exact under these rules. The frontier search and the large-case question planner each use a finite search budget.
 
 The solver tracks separate conditions for each rule firing and failing. Each condition is a disjunction of cases. A case specifies required and forbidden input resolutions. Conjunction joins compatible cases. Disjunction drops redundant cases. To establish a sign, a matching proof must fire and every opposing proof must fail. This last check matters when one observation affects multiple paths. Every returned plan is replayed through the forward evaluator.
 
@@ -102,3 +102,57 @@ No retractions are appended. A fresh run against the same inputs gives the same 
 The implementation allocates one bit for the observed state and one for each active assertion. In each alternate state, exactly the corresponding assertion is absent. For each sign the engine takes the union of contributing observations. Each rule evaluates all alternatives in parallel using integer bit operations. For a literal to participate in a proof, its own sign must be supported and its opposite absent in that same alternative. Taking the union of firing rules then determines the derived supports. Comparing the two sign masks with the observed state gives the exact changes in one traversal of the policy graph.
 
 The calculation works at the event limit and is independent of the bounded frontier search. The [impact tests](../tests/test_impact.py) cross-check ordinary retraction and replay for all 64 assignments of three four-state inputs. It does not test simultaneous withdrawals, estimate which source is more reliable, or recommend discarding inconvenient evidence.
+
+## Choosing the next question
+
+An agent can ask which **one** open observation to investigate next. This differs from pursuing the shortest proof of a desired verdict. The planner considers all four outcomes, including an unresolved result. An apparently supported decision may still have an open path to a conflict.
+
+```sh
+premisewire example delivery > delivery.pw
+premisewire investigate delivery.pw delivery.verified --step 0
+premisewire investigate delivery.pw delivery.verified --step 4 --unavailable depot.receipt
+```
+
+At step zero the planner chooses `direct.route`. No answer alone would establish delivery. The `witness` shows why the route matters. Assuming a depot receipt, an indirect route establishes delivery. A direct route would leave the result unknown because a transfer record is still missing.
+
+| Replay step | Evidence on file | Result | Next question |
+| --- | --- | --- | --- |
+| 0 | None | Unknown | Was the route direct? |
+| 1 | Indirect route | Unknown | Does the depot have a receipt? |
+| 2 | Depot receipt confirmed | Supported | None |
+| 3 | Depot withdrew the receipt | Unknown | Can the depot verify a replacement? |
+| 4 | Vendor receipt, depot unavailable for this call | Unknown | Is the transfer recorded? |
+| 5 | Transfer recorded | Supported | None |
+
+The current history stays intact. This Python example runs against a selected snapshot from the [delivery sample](../src/premisewire/samples/delivery.pw).
+
+```python
+from pathlib import Path
+from premisewire import investigate, parse
+
+policy, history = parse(Path("delivery.pw").read_text(encoding="utf-8"))
+plan = investigate(policy, history[:4], "delivery.verified", unavailable=["depot.receipt"])
+assert plan["status"] == "unknown"
+assert plan["question"]["atom"] == "transfer.logged"
+assert plan["question"]["outcomes"]["supported"] == "supported"
+```
+
+### Interpreting the result
+
+- `status` is the observed verdict. `snapshot` is the digest of the validated history. `hypothetical` marks the comparison. Recompute on new evidence.
+- `question.atom` is an unknown or conflicted input reachable through the goal's rules. `sources` lists authorized writers. `positive` and `negative` contain their current assertion IDs. `withdrawals` lists those IDs whose removal in isolation would change the goal. There can be several opposing assertions, so both possible resolutions can matter even when no single withdrawal suffices.
+- `outcomes` shows the immediate goal verdict if the input becomes supported, becomes refuted or stays unchanged. `witness.given` lists hypothetical changes to other inputs and `witness.outcomes` compares the three answers assuming those changes. An empty list means the answer already matters on its own.
+- `stable: true` means all remaining combinations of answers leave the current four-state verdict unchanged. A goal can be stably unknown. `stable: false` comes with a distinguishing example. `stable: null` means search was inconclusive. When `question` is null, always check `stable` before stopping.
+- `unavailable` is a per-call list of distinct unsigned input names held fixed for the current review. Add an input to this list if investigating it produced no conclusive answer. Pass the full list when asking again. Removing it makes the input eligible again. This has no effect on saved evidence or receipts.
+
+A question concerns the state of one input. A missing fact may need a new signed assertion. A disputed input requires the owners of **all** active contrary assertions to withdraw them. An additional vote cannot settle it. The planner assumes that every eligible input can resolve either way or stay as it is. It holds already settled inputs fixed. It does not model new contradictions, unrelated corrections, elapsed time, writer availability, observation reliability or the remaining event capacity. Use normal validated observations for any update. A suggestion never authorizes a withdrawal.
+
+### How the choice is made
+
+**Exact mode** covers up to seven open inputs in the dependency graph after exclusions. For each input the planner models three equally weighted, independent answers. Each question costs one unit, even when several writers must investigate. There are at most 2,187 complete assignments. The engine evaluates all of them together using one bit per assignment for each signed literal.
+
+Consider a set of assignments still consistent with the answers so far. If they all give the same verdict, stop. Otherwise try each unasked input. Charge one question for every assignment in the set and add the optimal costs of the three answer branches. Pick the smallest total. Memoization limits this search to at most 16,384 distinct subproblems. Ties favor disputes, then lexical order. Divide `cost.questions` by `cost.worlds` for the average under these assumptions. The witness uses the fewest other resolutions needed to demonstrate a difference for the selected question.
+
+**Bounded mode** covers larger graphs. The planner reuses the frontier solver with the unavailable inputs fixed. It searches for a change in either sign of the goal's raw support, so a move from supported to conflict also counts. It chooses a shortest retained plan and replays it. Even if search was truncated, the initial and final verdicts differ. Repeatedly halving this sequence of changes isolates a single question with different outcomes in a specific context. A missing plan proves stability only when both sign searches are complete. The same limits of 64 cases per condition and 65,536 case pairs apply to this search. Bounded mode reports no optimal cost.
+
+The [independent replay tests](../tests/test_investigate_oracle.py) compare every partial investigation in four small policies against exhaustive adaptive decision trees. See the [five-workflow comparison](questions-results.md) for the baseline results and their limits.

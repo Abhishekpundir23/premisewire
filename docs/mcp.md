@@ -1,6 +1,6 @@
 # Query a snapshot from an AI client
 
-The local Model Context Protocol (MCP) adapter loads one PremiseWire document at startup. An agent can inspect a conclusion, test a hypothetical assertion and compare both answers against the same snapshot. No call can modify the document, read another file or initiate an external action.
+The local Model Context Protocol (MCP) adapter loads one PremiseWire document at startup. An agent can inspect a conclusion, test a hypothetical assertion and identify which unresolved input to investigate next. No call can modify the document, read another file or initiate an external action.
 
 ## Connect
 
@@ -43,6 +43,33 @@ Ask your client to make these three calls in order. The bundled sample ends with
 
 A hypothetical assertion leaves earlier assertions active. To resolve this particular conflict in the real history, the reviewer would need to withdraw the disputed assertion and supply the corrected observation through the normal write path. The MCP tools cannot do that.
 
+## Find the next question
+
+Consider an earlier point in the release sample, when CI reported a pass and QA reported a failure. To reproduce that snapshot in the CLI, run these commands from the repository root.
+
+```sh
+premisewire investigate src/premisewire/samples/release.pw release.ready --step 4
+premisewire investigate src/premisewire/samples/release.pw release.ready --step 4 --unavailable tests.pass
+```
+
+For the same inquiry over MCP, start the server with a copy of the sample ending at event `qa:1`. Call `next_question` with `{"goal":"release.ready"}`. The tool suggests investigating `tests.pass`. The current release status is `unknown`. The `question.outcomes` object compares hypothetical resolutions.
+
+| Resolution of the test dispute | Resulting release status |
+| --- | --- |
+| `supported` | `supported` |
+| `refuted` | `refuted` |
+| `unchanged` | `unknown` |
+
+The question identifies authorized sources, active support IDs on both sides and individual withdrawals that would change the goal. A resolution assumes all contrary support has been removed. Adding another passing assertion alone would leave the disagreement intact. When several facts need to change together, a `witness` can show the other input resolutions under which the question matters.
+
+If the inquiry is inconclusive, call `next_question` with `{"goal":"release.ready","unavailable":["tests.pass"]}`. The result has `question: null` and `stable: true`. Here the only remaining question has been set aside, so the status stays `unknown`. Stability is conditional on holding settled and unavailable inputs fixed. It gives no assurance about future corrections. A null `stable` means the planner could not establish stability either way.
+
+Pass all unavailable inputs on each call as a list of distinct unsigned input names. In the CLI repeat `--unavailable` once per input. When new evidence arrives, reload the revised document and reassess which inputs are still unavailable. The server never records a hypothetical answer.
+
+The MCP result shows up to eight support IDs per sign. `positive_count` and `negative_count` give the totals. The tool omits a witness as a whole if needed to fit the 8 KiB summary. Check `truncated` for omitted details and `mode` for exact or bounded planning. The CLI returns the full planner output.
+
+In exact mode, divide `cost.questions` by `cost.worlds` to get the average number of questions under the planner’s equal weighting of all three answers. For this dispute, three questions across three possible answers means one question on average. The result describes a model of the inquiry. Actual people may find some questions harder to answer than others.
+
 ## Interpret the result
 
 - The client receives `structuredContent` plus an equivalent serialized JSON text block for compatibility. Check `isError` first.
@@ -50,7 +77,7 @@ A hypothetical assertion leaves earlier assertions active. To resolve this parti
 - `positive` and `negative` contain direct rule or event IDs supporting each sign. `premises` shows the states of direct rule inputs. Call `inspect_state` on an input to trace the next layer.
 - `frontier` describes ways to resolve unsettled inputs. Each inner list is one complete set of conditions. A resolution can require withdrawing contradictory evidence. See [evaluation semantics](semantics.md).
 - For `inspect_state`, `withdrawal_count` is the number of active assertions whose individual withdrawal would change the goal. `withdrawals` lists up to eight of those event IDs with the hypothetical resulting status. The top-level status still describes the loaded snapshot. To see every effect, use `premisewire impact FILE GOAL`.
-- A reply includes up to eight direct support IDs per sign, six direct rules and three resolution sets per sign. To reserve room for metadata within an 8 KiB summary, when the core fields exceed 7,680 compact JSON bytes, it omits rules, premise states and resolution sets together. `truncated: true` signals omitted detail or a bounded search. Inspect the original document for a complete history.
+- `inspect_state` and `simulate_claim` include up to eight direct support IDs per sign, six direct rules and three resolution sets per sign. To reserve room for metadata within an 8 KiB summary, when the core fields exceed 7,680 compact JSON bytes, they omit rules, premise states and resolution sets together. `truncated: true` signals omitted detail or a bounded search. Inspect the original document for a complete history.
 
 ## Scope and trust
 
@@ -68,7 +95,7 @@ Run the protocol tests without any MCP packages.
 PYTHONPATH=src python3 -m unittest discover -s tests -p test_mcp.py -v
 ```
 
-The following optional client smoke test uses the Python MCP SDK in a separate environment and the bundled sample. From the repository root, run it with [uv](https://docs.astral.sh/uv/) installed. It exercises client discovery and both tools without a model account.
+The following optional client smoke test uses the Python MCP SDK in a separate environment and the bundled sample. From the repository root, run it with [uv](https://docs.astral.sh/uv/) installed. It exercises client discovery and all three tools without a model account.
 
 ```sh
 uv run --no-project --with mcp==2.3.0 python - <<'PY'
@@ -89,16 +116,19 @@ async def check():
     )
     async with Client(launch) as client:
         tools = await client.list_tools()
-        assert {t.name for t in tools.tools} == {"inspect_state", "simulate_claim"}
+        assert {t.name for t in tools.tools} == {"inspect_state", "simulate_claim", "next_question"}
         query = {"goal": "release.ready"}
         trial = dict(query, agent="reviewer", literal="review.clear")
         before = await client.call_tool("inspect_state", query)
         simulated = await client.call_tool("simulate_claim", trial)
+        plan = await client.call_tool("next_question", query)
         after = await client.call_tool("inspect_state", query)
         assert before.structured_content == after.structured_content
         assert before.structured_content["status"] == "refuted"
         assert simulated.structured_content["status"] == "unknown"
-        print(client.protocol_version, "inspection and simulation passed")
+        assert plan.structured_content["question"] is None
+        assert plan.structured_content["stable"]
+        print(client.protocol_version, "inspection, simulation and planning passed")
 
 
 asyncio.run(check())

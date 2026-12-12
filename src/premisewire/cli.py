@@ -12,6 +12,7 @@ from . import (
     digest,
     evaluate,
     impact,
+    investigate,
     load_packet,
     pack,
     packet,
@@ -63,6 +64,7 @@ def _parser():
     for action, help_text in (
         ("check", "validate a document and print its fingerprint"),
         ("impact", "find single withdrawals that change a goal"),
+        ("investigate", "suggest the next input to check and compare hypothetical outcomes"),
         ("ask", "explain an unsigned goal"),
         ("receipt", "capture the active evidence behind a goal"),
         ("verify", "compare a saved receipt against the current document"),
@@ -75,8 +77,20 @@ def _parser():
         cmd.add_argument("file", help="path to a .pw source file")
         if action not in ("mcp", "merge"):
             cmd.add_argument("--step", type=int, help="use only the first N events")
-        if action in ("ask", "impact", "receipt", "verify"):
+        if action in ("ask", "impact", "investigate", "receipt", "verify"):
             cmd.add_argument("goal")
+        if action == "investigate":
+            cmd.description = (
+                "Compare hypothetical answers for the next unresolved input. "
+                "Read the current verdict in status. No changes to evidence."
+            )
+            cmd.add_argument(
+                "--unavailable",
+                action="append",
+                default=[],
+                metavar="ATOM",
+                help="hold an inconclusive input fixed for this inquiry, repeat as needed",
+            )
         if action == "verify":
             cmd.add_argument("receipt_file")
         if action == "send":
@@ -127,6 +141,8 @@ def run(args):
         result = {"session": policy.name, "digest": digest(policy, events), "events": len(events)}
     elif action == "impact":
         result = impact(policy, events, args.goal)
+    elif action == "investigate":
+        result = investigate(policy, events, args.goal, unavailable=args.unavailable)
     elif action == "ask":
         result = evaluate(policy, events, args.goal)
     elif action == "receipt":

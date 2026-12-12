@@ -1,7 +1,7 @@
 """Evaluate a validated policy and explain which unresolved observations matter."""
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Set
 from dataclasses import dataclass
 from graphlib import CycleError, TopologicalSorter
 from itertools import chain, islice, product
@@ -55,6 +55,30 @@ def _propagate(inputs: _States, graph: _Graph) -> tuple[_States, set[str]]:
     return states, fired
 
 
+def _propagate_masks(graph: _Graph, support: dict[str, int], worlds: int) -> None:
+    """Derive signed support for parallel scenarios, one bit per scenario.
+
+    The caller supplies the input masks in a dictionary that defaults to zero.
+    A conflict blocks both signs in exactly the scenarios where it arises.
+    """
+    for rules in graph.values():
+        for rule in rules:
+            fires = worlds
+            for literal in rule.body:
+                opposite = _atom(literal) if literal.startswith("!") else "!" + literal
+                fires &= support[literal] & ~support[opposite]
+            support[rule.head] |= fires
+
+
+def _dependencies(goal: str, graph: _Graph) -> set[str]:
+    """Include inactive paths, since a new observation could activate one."""
+    relevant = {goal}
+    for atom, group in reversed(graph.items()):
+        if atom in relevant:
+            relevant.update(_atom(x) for rule in group for x in rule.body)
+    return relevant
+
+
 # A symbolic assignment is a pair of bitsets (required, forbidden). Each
 # unresolved input has two adjacent bits, one for each possible resolution.
 # Neither bit set means leave the original observation untouched.
@@ -105,13 +129,13 @@ class _Condition:
 class _Solver:
     """Compute sufficient resolutions for every rule firing and non-firing."""
 
-    def __init__(self, inputs: _States):
+    def __init__(self, inputs: _States, *, held: Set[str] = frozenset()):
         self.remaining = _PAIR_BUDGET
         self.bits: dict[str, int] = {}
         self.conditions: dict[str, _Condition] = {}
         for atom, state in sorted(inputs.items()):
             for literal in (atom, "!" + atom):
-                if state in ("unknown", "conflict"):
+                if state in ("unknown", "conflict") and atom not in held:
                     i = len(self.bits)
                     bit = self.bits[literal] = 1 << i
                     # Requiring a sign excludes resolving to the other sign.
@@ -151,7 +175,7 @@ class _Solver:
                 break
         return _Condition(hit, miss)
 
-    def derive(self, atom: str, group: list[Rule]) -> None:
+    def derive(self, atom: str, group: list[Rule]) -> tuple[_Condition, _Condition]:
         # A sign is usable iff at least one rule for it fires AND every
         # opposing rule misses. This also handles shared, nonmonotonic paths.
         misses: dict[str, list[_Condition]] = defaultdict(list)
@@ -162,6 +186,10 @@ class _Solver:
         neg_absent = self._all(misses["!" + atom])
         self.conditions[atom] = self._all((pos_absent.inverse(), neg_absent))
         self.conditions["!" + atom] = self._all((neg_absent.inverse(), pos_absent))
+
+        # Report raw support as well. A conflict has both signs present
+        # even though neither can fire a downstream rule.
+        return pos_absent.inverse(), neg_absent.inverse()
 
     def plans(self, cases: _Cases) -> list[list[str]]:
         # Every required bit excludes its opposite. Leaving all other inputs
@@ -177,10 +205,7 @@ class _Solver:
 def _frontier(
     goal: str, states: _States, inputs: _States, graph: _Graph
 ) -> tuple[dict[str, list[list[str]]], dict[str, bool]]:
-    relevant = {goal}
-    for atom, group in reversed(graph.items()):
-        if atom in relevant:
-            relevant.update(_atom(x) for rule in group for x in rule.body)
+    relevant = _dependencies(goal, graph)
     solver = _Solver(inputs)
     for atom, group in graph.items():
         if atom in relevant:
@@ -200,14 +225,18 @@ def _frontier(
     return plans, truncated
 
 
-def evaluate(policy: Policy, events: Iterable[Event], goal: str) -> dict:
-    """Evaluate a validated snapshot. See docs/semantics.md for the contract."""
+def _canonical_rules(policy: Policy) -> list[Rule]:
     # Policy identity ignores the declaration order and the order of each
     # conjunction. Canonicalize both before spending any search budget.
-    rules = [
+    return [
         Rule(rule.id, rule.head, tuple(sorted(rule.body)))
         for rule in sorted(policy.rules, key=lambda rule: rule.id)
     ]
+
+
+def evaluate(policy: Policy, events: Iterable[Event], goal: str) -> dict:
+    """Evaluate a validated snapshot. See docs/semantics.md for the contract."""
+    rules = _canonical_rules(policy)
     graph = _graph(rules)
     sources = {name for names in policy.sources.values() for name in names}
     if not isinstance(goal, str) or (goal not in sources and goal not in graph):

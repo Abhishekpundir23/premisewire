@@ -3,7 +3,7 @@
 from collections import defaultdict
 from collections.abc import Iterable
 
-from .engine import _atom, _graph, _status
+from .engine import _graph, _propagate_masks, _status
 from .model import Event, Policy, WireError
 from .protocol import _Log
 
@@ -32,13 +32,7 @@ def impact(policy: Policy, events: Iterable[Event], goal: str) -> dict:
         # OR preserves the support of other assertions for the same sign.
         support[event.value] |= worlds ^ (1 << i)
 
-    for rules in graph.values():
-        for rule in rules:
-            fires = worlds
-            for literal in rule.body:
-                opposite = _atom(literal) if literal.startswith("!") else "!" + literal
-                fires &= support[literal] & ~support[opposite]
-            support[rule.head] |= fires
+    _propagate_masks(graph, support, worlds)
 
     def status(bit: int) -> str:
         return _status(bool(support[goal] & bit), bool(support["!" + goal] & bit))

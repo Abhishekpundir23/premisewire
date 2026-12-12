@@ -1,6 +1,8 @@
-# Two falsifiable experiments
+# Experiments
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
+
+Later comparisons cover [model controls](paired.md), [compact transport](../docs/transport-results.md), [interrupted transfers](../docs/recovery-results.md) and [adaptive questions](../docs/questions-results.md). The first two studies follow below.
 
 ## 1. Can a small model maintain a release decision?
 

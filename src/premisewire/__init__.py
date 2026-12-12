@@ -2,6 +2,7 @@
 
 from .binary import pack
 from .impact import impact
+from .investigation import investigate
 from .model import Event, Policy, Rule, WireError
 from .protocol import (
     canonical,
@@ -18,7 +19,7 @@ from .receipt import receipt, verify
 from .runtime import evaluate
 from .store import Replica
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "Replica",
@@ -33,6 +34,7 @@ __all__ = [
     "digest",
     "evaluate",
     "impact",
+    "investigate",
     "load_packet",
     "make_event",
     "pack",

@@ -5,11 +5,13 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from importlib.resources import files
 
 from . import WireError, canonical, evaluate, packet, parse
+from .investigation import _plan
 from .protocol import MAX_PACKET, decode
 
 SAMPLES = [
     ("Release review", "release", "release.ready", 4),
     ("Return exception", "returns", "refund.ready", 5),
+    ("Delivery review", "delivery", "delivery.verified", 0),
 ]
 
 ASSETS = {
@@ -35,10 +37,11 @@ def examples():
 def replay(request):
     if (
         not isinstance(request, dict)
-        or set(request) - {"source", "goal", "step"}
+        or set(request) - {"source", "goal", "step", "unavailable"}
+        or not isinstance(request.get("unavailable", []), list)
         or not isinstance(request.get("goal"), str)
     ):
-        raise WireError("expected source, goal and optional step")
+        raise WireError("expected source, goal and optional step or unavailable input list")
     policy, events = parse(request.get("source"))
     goal, step = request["goal"], request.get("step", len(events))
     if type(step) is not int or not 0 <= step <= len(events):
@@ -47,8 +50,11 @@ def replay(request):
     result = evaluate(policy, current, goal)
     previous = evaluate(policy, current[:-1], goal)["nodes"] if step else result["nodes"]
     envelope = packet(policy, current)
+    unavailable = request.get("unavailable", [])
     return {
         **result,
+        "investigation": _plan(policy, result, envelope["digest"], unavailable),
+        "unavailable": unavailable,
         "step": step,
         "total": len(events),
         "digest": envelope["digest"],

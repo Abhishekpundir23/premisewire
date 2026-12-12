@@ -43,6 +43,20 @@ qa:2 - qa:1 "The device ran build 41"
 
 `+` records a claim, `!` expresses a negative claim, and `-` withdraws one specific observation. Missing evidence leaves a question open. No later message silently wins a disagreement. A rule can require several observations using `&`. The runtime computes four states, retains the supporting IDs, and searches for small sets of unresolved observations that would settle a goal.
 
+## What should the agent ask next?
+
+In Studio choose **Delivery review**. The first question is whether the shipment went directly to its destination. The answer alone cannot verify delivery. It tells the reviewer which receipt to check next. Advance to event two, where a depot receipt establishes delivery, then event three, where the depot withdraws it. At event four select **Skip for now** to see which evidence could replace an unavailable depot receipt. A skip only affects the current investigation. The exported history stays unchanged.
+
+```sh
+premisewire example delivery > delivery.pw
+premisewire investigate delivery.pw delivery.verified --step 0
+premisewire investigate delivery.pw delivery.verified --step 4 --unavailable depot.receipt
+```
+
+The Python [`investigate` API](docs/semantics.md#choosing-the-next-question) and [`next_question` MCP tool](docs/mcp.md#find-the-next-question) expose the same comparison. Up to seven open inputs, the planner minimizes the average number of questions under equal costs and three equally likely replies. Larger cases use a bounded search. Suggested answers never enter the evidence log.
+
+Across [405 synthetic reviews](docs/questions-results.md), the planner reproduced all four-state verdicts using 945 questions. That was 8.7% fewer than following dependency order and 1.9% fewer than the best fixed order for each workflow. In 223 reviews the full evidence still left the result unknown or conflicted.
+
 ## Which claims would change this decision?
 
 Run `premisewire impact review.pw release.ready --step 4` against the bundled example. The release is undecided. Withdrawing CI's pass would leave the failure uncontested and refute readiness. Withdrawing QA's failure instead would restore support. The command checks every active claim independently without writing a retraction.
@@ -104,7 +118,7 @@ Run `python examples/relay.py` to see the correction path. A local receipt can r
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.3.0
+## Scope of v0.4.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

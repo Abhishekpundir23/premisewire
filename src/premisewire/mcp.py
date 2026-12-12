@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import WireError, __version__, digest, evaluate, impact, make_event, parse
+from . import WireError, __version__, digest, evaluate, impact, investigate, make_event, parse
 from .protocol import MAX_BYTES
 
 _MODERN = "2026-07-28"
@@ -26,13 +26,13 @@ def _json(value: Any) -> str:
     return json.dumps(value, separators=(",", ":"), allow_nan=False)
 
 
-def _tool(name: str, description: str, **fields: Json) -> Json:
+def _tool(name: str, description: str, *, optional: Json | None = None, **fields: Json) -> Json:
     return {
         "name": name,
         "description": description,
         "inputSchema": {
             "type": "object",
-            "properties": fields,
+            "properties": fields | (optional or {}),
             "additionalProperties": False,
             "required": list(fields),
         },
@@ -42,6 +42,27 @@ def _tool(name: str, description: str, **fields: Json) -> Json:
             "idempotentHint": True,
         },
     }
+
+
+def _validate_args(schema: Json, args: Json) -> None:
+    fields = schema["properties"]
+    required = set(schema["required"])
+    if not required <= args.keys() <= fields.keys():
+        if required == fields.keys():
+            raise WireError("Expected exactly " + ", ".join(fields))
+        raise WireError("Use only declared arguments and supply " + ", ".join(schema["required"]))
+    for field, value in args.items():
+        spec = fields[field]
+        if spec["type"] == "array":
+            if (
+                not isinstance(value, list)
+                or len(value) > spec["maxItems"]
+                or any(not isinstance(v, str) or v not in spec["items"]["enum"] for v in value)
+                or len(set(value)) != len(value)
+            ):
+                raise WireError("Choose a list of distinct input names for " + field)
+        elif not isinstance(value, str) or value not in spec["enum"]:
+            raise WireError(f"Choose a declared {field} from the tool schema")
 
 
 def _summary(result: Json) -> Json:
@@ -75,6 +96,24 @@ def _summary(result: Json) -> Json:
     return brief
 
 
+def _question_summary(result: Json) -> Json:
+    """Keep the question and its outcomes together, even with many supporting IDs."""
+    brief = {**result, "truncated": False}
+    if result["question"] is not None:
+        question = brief["question"] = result["question"].copy()
+        for sign in ("positive", "negative"):
+            ids = question[sign]
+            question[sign + "_count"] = len(ids)
+            question[sign] = ids[:8]
+            if len(ids) > 8:
+                brief["truncated"] = True
+        if len(_json(brief)) > 8192:
+            # A partial witness could suggest that fewer conditions suffice.
+            del question["witness"]
+            brief["truncated"] = True
+    return brief
+
+
 class _Snapshot:
     def __init__(self, source: str):
         self.policy, self.events = parse(source)
@@ -100,17 +139,33 @@ class _Snapshot:
                     "enum": sorted(inputs | {"!" + a for a in inputs}),
                 },
             ),
+            "next_question": _tool(
+                "next_question",
+                "Suggest which unresolved input to investigate and compare hypothetical "
+                "outcomes. Status describes the snapshot. A null stable means the search "
+                "was inconclusive. List unavailable inputs to hold them fixed for this "
+                "call. No changes to evidence.",
+                goal=goal,
+                optional={
+                    "unavailable": {
+                        "type": "array",
+                        "items": {"type": "string", "enum": sorted(inputs)},
+                        "uniqueItems": True,
+                        "maxItems": len(inputs),
+                    }
+                },
+            ),
         }
 
     def call(self, name: str, args: Json) -> Json:
-        fields = self.tools[name]["inputSchema"]["properties"]
-        if args.keys() != fields.keys():
-            raise WireError("Expected exactly " + ", ".join(fields))
-        for field, value in args.items():
-            if not isinstance(value, str) or value not in fields[field]["enum"]:
-                raise WireError(f"Choose a declared {field} from the tool schema")
-
+        _validate_args(self.tools[name]["inputSchema"], args)
         goal = args["goal"]
+        if name == "next_question":
+            plan = investigate(
+                self.policy, self.events, goal, unavailable=args.get("unavailable", ())
+            )
+            return _question_summary(plan)
+
         current = evaluate(self.policy, self.events, goal)
         if name == "inspect_state":
             summary = _summary(current)

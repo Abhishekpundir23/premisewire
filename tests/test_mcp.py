@@ -82,7 +82,10 @@ class MCPTest(unittest.TestCase):
         initialized, ping, listing, before, simulated, after = [r["result"] for r in responses]
         self.assertEqual(initialized["protocolVersion"], "2025-11-25")
         self.assertEqual(ping, {})
-        self.assertEqual([t["name"] for t in listing["tools"]], ["inspect_state", "simulate_claim"])
+        self.assertEqual(
+            [t["name"] for t in listing["tools"]],
+            ["inspect_state", "simulate_claim", "next_question"],
+        )
         self.assertTrue(all(t["annotations"]["readOnlyHint"] for t in listing["tools"]))
         for response in (before, simulated, after):
             self.assertFalse(response["isError"])
@@ -114,6 +117,107 @@ class MCPTest(unittest.TestCase):
             self.assertEqual(init["result"]["protocolVersion"], expected)
             self.assertEqual(premature["error"]["code"], -32602)
             self.assertEqual(repeated["error"]["code"], -32602)
+
+    def test_next_question_optional_inputs_apply_to_one_call(self):
+        listing, first, unavailable, again = self.exchange(
+            _request("tools/list", 1, _META),
+            _call(2, "next_question", _META, goal=_GOAL),
+            _call(3, "next_question", _META, goal=_GOAL, unavailable=["build.signed"]),
+            _call(4, "next_question", _META, goal=_GOAL, unavailable=[]),
+        )
+        tool = next(t for t in listing["result"]["tools"] if t["name"] == "next_question")
+        schema = tool["inputSchema"]
+        self.assertEqual(schema["required"], ["goal"])
+        inputs = schema["properties"]["unavailable"]
+        self.assertTrue(inputs["uniqueItems"])
+        self.assertEqual(inputs["items"]["enum"], ["build.signed", "tests.pass"])
+        self.assertEqual(first["result"], again["result"])
+        info = first["result"]["structuredContent"]
+        self.assertEqual(info, json.loads(first["result"]["content"][0]["text"]))
+        self.assertTrue(info["hypothetical"])
+        self.assertFalse(info["truncated"])
+        self.assertEqual(info["snapshot"], digest(*parse(_SOURCE)))
+        self.assertEqual(info["status"], "unknown")
+        self.assertEqual(info["question"]["atom"], "build.signed")
+        self.assertEqual(info["question"]["sources"], ["builder"])
+        self.assertEqual(
+            info["question"]["outcomes"],
+            {"supported": "supported", "refuted": "unknown", "unchanged": "unknown"},
+        )
+        held = unavailable["result"]["structuredContent"]
+        self.assertEqual(held["snapshot"], info["snapshot"])
+        self.assertEqual(held["status"], "unknown")
+        self.assertIsNone(held["question"])
+        self.assertTrue(held["stable"])
+
+    def test_next_question_validates_arguments_and_recovers(self):
+        invalid = [
+            None,
+            "tests.pass",
+            {},
+            [True],
+            [["tests.pass"]],
+            [{}],
+            ["!tests.pass"],
+            ["build.signed", "build.signed"],
+            [_GOAL],
+            ["absent"],
+        ]
+        responses = self.exchange(
+            _initialize(),
+            _READY,
+            _call(1, "next_question"),
+            _call(2, "next_question", goal=_GOAL, extra="ignore"),
+            _call(3, "inspect_state", goal=_GOAL, unavailable=[]),
+            *(
+                _call(i, "next_question", goal=_GOAL, unavailable=bad)
+                for i, bad in enumerate(invalid, start=4)
+            ),
+            _call(20, "next_question", goal=_GOAL),
+        )
+        for response in responses[1:-1]:
+            self.assertTrue(response["result"]["isError"])
+        self.assertFalse(responses[-1]["result"]["isError"])
+
+    def test_next_question_bounds_conflicting_support_and_keeps_decisive_id(self):
+        claims = "".join(f'ci:{i} + tests.pass "private evidence"\n' for i in range(2, 501))
+        conflict = _SOURCE + claims + 'qa:1 + !tests.pass "private evidence"\n'
+        (response,) = self.exchange(
+            _call(1, "next_question", _META, goal="tests.pass"), source=conflict
+        )
+        result = response["result"]
+        self.assertLessEqual(len(result["content"][0]["text"].encode()), 8192)
+        info = result["structuredContent"]
+        self.assertTrue(info["truncated"])
+        self.assertEqual(info["status"], "conflict")
+        question = info["question"]
+        self.assertEqual(question["positive_count"], 500)
+        self.assertEqual(len(question["positive"]), 8)
+        self.assertEqual(question["negative_count"], 1)
+        self.assertEqual(question["negative"], ["qa:1"])
+        self.assertEqual(question["withdrawals"], ["qa:1"])
+
+    def test_next_question_omits_oversized_witness_atomically(self):
+        # 119 unknown leaves plus eight intermediate conjunctions and the goal.
+        names = [f"a{i:03}" + "x" * 60 for i in range(119)]
+        rows = ["wire 1 many", "source ci " + " ".join(names)]
+        groups = [f"batch{i}" for i in range(8)]
+        for i, group in enumerate(groups):
+            body = " & ".join(names[15 * i : 15 * (i + 1)])
+            rows.append(f"rule r{i} {group} <- {body}")
+        rows.append("rule all done <- " + " & ".join(groups))
+        (response,) = self.exchange(
+            _call(1, "next_question", _META, goal="done"), source="\n".join(rows)
+        )
+        result = response["result"]
+        self.assertLessEqual(len(result["content"][0]["text"].encode()), 8192)
+        info = result["structuredContent"]
+        self.assertEqual(info["mode"], "bounded")
+        self.assertTrue(info["truncated"])
+        self.assertFalse(info["stable"])
+        self.assertNotIn("witness", info["question"])
+        self.assertIn(info["question"]["atom"], names)
+        self.assertEqual(set(info["question"]["outcomes"].values()), {"unknown"})
 
     def test_modern_discovery_and_per_request_metadata(self):
         version = _NS + "protocolVersion"

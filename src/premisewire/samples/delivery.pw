@@ -1,0 +1,16 @@
+wire 1 delivery
+
+source dispatch direct.route transfer.logged
+source vendor vendor.receipt
+source depot depot.receipt
+
+rule direct delivery.verified <- direct.route & vendor.receipt
+rule indirect delivery.verified <- !direct.route & depot.receipt
+rule from_depot delivery.verified <- direct.route & depot.receipt & transfer.logged
+rule from_vendor delivery.verified <- !direct.route & vendor.receipt & transfer.logged
+
+dispatch:1 + !direct.route "Shipment 208 went through the depot"
+depot:1 + depot.receipt "Receipt 61 scanned at intake"
+depot:2 - depot:1 "Receipt 61 belongs to shipment 280"
+vendor:1 + vendor.receipt "Vendor signed for shipment 208"
+dispatch:2 + transfer.logged "Transfer receipt 74 links the vendor to the depot"

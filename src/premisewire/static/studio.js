@@ -115,7 +115,13 @@ function buildGraph(result) {
     const status = result.nodes[name].status;
     button.dataset.status = status;
     const content = el("span");
-    content.append(el("code", name), el("small", label(status)));
+    const identifier = el("code");
+    if (name.length > 14) identifier.classList.add("long");
+    for (const [i, part] of name.split(".").entries()) {
+      if (i) identifier.append(".", el("wbr"));
+      identifier.append(part);
+    }
+    content.append(identifier, el("small", label(status)));
     button.append(icon(status), content);
     button.setAttribute("aria-pressed", String(ui.selected === name));
     button.addEventListener("click", () => {
@@ -185,6 +191,78 @@ function showEvidence(container, name) {
   container.append(panel);
 }
 
+// A skipped question is local to this replay step. It never changes the
+// event stream or the exported handoff.
+function showQuestion(inspector) {
+  const {investigation: plan, unavailable: held, step} = ui.result;
+  if (!plan || (!held.length && !plan.unresolved_count)) return;
+  const card = el("section", undefined, "investigation");
+  const title = el("h3", "Next question");
+  title.tabIndex = -1;
+  card.append(title);
+  const q = plan.question;
+  if (q) {
+    const input = el("div", undefined, "question");
+    input.append(el("code", q.atom));
+    const badge = el("span", label(q.state));
+    badge.dataset.status = q.state;
+    input.append(badge);
+    card.append(input);
+    const context = q.witness.given;
+    if (context.length) {
+      const given = el("p", "No change on its own. Compare outcomes assuming ");
+      given.append(el("code", context.join(" & ")), ".");
+      card.append(given);
+    }
+    const table = el("table");
+    const header = table.createTHead().insertRow();
+    header.append(el("th", "If resolved as"), el("th", "Goal becomes"));
+    const body = table.createTBody();
+    for (const answer of ["supported", "refuted", "unchanged"]) {
+      const row = body.insertRow();
+      const outcome = q.witness.outcomes[answer];
+      row.insertCell().textContent = label(answer);
+      const cell = row.insertCell();
+      cell.dataset.status = outcome;
+      cell.append(icon(outcome), label(outcome));
+    }
+    card.append(table);
+    const note = el("p", "Sources · " + q.sources.join(", "));
+    card.append(note);
+    if (q.state === "conflict") {
+      card.append(el("p", "Each opposing report needs a correction from its writer."));
+    }
+    if (plan.mode === "bounded") card.append(el("p", "Suggested from a limited search."));
+  } else {
+    card.append(el("p", plan.stable
+      ? "Resolving the remaining available inputs cannot change this verdict."
+      : "Search limit reached. Another question may still matter."));
+  }
+  const actions = el("div", undefined, "question-actions");
+  if (q && q.atom !== ui.selected) {
+    const inspect = el("button", "Inspect input", "jump");
+    inspect.addEventListener("click", () => {
+      choose(q.atom);
+      $("inspection").querySelector("strong").focus();
+    });
+    actions.append(inspect);
+  }
+  const adjust = (text, unavailable) => {
+    const button = el("button", text, "jump replan");
+    button.addEventListener("click", () => {
+      if (!ui.request && $("draft").hidden) evaluate(step, false, unavailable);
+    });
+    actions.append(button);
+  };
+  if (q) adjust("Skip for now", [...held, q.atom]);
+  if (held.length) {
+    card.append(el("p", "Skipped this step · " + held.join(", ")));
+    adjust("Reset", []);
+  }
+  card.append(actions);
+  inspector.append(card);
+}
+
 function inspect() {
   const {nodes, rules, goal, frontier, frontier_truncated, digest, retracted} = ui.result;
   const name = ui.selected;
@@ -197,19 +275,22 @@ function inspect() {
   title.append(icon(status), el("code", name));
   selected.append(title, el("span", label(status), "status"));
   inspector.replaceChildren(selected);
+  if (name === goal) showQuestion(inspector);
 
   if (name === goal && (status === "unknown" || status === "conflict")) {
-    inspector.append(el("h3", "What could resolve this?"));
+    const paths = disclose("Resolution paths");
+    paths.classList.add("blocked");
+    inspector.append(paths);
     for (const [sign, action] of [["positive", "Support"], ["negative", "Refute"]]) {
       const plans = frontier[sign];
       if (!plans.length && !frontier_truncated[sign]) continue;
       const line = el("p", action + " with ");
       line.append(el("code", plans.map(plan => plan.join(" & ")).join(" or ") || "no plan found"));
-      inspector.append(line);
-      if (frontier_truncated[sign]) inspector.append(el("p", "Search limit reached. Other paths may exist."));
+      paths.append(line);
+      if (frontier_truncated[sign]) paths.append(el("p", "Search limit reached. Other paths may exist."));
     }
     if (!frontier.positive.length && !frontier.negative.length) {
-      inspector.append(el("p", "No resolution found by changing only unknown or conflicting inputs."));
+      paths.append(el("p", "No resolution found by changing only unknown or conflicting inputs."));
     }
   }
   const relevant = rules.filter(rule => atom(rule.head) === name);
@@ -273,9 +354,15 @@ function renderReplay() {
   });
   rail.replaceChildren(...markers);
   if (focused) markers[Number(focused) - 1]?.focus({preventScroll: true});
-  const marker = markers[step - 1];
-  if (marker) rail.scrollLeft = marker.offsetLeft + marker.offsetWidth / 2 - rail.clientWidth / 2;
-  else rail.scrollLeft = 0;
+  centerEvent();
+}
+
+function centerEvent() {
+  const rail = $("timeline");
+  const marker = rail.querySelector('[aria-current="step"]');
+  rail.scrollLeft = marker
+    ? marker.offsetLeft + marker.offsetWidth / 2 - rail.clientWidth / 2
+    : 0;
 }
 
 function controls() {
@@ -284,6 +371,7 @@ function controls() {
   $("draft").hidden = !dirty;
   $("run").disabled = Boolean(ui.request || !ui.examples.length);
   $("export").disabled = disabled;
+  for (const button of document.querySelectorAll(".replan")) button.disabled = disabled;
   $("prev").disabled = disabled || !ui.result.step;
   $("next").disabled = disabled || ui.result.step === ui.result.total;
   $("timeline").inert = Boolean(dirty);
@@ -304,7 +392,7 @@ function fail(error) {
   $("error").hidden = false;
 }
 
-async function evaluate(step, fresh = false) {
+async function evaluate(step, fresh = false, unavailable) {
   const source = $("source").value;
   const goal = $("goal").value.trim();
   $("goal").value = goal;
@@ -316,7 +404,7 @@ async function evaluate(step, fresh = false) {
   try {
     const response = await fetch("/api/evaluate", {
       method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({source, goal, step}), signal: request.signal,
+      body: JSON.stringify({source, goal, step, unavailable}), signal: request.signal,
     });
     const data = await response.json();
     if (request !== ui.request) return;
@@ -336,8 +424,17 @@ async function evaluate(step, fresh = false) {
       $("graph").scrollTop = 0;
     }
     inspect();
+    if (unavailable) {
+      const heading = document.querySelector(".investigation h3") || $("inspection").querySelector("strong");
+      heading.focus();
+    }
     renderReplay();
     $("announcement").textContent = "Event " + data.step + ". " + data.goal + " is " + data.status;
+    if (unavailable) {
+      $("announcement").textContent += data.investigation.question
+        ? ". Next question " + data.investigation.question.atom
+        : ". No further question suggested.";
+    }
   } catch (error) {
     if (!request.signal.aborted) fail(error);
   } finally {
@@ -401,6 +498,7 @@ $("export").addEventListener("click", download);
 $("example").addEventListener("change", () => selectExample($("example").selectedIndex));
 $("restore").addEventListener("click", () => selectExample(ui.exampleIndex));
 new ResizeObserver(drawLinks).observe($("nodes"));
+new ResizeObserver(centerEvent).observe($("timeline"));
 
 async function start() {
   try {
