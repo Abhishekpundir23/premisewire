@@ -116,6 +116,14 @@ Run `python examples/relay.py` to see the correction path. A local receipt can r
 
 ## Evidence and development
 
+The [held-out transfer study](experiments/transfer/RESULTS.md) tested 60 new reviews across three policies with two local models. With identical extracted labels, a conventional Python checker and PremiseWire agreed in all 240 comparisons. Both inherited the same classification errors. In one run, 12 correct verdicts concealed incorrect report labels. Keep suggested readings separate from confirmed observations.
+
+Generate an interactive, offline review of the recorded predictions without downloading models. Open the resulting HTML file and select repair case `r7921` with the 0.6B model to see why correcting one report can leave a false approval in place.
+
+```sh
+PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-transfer.html
+```
+
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
 ## Scope of v0.4.0

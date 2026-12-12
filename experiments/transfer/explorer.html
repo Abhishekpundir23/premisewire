@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>PremiseWire · Transfer study</title>
+<style>
+:root {
+  --ink:#152e25; --muted:#4c6258; --line:#d5dfda; --green:#106943;
+  --pale:#ecf6ef; --rust:#923522; --warn:#fff0e9; --mono:ui-monospace,Menlo,monospace;
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--ink); background:#f7f9f7;
+}
+* {box-sizing:border-box}
+body,h1,h2,p {margin:0}
+main {max-width:1220px;margin:auto;padding:0 4vw 40px}
+header,.row,.buttons,.stats {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,.row {justify-content:space-between}
+header {padding:22px 0;border-bottom:1px solid var(--line)}
+.brand {font-size:21px;font-weight:720;letter-spacing:-.045em;display:flex;align-items:center;gap:10px}
+svg {color:#138454}
+.tag {font:12px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+h1 {font-size:clamp(27px,3.2vw,42px);line-height:1.1;letter-spacing:-.045em;margin:26px 0 12px}
+h2 {font-size:21px;letter-spacing:-.02em}
+p {color:var(--muted);max-width:78ch}
+.controls {margin:24px 0 14px;align-items:end}
+label {display:grid;gap:4px;color:var(--muted);font-size:13px;font-weight:600}
+select,button {color:var(--ink);border:1px solid #b1c3ba;border-radius:7px;background:white;padding:8px 10px;cursor:pointer;min-height:38px}
+button,select {font:inherit;font-size:14px}
+button:disabled {opacity:.4;cursor:default}
+button:hover:enabled, select:hover {border-color:var(--green);background:var(--pale)}
+:focus-visible {outline:3px solid #3178a5;outline-offset:3px}
+.box {background:white;border:1px solid var(--line);border-radius:12px;padding:18px 22px}
+.stats {justify-content:space-between;margin:7px 0 20px;font-size:14px;color:var(--muted)}
+.stats strong {color:var(--ink);font-size:16px}
+.compare {display:grid;grid-template-columns:1.3fr 2.5fr 1.2fr .7fr .75fr;align-items:center;gap:10px 16px;font-size:14px;font-variant-numeric:tabular-nums}
+.compare .muted {font-size:13px}
+.muted,small {color:var(--muted);font-size:13px}
+.track {background:#eef2ef;height:13px;border-radius:3px;overflow:hidden}
+.fill {height:100%;background:#228554}
+.fill.direct {background:#627972}
+.count {text-align:right}
+.compare strong {font-size:15px}
+.fine {font-size:13px;margin-top:14px;max-width:none}
+#review {margin:28px 0 14px}
+#list {display:flex;gap:9px;flex-wrap:wrap}
+option {font:14px var(--mono)}
+code,pre {font:13px/1.5 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap}
+.summary {margin:14px 0 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.summary div {border-radius:7px;background:#f2f5f3;padding:10px 13px;min-width:0}
+.summary strong,.summary small {display:block}
+.summary .right,.match {color:var(--green);background:var(--pale)}
+.summary .wrong,.error {color:var(--rust);background:var(--warn)}
+.status {font:600 13px var(--mono);padding:4px 7px;border-radius:5px;display:inline-block;overflow-wrap:anywhere}
+table {border-collapse:collapse;width:100%;text-align:left;font-size:15px}
+th,td {border-bottom:1px solid var(--line);padding:11px 9px;vertical-align:top}
+th {font-size:13px;color:var(--muted);font-weight:550}
+th:first-child,td:first-child {padding-left:0}
+td:first-child {width:63%}
+td code {display:block;margin-bottom:4px;color:var(--muted)}
+details {margin:16px 0 3px}
+summary {font-weight:600;font-size:14px;cursor:pointer}
+pre {background:#f4f7f5;padding:12px}
+#result {color:var(--muted);font-size:14px}
+#goal {font-size:16px;font-weight:600}
+#empty {margin:16px 0}
+#position {margin:12px 0 5px;color:var(--ink);font-size:14px;font-weight:550}
+#preview {background:#f6f9f7;margin-block:16px;padding:16px;border:1px solid var(--line);border-radius:9px}
+#preview p {font-size:14px;margin:6px 0 12px}
+#edits {display:grid;gap:8px;margin-bottom:14px}
+#edits label {display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--ink);font-weight:500;cursor:pointer}
+#edits input {width:17px;height:17px;accent-color:var(--green);margin:0}
+#legend {max-width:100%;margin-top:10px;font-size:14px;color:var(--muted)}
+#preview button {font-size:13px}
+#preview button:first-child:enabled {background:var(--green);color:white}
+#hypothesis {font-size:14px;border:1px solid currentColor}
+footer {border-top:1px solid var(--line);margin-top:22px;padding-top:16px;color:var(--muted);font-size:13px}
+@media(max-width:700px) {
+  main {padding-inline:14px}
+  .box {padding:14px}
+  .buttons {gap:8px}
+  .compare {grid-template-columns:1.2fr 1fr .65fr .65fr;gap:8px;font-size:13px}
+  .compare strong {font-size:13px}
+  .compare .track,.compare .bar-title {display:none}
+  .summary {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .summary div {padding:8px}
+  .summary small {font-size:12px}
+  table,tbody,td,tr {display:block}
+  thead {position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+  tr {border-bottom:1px solid var(--line);padding-block:10px}
+  td:first-child {width:100%;padding:0 0 6px}
+  td {padding:0;border-bottom:0}
+  td:not(:first-child) {display:inline-block;margin:3px 10px 2px 0;font-size:12px}
+  td:not(:first-child)::before {content:attr(data-label);color:var(--muted);margin-right:6px}
+  .status {font-size:12px}
+  #goal {font-size:14px}
+  .stats {gap:5px 16px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <span class="brand"><svg viewBox="0 0 46 34" width="38" height="29" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m8 24 15-5 6-12M23 19l15 5"/><circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/></svg>PremiseWire</span>
+  <span class="tag">Transfer study · Local replay</span>
+</header>
+<h1>Can a model follow a new policy?</h1>
+<p>Compare one decision from the full history with a decision built from individual reports. Change the answer order to see how often a model changes its mind on the same evidence.</p>
+<div class="row controls">
+  <div class="buttons">
+    <label>Checkpoint<select id="model"><option value="1.7B">Qwen3 1.7B</option><option value="0.6B">Qwen3 0.6B</option></select></label>
+    <label>Answer order<select id="order"><option value="primary">Original</option><option value="rotated">Rotated</option></select></label>
+    <label>Policy<select id="policy"><option value="">All policies</option><option value="booking">Booking</option><option value="translation">Translation</option><option value="repair">Repair visits</option></select></label>
+  </div>
+  <span class="tag" id="count"></span>
+</div>
+<section class="box" aria-label="Comparison">
+  <div class="stats" id="stats"></div>
+  <div class="compare" id="compare"></div>
+  <p id="position"></p>
+  <p class="fine">False approvals count supported answers when the reference verdict was different. The two checkers use identical extracted labels. Unknown and conflict are valid answers. Abstentions and invalid histories count as misses.</p>
+</section>
+<div class="row" id="review">
+  <h2>Inspect a review</h2>
+  <label>Filter reviews<select id="filter">
+    <option value="all">All reviews</option><option value="approval">False approval by either method</option>
+    <option value="changed">Verdict changes with answer order</option><option value="wrong">Correct verdict despite a label error</option>
+    <option value="withdraw">Contains a withdrawal</option><option value="disagreement">Sources disagree</option><option value="unclear">Contains an inconclusive report</option>
+    <option value="split">Matching verdicts hide a split</option>
+  </select></label>
+</div>
+<div class="row" id="list">
+  <div class="buttons"><button id="prev" aria-label="Previous review">←</button><select aria-label="Review" id="case"></select><button id="next" aria-label="Next review">→</button></div>
+  <span id="result" aria-live="polite"></span>
+</div>
+<p id="empty" hidden>No matching reviews. Choose another filter.</p>
+<section id="detail" class="box" style="margin-top:12px" aria-label="Review details">
+  <div class="row"><code id="goal"></code><span class="tag" id="casePolicy"></span></div>
+  <div class="summary" id="summary"></div>
+  <table>
+    <thead><tr><th>Report and subject</th><th>Reference</th><th>Extracted</th><th>Other order</th></tr></thead>
+    <tbody id="reports"></tbody>
+  </table>
+  <section id="preview" hidden>
+    <div class="row"><strong>Try reference corrections</strong><span id="hypothesis"></span></div>
+    <p>Replace individual readings to see how the verdict changes. This preview leaves the study scores unchanged.</p>
+    <div id="edits"></div>
+    <div class="buttons">
+      <button id="fewest">Match with fewest changes</button>
+      <button id="every">Replace all</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div id="legend" aria-live="polite"></div>
+  </section>
+  <details><summary>Compare all readings</summary><p id="combinations" class="fine"></p></details>
+  <details><summary>Policy rules</summary><pre id="rules"></pre><p class="fine">Read each line from right to left. Every premise must hold without opposition. An exclamation mark indicates a negative claim.</p></details>
+</section>
+<footer>60 synthetic reviews · 227 distinct reports · Two local 4-bit checkpoints · No live inference. The comparison uses five constrained responses. The rotated prompt moves every choice by two places. Each review filter changes only the list below the comparison.</footer>
+</main>
+<script id="records" type="application/json">__STUDY_DATA__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {cases, rules, runs} = JSON.parse($("records").textContent);
+const title = s => s[0].toUpperCase() + s.slice(1);
+function node(tag, value, cls) {
+  const n = document.createElement(tag);
+  if (value !== null) n.textContent=value;
+  if (cls) n.className=cls;
+  return n;
+}
+const run = c => runs[$("model").value][c.id];
+const order = () => $("order").value;
+const result = c => run(c)[order()];
+const other = c => run(c)[order()==="primary" ? "rotated":"primary"];
+const approval = (c,arm) => result(c)[arm]==="supported" && c.expected!=="supported";
+const changed = c => ["direct","replay"].some(k=>other(c)[k]!==result(c)[k]);
+function aggregate(rows) {
+  const sum = test => rows.filter(test).length;
+  const stats = $("stats"), compare = $("compare");
+  $("count").textContent=rows.length + " reviews · synthetic";
+  stats.replaceChildren();
+  const labels = rows.flatMap(c=>c.labels.map((v,i)=>v===result(c).labels[i]));
+  for (const [key,total,desc] of [
+      [labels.filter(Boolean).length,labels.length,"report labels correct"],
+      [sum(c=>result(c).direct!==other(c).direct),rows.length,"direct verdicts changed"],
+      [sum(c=>result(c).replay!==other(c).replay),rows.length,"replay verdicts changed"]]) {
+    const line=node("span",null);
+    line.append(node("strong",key+" / "+total)," "+desc);
+    stats.append(line);
+  }
+  const letter=order()==="primary"?"conflict":"supported";
+  $("position").textContent="The direct model picked D on "+sum(c=>result(c).direct===letter)+
+    " of "+rows.length+" reviews. D means “"+letter+"” in this order.";
+  compare.replaceChildren();
+  for (const [i,s] of ["Method","Exact matches","Correct","False approvals","Abstain / invalid"].entries()) {
+    compare.append(node("span",s,"muted "+(i===1?"bar-title":i>1?"count":"")));
+  }
+  for (const [arm,name] of [["direct","Direct answer"],["conventional","Python rules"],["replay","PremiseWire"]]) {
+    const track = node("div",null,"track"), fill=node("div",null,"fill "+arm);
+    const correct = sum(c=>result(c)[arm]===c.expected);
+    fill.style.width=(correct/rows.length*100)+"%";
+    track.append(fill);
+    compare.append(node("strong",name), track, node("strong",correct+" / "+rows.length,"count"),
+      node("span",sum(c=>approval(c,arm))+" / "+sum(c=>c.expected!=="supported"),"count"),
+      node("span",sum(c=>result(c)[arm]==="abstain")+" / "+sum(c=>result(c)[arm]==="invalid"),"count"));
+  }
+}
+function preview(c) {
+  const {wrong,outcomes,smallest}=result(c).preview;
+  $("preview").hidden=wrong.length===0;
+  $("edits").replaceChildren();
+  if (!wrong.length) return;
+  let mask=0;
+  const boxes=wrong.map((i,bit)=>{
+    const choice=node("label",null), box=node("input",null);
+    box.type="checkbox";
+    box.addEventListener("change",()=>apply(mask^(1<<bit)));
+    choice.append(box,node("code",c.reports[i].id),title(result(c).labels[i])+" → "+title(c.labels[i]));
+    $("edits").append(choice);
+    return box;
+  });
+  function apply(next){
+    mask=next;
+    boxes.forEach((box,i)=>{box.checked=Boolean(mask&(1<<i));});
+    const verdict=outcomes[mask];
+    $("hypothesis").textContent=title(verdict);
+    $("hypothesis").className="status "+(verdict===c.expected?"match":"error");
+    $("reset").disabled=!mask;
+    $("fewest").disabled=mask===smallest;
+    $("every").disabled=mask===outcomes.length-1;
+    const used=boxes.filter(b=>b.checked).length;
+    let explanation=used+" of "+wrong.length+" differing labels replaced. ";
+    if (verdict===c.expected && used<wrong.length) explanation+="The verdict matches despite the remaining errors.";
+    else if (verdict==="invalid") explanation+="A withdrawal lacks a valid target.";
+    else if (verdict==="abstain") explanation+="At least one report was deferred.";
+    else if (used===wrong.length) explanation+="All labels and the verdict match.";
+    else explanation+="The verdict still differs from the reference.";
+    $("legend").textContent=explanation;
+  }
+  $("fewest").hidden=!smallest;
+  $("fewest").onclick=()=>apply(smallest);
+  $("every").onclick=()=>apply(outcomes.length-1);
+  $("reset").onclick=()=>apply(0);
+  apply(0);
+}
+function detail() {
+  const pick=$("case"), c=cases.find(x=>x.id===pick.value);
+  $("empty").hidden=Boolean(c);
+  $("detail").hidden=!c;
+  $("prev").disabled=pick.selectedIndex<=0;
+  $("next").disabled=!c || pick.selectedIndex===pick.length-1;
+  $("result").textContent=c?(pick.selectedIndex+1)+" of "+pick.length+" reviews":"0 reviews";
+  if (!c) return;
+  $("goal").textContent=c.goal;
+  $("casePolicy").textContent=title(c.policy) + " · " + c.id;
+  $("summary").replaceChildren();
+  for (const [key,value] of [["Reference",c.expected],["Direct answer",result(c).direct],
+      ["Python rules",result(c).conventional],["PremiseWire",result(c).replay]]) {
+    const cell=node("div",null,key==="Reference"?"":value===c.expected?"right":"wrong");
+    cell.append(node("small",key),node("strong",title(value)));
+    $("summary").append(cell);
+  }
+  $("reports").replaceChildren();
+  c.reports.forEach((r,i)=>{
+    const tr=node("tr",null), text=node("td",null);
+    text.append(node("code",r.id+" · "+r.atom),r.text);
+    tr.append(text);
+    for (const [label,value] of [["Reference",c.labels[i]],["Extracted",result(c).labels[i]],["Other order",other(c).labels[i]]]) {
+      const td=node("td",null);
+      td.dataset.label=label;
+      if (label==="Reference") td.textContent=title(value);
+      else td.append(node("span",title(value),"status "+(value===c.labels[i]?"match":"error")));
+      tr.append(td);
+    }
+    $("reports").append(tr);
+  });
+  preview(c);
+  const pair=run(c);
+  $("combinations").textContent="The two answer orders give "+pair.primary.replay+" and "+pair.rotated.replay+
+    " after replay. Mixing their interpretations independently gives "+pair.evaluated+
+    (pair.evaluated===1?" possible history.":" possible histories.")+" Outcomes include "+pair.possible.join(", ")+". The mixed check returns "+pair.mixed+
+    ". It defers on any disagreement, invalid history or abstention. Both orders can still agree on an incorrect reading.";
+  $("rules").textContent=rules[c.policy].join("\n");
+}
+function redraw() {
+  const rows=cases.filter(c=>!$("policy").value || c.policy===$("policy").value);
+  aggregate(rows);
+  const filter=$("filter").value, pick=$("case"), previous=pick.value;
+  const selected=rows.filter(c=>{
+    if (filter==="all") return true;
+    if (filter==="approval") return approval(c,"direct")||approval(c,"replay");
+    if (filter==="changed") return changed(c);
+    if (filter==="wrong") return result(c).replay===c.expected && !result(c).all_labels_correct;
+    if (filter==="split") return run(c).endpoints!=="abstain" && run(c).mixed==="abstain";
+    return result(c).tags.includes(filter);
+  });
+  pick.replaceChildren(...selected.map(c=>new Option(c.id+" · "+title(c.policy),c.id)));
+  pick.disabled=!pick.length;
+  if (selected.some(c=>c.id===previous)) pick.value=previous;
+  detail();
+}
+for (const id of ["model","order","policy","filter"]) $(id).addEventListener("change",redraw);
+$("case").addEventListener("change",detail);
+$("prev").onclick=()=>{$("case").selectedIndex--; detail();};
+$("next").onclick=()=>{$("case").selectedIndex++; detail();};
+redraw();
+</script>
+</body>
+</html>

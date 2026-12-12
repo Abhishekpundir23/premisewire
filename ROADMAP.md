@@ -23,12 +23,16 @@ Studio, Python, the CLI and MCP now suggest a next question with a concrete exam
 
 Across [405 synthetic reviews](docs/questions-results.md), adaptive questioning matched full replay with 945 questions against 1,620 for all open inputs, 1,035 for dependency order and 963 for the best fixed order. Asking only about missing inputs missed 33 decisive disputes. The strongest fixed baseline narrowed the improvement to 1.9%. Measure real response costs, answer frequencies and time to resolve a conflict before claiming economic savings.
 
-## Next engineering experiments
-
 ### 3. Test transfer to new policies
 
-Freeze examples and scoring before comparing models. Hold out entire policies and new report types, including inconclusive observations, conflicting sources and corrections to a specific prior ID. Allow abstention. Compare direct prompting, structured extraction with a conventional checker and PremiseWire using the same extracted observations. Report invalid answers and false approvals, labels per unique observation, inference calls, token counts and latency. Publish reproducible fixtures and negative results with the measurements.
+The [frozen transfer study](experiments/transfer/RESULTS.md) covered 60 new reviews, 227 distinct reports and two local Qwen3 sizes. Both checkers agreed in all 240 comparisons. In the primary 1.7B run, extraction and rules got 30 verdicts right against 15 direct. Twelve of those 30 masked at least one label error. Merely moving the answer choices changed all 60 direct decisions. Shared mistakes survived agreement checks. Keep free-text interpretations provisional.
 
-### 4. Validate a paid pilot
+## Next engineering experiments
+
+### 4. Review proposed observations before committing them
+
+Build a read-only review workflow for proposed observations with original source IDs, explicit correction targets and before-and-after verdicts. Show the effect of several corrections together. Allow a reviewer to leave a report unresolved. Keep proposed readings out of committed evidence and exported receipts. Test against new fixtures with repeated reports, unavailable sources and a late withdrawal. Compare the number of inspections and missed decision-changing errors against reviewing every report. Measure actual human time separately with permission.
+
+### 5. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.
