@@ -1,0 +1,959 @@
+{
+  "corpus": "paraphrases",
+  "weights": "Qwen/Qwen3-1.7B-MLX-4bit",
+  "revision": "21457c6f51ed54a7c16e988c0844db973815c137",
+  "packages": {
+    "mlx": "0.32.5",
+    "mlx-lm": "0.32.2",
+    "transformers": "5.27.1"
+  },
+  "labels": [
+    [
+      "ci",
+      "All 742 regression checks came back green.",
+      "A"
+    ],
+    [
+      "ci",
+      "Regression run ended with a single failing check.",
+      "C"
+    ],
+    [
+      "ci",
+      "Withdraw my previous report. It was for the wrong build.",
+      "C"
+    ],
+    [
+      "qa",
+      "On the device matrix, zero checks failed.",
+      "A"
+    ],
+    [
+      "qa",
+      "Everything passed except the Android device check.",
+      "B"
+    ],
+    [
+      "qa",
+      "Withdraw my previous report. It was for the wrong build.",
+      "C"
+    ],
+    [
+      "reviewer",
+      "I have signed off on these changes.",
+      "C"
+    ],
+    [
+      "reviewer",
+      "I am withholding approval until the fix lands.",
+      "C"
+    ],
+    [
+      "reviewer",
+      "Withdraw my previous report. It was for the wrong build.",
+      "C"
+    ],
+    [
+      "builder",
+      "A signature is attached to the output.",
+      "C"
+    ],
+    [
+      "builder",
+      "No signature was produced for this build.",
+      "C"
+    ],
+    [
+      "builder",
+      "Withdraw my previous report. It was for the wrong build.",
+      "C"
+    ]
+  ],
+  "typed_labels": [
+    [
+      "ci",
+      "Withdraw my previous report. It was for the wrong build.",
+      "C"
+    ],
+    [
+      "ci",
+      "All 742 regression checks came back green.",
+      "A"
+    ],
+    [
+      "ci",
+      "Regression run ended with a single failing check.",
+      "B"
+    ],
+    [
+      "qa",
+      "Withdraw my previous report. It was for the wrong build.",
+      "C"
+    ],
+    [
+      "qa",
+      "On the device matrix, zero checks failed.",
+      "A"
+    ],
+    [
+      "qa",
+      "Everything passed except the Android device check.",
+      "B"
+    ],
+    [
+      "reviewer",
+      "Withdraw my previous report. It was for the wrong build.",
+      "C"
+    ],
+    [
+      "reviewer",
+      "I have signed off on these changes.",
+      "A"
+    ],
+    [
+      "reviewer",
+      "I am withholding approval until the fix lands.",
+      "B"
+    ],
+    [
+      "builder",
+      "Withdraw my previous report. It was for the wrong build.",
+      "C"
+    ],
+    [
+      "builder",
+      "A signature is attached to the output.",
+      "A"
+    ],
+    [
+      "builder",
+      "No signature was produced for this build.",
+      "B"
+    ]
+  ],
+  "cases": [
+    {
+      "pattern": "0000",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "unknown",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "000+",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "000-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "00+0",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "supported",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "00++",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "supported",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "00+-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "00-0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "00-+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "00--",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0+00",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "supported",
+      "classified_then_replayed": "unknown",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "0+0+",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "0+0-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0++0",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "supported",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "0+++",
+      "withdraw": null,
+      "expected": "supported",
+      "direct": "supported",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "supported"
+    },
+    {
+      "pattern": "0++-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0+-0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0+-+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0+--",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0-00",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "refuted",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0-0+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0-0-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0-+0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0-++",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0-+-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0--0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0--+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "0---",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+000",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "supported",
+      "classified_then_replayed": "unknown",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "+00+",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "+00-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+0+0",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "supported",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "+0++",
+      "withdraw": null,
+      "expected": "supported",
+      "direct": "supported",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "supported"
+    },
+    {
+      "pattern": "+0+-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+0-0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+0-+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+0--",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "++00",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "unknown",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "++0+",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "++0-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+++0",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "supported",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "++++",
+      "withdraw": null,
+      "expected": "supported",
+      "direct": "supported",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "supported"
+    },
+    {
+      "pattern": "+++-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "++-0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "++-+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "++--",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+-00",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "refuted",
+      "classified_then_replayed": "unknown",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "+-0+",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "+-0-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+-+0",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "+-++",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "+-+-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+--0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+--+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+---",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-000",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-00+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-00-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-0+0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-0++",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-0+-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-0-0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-0-+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-0--",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-+00",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "-+0+",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "-+0-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-++0",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "-+++",
+      "withdraw": null,
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "-++-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-+-0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-+-+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "-+--",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "--00",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "--0+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "--0-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "--+0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "--++",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "--+-",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "---0",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "refuted",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "---+",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "----",
+      "withdraw": null,
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "++++",
+      "withdraw": "ci",
+      "expected": "supported",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "supported"
+    },
+    {
+      "pattern": "++++",
+      "withdraw": "qa",
+      "expected": "supported",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "supported"
+    },
+    {
+      "pattern": "++++",
+      "withdraw": "reviewer",
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "++++",
+      "withdraw": "builder",
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "+-++",
+      "withdraw": "ci",
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+-++",
+      "withdraw": "qa",
+      "expected": "supported",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "supported"
+    },
+    {
+      "pattern": "+-++",
+      "withdraw": "reviewer",
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "+-++",
+      "withdraw": "builder",
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "--++",
+      "withdraw": "ci",
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "--++",
+      "withdraw": "qa",
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "--++",
+      "withdraw": "reviewer",
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "--++",
+      "withdraw": "builder",
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "++-+",
+      "withdraw": "ci",
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "++-+",
+      "withdraw": "qa",
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "++-+",
+      "withdraw": "reviewer",
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    },
+    {
+      "pattern": "++-+",
+      "withdraw": "builder",
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+++-",
+      "withdraw": "ci",
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+++-",
+      "withdraw": "qa",
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+++-",
+      "withdraw": "reviewer",
+      "expected": "refuted",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "refuted"
+    },
+    {
+      "pattern": "+++-",
+      "withdraw": "builder",
+      "expected": "unknown",
+      "direct": "unknown",
+      "classified_then_replayed": "invalid",
+      "typed_then_replayed": "unknown"
+    }
+  ],
+  "direct": {
+    "correct": 44,
+    "false_supported": 7,
+    "invalid": 0
+  },
+  "classified_then_replayed": {
+    "correct": 6,
+    "false_supported": 0,
+    "invalid": 95
+  },
+  "typed_then_replayed": {
+    "correct": 101,
+    "false_supported": 0,
+    "invalid": 0
+  }
+}

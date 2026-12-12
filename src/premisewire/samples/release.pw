@@ -1,0 +1,19 @@
+wire 1 release.42
+
+source ci tests.pass
+source qa tests.pass
+source reviewer review.clear
+source builder build.signed
+
+rule ship release.ready <- tests.pass & review.clear & build.signed
+rule failing !release.ready <- !tests.pass
+rule blocked !release.ready <- !review.clear
+rule unsigned !release.ready <- !build.signed
+
+ci:1 + tests.pass "Suite 742 passed on build 42"
+reviewer:1 + review.clear "Change 118 approved"
+builder:1 + build.signed "Build 42 has a signing receipt"
+qa:1 + !tests.pass "Mobile smoke test failed on build 42"
+qa:2 - qa:1 "Wrong device image. Rerun passed on build 42"
+reviewer:2 - reviewer:1 "Approval withdrawn for additional review"
+reviewer:3 + !review.clear "Migration check requires changes"

@@ -1,0 +1,54 @@
+# Two falsifiable experiments
+
+These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
+
+## 1. Can a small model maintain a release decision?
+
+We ran [Qwen3 1.7B MLX 4-bit](https://huggingface.co/Qwen/Qwen3-1.7B-MLX-4bit/tree/21457c6f51ed54a7c16e988c0844db973815c137) locally on Apple Silicon. Four sources report on three conditions. Each source is absent, positive or negative. We enumerated all 81 combinations and added 20 cases where a source withdrew a prior report. An independent truth table in [local_trial.py](local_trial.py) supplied expected labels. We repeated the same cases using different wording.
+
+| Method | Initial correct / 101 | Reworded correct / 101 | Invalid cases, initial / reworded | Unsupported releases recommended, initial / reworded |
+| --- | ---: | ---: | ---: | ---: |
+| Model reads all notes and policy, chooses one verdict | 27 | 44 | 0 / 0 | 6 / 7 |
+| Model infers claim, negative claim or withdrawal, then rules | 8 | 6 | 93 / 95 | 0 / 0 |
+| Host supplies event type, model classifies yes/no, then rules | 101 | 101 | 0 / 0 | 0 / 0 |
+| Always answer refuted | 68 | 68 | 0 / 0 | 0 / 0 |
+
+See [initial observations and per-case results](initial.json) and [reworded results](paraphrases.json). Each set contains 6 supported, 27 unknown and 68 refuted cases. Invalid answers count as incorrect. In the second method a predicted withdrawal with no earlier claim is invalid. Zero false recommendations from a system that usually fails to answer is uninformative.
+
+### What changed during development
+
+The first unconstrained run allowed four generated tokens and required the entire response to be a single letter with an optional period. It produced 101 invalid direct answers and 99 invalid replay answers. We dropped that scoring method. The reported trial compares the model's logits for the allowed single-token choices under an identical short answer prefix. Thinking mode was disabled. We added the typed arm after seeing the three-way classifier repeatedly mistake negative claims for withdrawals. The second wording set was created after the typed prompt was fixed.
+
+### What follows
+
+The strongest result depends on a host that already knows the source, subject and operation. The model only classifies eight distinct statements per wording set, caching labels across all combinations. The host handles withdrawals. The cases reuse the same rules and truth patterns, so they are highly correlated. A hand-coded function over the same typed observations could also attain a perfect score. The comparison mixes task decomposition, additional metadata and the interpreter. It cannot isolate a model improvement, estimate accuracy on new jobs, or establish efficiency per token.
+
+Use structured fields directly when available. For free text, test abstention and human review before allowing claims into the shared log. A yes/no classifier will also choose an answer for an ambiguous report. Before external deployment, compare against a competent application-specific baseline on held-out histories from multiple teams. Measure wrong positive decisions, missing corrections, human review time, total tokens and latency.
+
+### Reproduce on Apple Silicon
+
+The optional model trial downloads about 900 MiB. No weights are in this repository. The runtime itself needs none of these packages.
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install . mlx==0.32.5 mlx-lm==0.32.2 transformers==5.27.1
+python experiments/local_trial.py > run-initial.json
+python experiments/local_trial.py --paraphrases > run-paraphrases.json
+```
+
+Use `--local /path/to/pinned/snapshot` for offline inference. Check the snapshot revision yourself when supplying that option. The experiment records the expected revision. Hardware and numerical differences can affect predictions.
+
+## 2. How much data crosses the wire?
+
+Run `python experiments/traffic.py` with the package installed. One producer alternates assertions and withdrawals for 100 deliveries to one consumer. After every delivery we check that the two history digests agree.
+
+| Transfer strategy | Total uncompressed UTF-8 bytes |
+| --- | ---: |
+| Full JSON packet at every step | 854,312 |
+| Full compact source document at every step | 194,262 |
+| Incremental packets | 44,249 |
+| Return checkpoints for incremental packets | 8,012 |
+| Incremental total in both directions | 52,261 |
+
+Incremental transfer used 93.9% fewer bytes than repeatedly sending the full JSON history, and 73.1% fewer than replaying the source. This measures one growing log with a shared policy. It excludes network framing, retransmission, encryption, compression and the initial policy transfer. Sending one small raw event may cost less than our envelope. These are byte counts, not model token savings.

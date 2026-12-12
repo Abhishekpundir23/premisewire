@@ -1,0 +1,18 @@
+wire 1 return.107
+
+source orders order.found order.recent
+source courier item.returned
+source store item.returned
+source support exception.granted
+
+rule eligible return.eligible <- order.found & order.recent
+rule standard refund.ready <- return.eligible & item.returned
+rule exception refund.ready <- order.found & exception.granted
+rule missing !refund.ready <- !order.found
+rule denied !refund.ready <- !item.returned & !exception.granted
+
+orders:1 + order.found "Order 107 confirmed"
+orders:2 + order.recent "Delivered seven days ago"
+courier:1 + item.returned "Pickup receipt issued"
+store:1 + !item.returned "Package still in transit"
+support:1 + exception.granted "Support approved an exception for this order"

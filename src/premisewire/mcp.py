@@ -1,0 +1,296 @@
+"""Read-only MCP tools over one immutable document, served on local stdio."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from . import WireError, __version__, digest, evaluate, make_event, parse
+from .protocol import MAX_BYTES
+
+_MODERN = "2026-07-28"
+_LEGACY = ("2025-11-25", "2025-06-18")
+_NS = "io.modelcontextprotocol/"
+_SERVER = {"name": "premisewire", "version": __version__}
+_CAPABILITIES: dict[str, Any] = {"tools": {}}
+_CACHE = {"ttlMs": 0, "cacheScope": "private"}
+_MAX_LINE = 65536
+
+Json = dict[str, Any]
+
+
+def _json(value: Any) -> str:
+    return json.dumps(value, separators=(",", ":"), allow_nan=False)
+
+
+def _tool(name: str, description: str, **fields: Json) -> Json:
+    return {
+        "name": name,
+        "description": description,
+        "inputSchema": {
+            "type": "object",
+            "properties": fields,
+            "additionalProperties": False,
+            "required": list(fields),
+        },
+        "annotations": {
+            "readOnlyHint": True,
+            "openWorldHint": False,
+            "idempotentHint": True,
+        },
+    }
+
+
+def _summary(result: Json) -> Json:
+    """Return direct dependencies only. Never pass free-form evidence to the client."""
+    goal = result["goal"]
+    node = result["nodes"][goal]
+    brief: Json = {"goal": goal, "status": result["status"], "truncated": False}
+    for sign in ("positive", "negative"):
+        brief[sign] = node[sign][:8]
+        if len(node[sign]) > 8:
+            brief["truncated"] = True
+    brief["frontier"] = {}
+    for sign, paths in result["frontier"].items():
+        brief["frontier"][sign] = paths[:3]
+        if len(paths) > 3 or result["frontier_truncated"][sign]:
+            brief["truncated"] = True
+
+    direct = [rule for rule in result["rules"] if rule["head"].removeprefix("!") == goal]
+    direct.sort(key=lambda rule: (not rule["fired"], rule["id"]))
+    brief["rules"] = direct[:6]
+    premises = {lit.removeprefix("!") for rule in brief["rules"] for lit in rule["body"]}
+    brief["premises"] = {atom: result["nodes"][atom]["status"] for atom in sorted(premises)}
+    if len(direct) > 6:
+        brief["truncated"] = True
+    if len(_json(brief)) > 8192:
+        # Avoid returning half of a conjunctive premise set as a complete one.
+        for key in ("rules", "premises", "frontier"):
+            del brief[key]
+        brief["truncated"] = True
+    return brief
+
+
+class _Snapshot:
+    def __init__(self, source: str):
+        self.policy, self.events = parse(source)
+        self.digest = digest(self.policy, self.events)
+        inputs = {atom for atoms in self.policy.sources.values() for atom in atoms}
+        atoms = inputs | {rule.head.removeprefix("!") for rule in self.policy.rules}
+        goal = {"type": "string", "enum": sorted(atoms)}
+        self.tools = {
+            "inspect_state": _tool(
+                "inspect_state",
+                "Check a goal in the loaded snapshot. Returns direct support IDs, premise "
+                "states and possible resolutions of unknown or conflicting inputs.",
+                goal=goal,
+            ),
+            "simulate_claim": _tool(
+                "simulate_claim",
+                "Add one hypothetical claim in isolation. Existing claims remain active. "
+                "Use ! for explicit negation. No writes or external actions.",
+                goal=goal,
+                agent={"type": "string", "enum": sorted(self.policy.sources)},
+                literal={
+                    "type": "string",
+                    "enum": sorted(inputs | {"!" + a for a in inputs}),
+                },
+            ),
+        }
+
+    def call(self, name: str, args: Json) -> Json:
+        fields = self.tools[name]["inputSchema"]["properties"]
+        if args.keys() != fields.keys():
+            raise WireError("Expected exactly " + ", ".join(fields))
+        for field, value in args.items():
+            if not isinstance(value, str) or value not in fields[field]["enum"]:
+                raise WireError(f"Choose a declared {field} from the tool schema")
+
+        goal = args["goal"]
+        current = evaluate(self.policy, self.events, goal)
+        if name == "inspect_state":
+            return {"snapshot": self.digest, "hypothetical": False, **_summary(current)}
+
+        event = make_event(
+            self.policy,
+            self.events,
+            args["agent"],
+            "assert",
+            args["literal"],
+            "hypothetical",
+        )
+        trial = evaluate(self.policy, (*self.events, event), goal)
+        return {
+            "snapshot": self.digest,
+            "hypothetical": True,
+            "claim": {"id": event.id, "literal": event.value},
+            "before": current["status"],
+            **_summary(trial),
+        }
+
+
+def _error(request_id: Any, code: int, message: str, **data: Any) -> Json:
+    error: Json = {"code": code, "message": message}
+    if data:
+        error["data"] = data
+    return {"jsonrpc": "2.0", "id": request_id, "error": error}
+
+
+def _client_info(value: Any) -> bool:
+    return isinstance(value, dict) and all(
+        isinstance(value.get(k), str) for k in ("name", "version")
+    )
+
+
+class _Server:
+    def __init__(self, source: str):
+        self.snapshot = _Snapshot(source)
+        self.legacy_initialized = False
+        self.legacy_ready = False
+
+    def handle(self, request: Any) -> Json | None:
+        if not isinstance(request, dict) or request.get("jsonrpc") != "2.0":
+            return _error(None, -32600, "Invalid request")
+        method = request.get("method")
+        if not isinstance(method, str):
+            return _error(None, -32600, "Invalid method")
+        params = request.get("params", {})
+        if "id" not in request:
+            if method == "notifications/initialized" and self.legacy_initialized:
+                self.legacy_ready = True
+            return None
+        rid = request["id"]
+        if type(rid) not in (str, int):
+            return _error(None, -32600, "Invalid request ID")
+        if not isinstance(params, dict) or not isinstance(params.get("_meta", {}), dict):
+            return _error(rid, -32602, "Expected object parameters and metadata")
+
+        meta = params.get("_meta", {})
+        modern = _NS + "protocolVersion" in meta or _NS + "clientCapabilities" in meta
+        if modern:
+            version = meta.get(_NS + "protocolVersion")
+            if (
+                not isinstance(version, str)
+                or not isinstance(meta.get(_NS + "clientCapabilities"), dict)
+                or (_NS + "clientInfo" in meta and not _client_info(meta[_NS + "clientInfo"]))
+            ):
+                return _error(rid, -32602, "Invalid MCP request metadata")
+            if version != _MODERN:
+                return _error(
+                    rid,
+                    -32022,
+                    "Unsupported protocol version",
+                    supported=[_MODERN, *_LEGACY],
+                    requested=version,
+                )
+        elif method == "initialize":
+            version = params.get("protocolVersion")
+            if (
+                self.legacy_initialized
+                or not isinstance(version, str)
+                or not _client_info(params.get("clientInfo"))
+                or not isinstance(params.get("capabilities"), dict)
+            ):
+                return _error(rid, -32602, "Invalid or repeated initialization")
+            self.legacy_initialized = True
+            return {
+                "jsonrpc": "2.0",
+                "id": rid,
+                "result": {
+                    "protocolVersion": version if version in _LEGACY else _LEGACY[0],
+                    "serverInfo": _SERVER,
+                    "capabilities": _CAPABILITIES,
+                },
+            }
+        elif not self.legacy_ready and not (self.legacy_initialized and method == "ping"):
+            return _error(rid, -32602, "Missing MCP metadata or initialization")
+
+        result: Json = {}
+        if modern:
+            result.update(resultType="complete", _meta={_NS + "serverInfo": _SERVER})
+        if modern and method == "server/discover":
+            result.update(
+                supportedVersions=[_MODERN, *_LEGACY],
+                capabilities=_CAPABILITIES,
+                **_CACHE,
+            )
+        elif method == "tools/list":
+            if "cursor" in params:
+                return _error(rid, -32602, "No additional pages")
+            result["tools"] = list(self.snapshot.tools.values())
+            if modern:
+                result.update(_CACHE)
+        elif method == "tools/call":
+            name, args = params.get("name"), params.get("arguments", {})
+            if not isinstance(name, str) or name not in self.snapshot.tools:
+                return _error(rid, -32602, "Unknown tool")
+            if not isinstance(args, dict):
+                return _error(rid, -32602, "Expected object arguments")
+            try:
+                data = self.snapshot.call(name, args)
+            except WireError as exc:
+                result.update(content=[{"type": "text", "text": str(exc)}], isError=True)
+            else:
+                result.update(
+                    structuredContent=data,
+                    content=[{"type": "text", "text": _json(data)}],
+                    isError=False,
+                )
+        elif method != "ping":
+            return _error(rid, -32601, "Method not found")
+        return {"jsonrpc": "2.0", "id": rid, "result": result}
+
+
+def _invalid_number(value: str) -> None:
+    raise ValueError("Invalid numeric constant")
+
+
+def _unique_fields(pairs: list[tuple[str, Any]]) -> Json:
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate JSON member")
+    return obj
+
+
+def serve(source: str) -> None:
+    """Serve a trusted, immutable source until stdin closes. stdout is protocol-only."""
+    server = _Server(source)
+    stream = sys.stdin.buffer
+    while line := stream.readline(_MAX_LINE + 1):
+        if len(line) > _MAX_LINE:
+            while line and not line.endswith(b"\n"):
+                line = stream.readline(_MAX_LINE + 1)
+            response = _error(None, -32600, "Request exceeds 64 KiB")
+        else:
+            try:
+                request = json.loads(
+                    line.decode("utf-8"),
+                    parse_constant=_invalid_number,
+                    object_pairs_hook=_unique_fields,
+                )
+            except (ValueError, RecursionError):
+                response = _error(None, -32700, "Parse error")
+            else:
+                response = server.handle(request)
+        if response is not None:
+            sys.stdout.buffer.write((_json(response) + "\n").encode("utf-8"))
+            sys.stdout.buffer.flush()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Serve a PremiseWire snapshot over MCP stdio")
+    parser.add_argument("path", type=Path)
+    args = parser.parse_args()
+    try:
+        with args.path.open("rb") as file:
+            source = file.read(MAX_BYTES + 1)
+        serve(source.decode("utf-8"))
+    except (OSError, UnicodeError, WireError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,150 @@
+"""Command line. JSON on stdout, diagnostics on stderr, no in-place document edits."""
+
+import argparse
+import sys
+from pathlib import Path
+
+from . import (
+    WireError,
+    __version__,
+    canonical,
+    cursor,
+    digest,
+    evaluate,
+    load_packet,
+    packet,
+    parse,
+    render,
+)
+from .protocol import MAX_BYTES, MAX_PACKET, decode
+from .receipt import receipt, verify
+from .studio import SAMPLES, sample
+
+
+def _read(path, limit=MAX_BYTES):
+    if path == "-":
+        data = sys.stdin.buffer.read(limit + 1)
+    else:
+        with Path(path).open("rb") as stream:
+            data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise WireError(f"input exceeds {limit} bytes")
+    return data.decode("utf-8")
+
+
+def _parser():
+    parser = argparse.ArgumentParser(
+        prog="premisewire", description="Share, query and replay agent evidence"
+    )
+    parser.add_argument("--version", action="version", version=__version__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    ingest = commands.add_parser(
+        "from-github", help="convert one gh run view JSON export to a new document"
+    )
+    ingest.add_argument("file", help="JSON path or - for stdin")
+    ingest.add_argument("--sha", required=True, help="expected commit SHA")
+    ingest.add_argument(
+        "--require",
+        action="append",
+        required=True,
+        help="exact job name, repeat for each required job",
+    )
+    examples = commands.add_parser("example", help="print a bundled document")
+    examples.add_argument("name", choices=[s[1] for s in SAMPLES], default="release", nargs="?")
+    studio = commands.add_parser("studio", help="launch the local replay workbench")
+    studio.add_argument("--port", type=int, default=8742)
+    studio.add_argument("--open", action="store_true", help="open in the default browser")
+    for action, help_text in (
+        ("check", "validate a document and print its fingerprint"),
+        ("ask", "explain an unsigned goal"),
+        ("receipt", "capture the active evidence behind a goal"),
+        ("verify", "compare a saved receipt against the current document"),
+        ("cursor", "export a synchronization checkpoint"),
+        ("send", "export a full packet or a suffix"),
+        ("merge", "merge a packet and print a new document"),
+        ("mcp", "serve a read-only document using MCP on stdio"),
+    ):
+        cmd = commands.add_parser(action, help=help_text)
+        cmd.add_argument("file", help="path to a .pw source file")
+        if action not in ("mcp", "merge"):
+            cmd.add_argument("--step", type=int, help="use only the first N events")
+        if action in ("ask", "receipt", "verify"):
+            cmd.add_argument("goal")
+        if action == "verify":
+            cmd.add_argument("receipt_file")
+        if action == "send":
+            cmd.add_argument("--since", help="JSON cursor file")
+        if action == "merge":
+            cmd.add_argument("packet_file")
+            cmd.add_argument(
+                "--writer",
+                action="append",
+                required=True,
+                help="allowed writer for new events, repeat as needed",
+            )
+    return parser
+
+
+def run(args):
+    action = args.action
+    if action == "from-github":
+        from .github import from_run
+
+        print(from_run(decode(_read(args.file)), args.sha, args.require), end="")
+        return 0
+    if action == "example":
+        print(sample(args.name), end="")
+        return 0
+    if action == "studio":
+        from .studio import serve
+
+        serve(args.port, launch=args.open)
+        return 0
+    if action == "mcp":
+        from .mcp import serve
+
+        if args.file == "-":
+            raise WireError("MCP reserves standard input, specify a file")
+        serve(_read(args.file))
+        return 0
+    policy, events = parse(_read(args.file))
+    step = getattr(args, "step", None)
+    if step is not None:
+        if not 0 <= step <= len(events):
+            raise WireError(f"step must be between 0 and {len(events)}")
+        events = events[:step]
+    if action == "check":
+        result = {"session": policy.name, "digest": digest(policy, events), "events": len(events)}
+    elif action == "ask":
+        result = evaluate(policy, events, args.goal)
+    elif action == "receipt":
+        result = receipt(policy, events, args.goal)
+    elif action == "verify":
+        result = verify(policy, events, args.goal, decode(_read(args.receipt_file, MAX_PACKET)))
+    elif action == "cursor":
+        result = cursor(policy, events)
+    elif action == "send":
+        base = decode(_read(args.since, MAX_PACKET)) if args.since else {}
+        if not isinstance(base, dict):
+            raise WireError("invalid cursor")
+        result = packet(policy, events, base)
+    elif action == "merge":
+        merged = load_packet(
+            policy, events, _read(args.packet_file, MAX_PACKET), writers=args.writer
+        )
+        doc = render(policy, merged)
+        if len(doc.encode()) > MAX_BYTES:
+            raise WireError("merged source exceeds 8 MiB, use a smaller session")
+        print(doc, end="")
+        return 0
+    print(canonical(result))
+    return int(action == "verify" and not result["current"])
+
+
+def main():
+    args = _parser().parse_args()
+    try:
+        return run(args)
+    except (OSError, UnicodeError, WireError) as exc:
+        print(f"premisewire: {exc}", file=sys.stderr)
+        return 2

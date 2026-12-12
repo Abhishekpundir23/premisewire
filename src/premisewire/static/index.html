@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PremiseWire Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script defer src="/studio.js"></script>
+</head>
+<body>
+  <header>
+    <h1>
+      <svg class="mark" viewBox="0 0 46 34" aria-hidden="true">
+        <path d="m8 24 15-5 6-12M23 19l15 5"/>
+        <circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/>
+      </svg>
+      PremiseWire <span>/ Studio</span>
+    </h1>
+    <div class="actions">
+      <label class="select">
+        <span class="sr-only">Example</span>
+        <select id="example" disabled></select>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+      </label>
+      <button id="export" class="primary" disabled>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M2 13v4h16v-4"/></svg>
+        Export handoff
+      </button>
+    </div>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div class="views" role="group" aria-label="Workspace view">
+        <button id="graph-tab" aria-controls="graph" aria-pressed="true">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="4" r="2.5"/><circle cx="4" cy="15" r="2.5"/>
+            <circle cx="16" cy="15" r="2.5"/><path d="m9 6-4 7m6-7 4 7" />
+          </svg>
+          Graph
+        </button>
+        <button id="source-tab" aria-controls="editor" aria-pressed="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 5-5 5 5 5m8-10 5 5-5 5m-2-13-4 16"/></svg>
+          Source
+        </button>
+      </div>
+      <form id="query">
+        <label for="goal">Goal</label>
+        <input id="goal" type="text" required autocomplete="off" autocorrect="off" spellcheck="false">
+        <button id="run" disabled>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3v14l11-7z"/></svg>
+          Run
+        </button>
+      </form>
+    </div>
+    <div id="error" role="alert" hidden></div>
+    <div id="draft" hidden>Showing the last run. Run the edited source or goal to refresh the results.</div>
+    <div class="workbench">
+      <section id="graph" aria-label="Dependency graph">
+        <div id="diagram">
+          <div id="nodes"></div>
+          <svg id="links" aria-hidden="true"></svg>
+        </div>
+        <div class="legend">
+          <span data-status="supported">Supported</span>
+          <span data-status="refuted">Refuted</span>
+          <span data-status="conflict">Conflict</span>
+          <span data-status="unknown">Unknown</span>
+        </div>
+      </section>
+      <section id="editor" aria-label="Source editor" hidden>
+        <textarea id="source" aria-label="PremiseWire source" spellcheck="false"
+          autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
+        <div class="editor-tools">
+          <button id="restore">Restore example</button>
+          <span>Run all events with Ctrl or ⌘ + Enter</span>
+        </div>
+      </section>
+      <aside aria-label="Inspector">
+        <h2>Inspector</h2>
+        <div id="inspection">Loading examples…</div>
+      </aside>
+    </div>
+    <section class="replay" aria-labelledby="replay-heading">
+      <div class="transport">
+        <h2 id="replay-heading">Event replay</h2>
+        <button id="prev" aria-label="Previous event" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg></button>
+        <span id="counter"></span>
+        <button id="next" aria-label="Next event" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+        <span id="summary"></span>
+      </div>
+      <div id="timeline"></div>
+    </section>
+    <div class="sr-only" role="status" id="announcement"></div>
+  </main>
+</body>
+</html>

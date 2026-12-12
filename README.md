@@ -1,0 +1,84 @@
+# PremiseWire
+
+**An executable language for agents that need to change their minds.** Give each writer a set of claims it can make. Let agents exchange observations and corrections. A receiving agent can recreate the current decision, see what changed and check whether an earlier answer still holds.
+
+Suppose a release assistant says a build is ready. QA then reports a failing device check. The earlier passing result stays in the record, the test status becomes disputed, and the release recommendation loses its support. If QA confirms it tested the wrong build, it can withdraw that report. The recommendation now has support again. A downstream consumer can verify all three states without asking a model to summarize the conversation.
+
+![PremiseWire Studio showing conflicting test evidence at step four](docs/studio.png)
+
+## Run it in a minute
+
+Requires Python 3.11+. The core, Studio and the MCP server have no runtime dependencies. They work offline. On macOS, double-click **Start Studio.command** from the checkout or use the terminal.
+
+```sh
+PYTHONPATH=src python3 -m premisewire studio --open
+```
+
+In **Release review**, select events 3, 4 and 5. Inspect `tests.pass` to see which observations disagree. Select **Source** to edit a policy or paste another document. **Run** evaluates every event. **Export handoff** downloads a JSON packet for the current step. Close the terminal process with Ctrl+C.
+
+For a reusable command and Python API, install into a virtual environment.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+premisewire example > review.pw
+premisewire ask review.pw release.ready --step 4
+python examples/relay.py
+```
+
+## The language
+
+```text
+wire 1 build.42
+source ci tests.pass
+source qa tests.pass
+rule ship release.ready <- tests.pass
+rule hold !release.ready <- !tests.pass
+
+ci:1 + tests.pass "Run 11 passed"
+qa:1 + !tests.pass "Device check failed"
+qa:2 - qa:1 "The device ran build 41"
+```
+
+`+` records a claim, `!` expresses a negative claim, and `-` withdraws one specific observation. Missing evidence leaves a question open. No later message silently wins a disagreement. A rule can require several observations using `&`. The runtime computes four states, retains the supporting IDs, and searches for small sets of unresolved observations that would settle a goal.
+
+## Exchange a decision
+
+Use one policy and one writer per agent stream. Each receiving process validates a packet against its own policy, rejects divergent history, and can persist the merge in a SQLite transaction.
+
+```python
+from pathlib import Path
+from premisewire import cursor, load_packet, packet, parse, receipt, verify
+
+policy, events = parse(Path("review.pw").read_text(encoding="utf-8"))
+local = events[:3]
+old = receipt(policy, local, "release.ready")
+message = packet(policy, events[:4], since=cursor(policy, local))
+local = load_packet(policy, local, message, writers={"qa"})
+print(verify(policy, local, "release.ready", old))
+# current=False, status=unknown, added=['qa:1']
+```
+
+A receipt tracks active facts along **every path to the goal**. Unrelated changes leave it current. Replacing a relevant observation can invalidate it even when the verdict stays the same. Check the full history digest separately if intervening events matter.
+
+## Use it from other systems
+
+| Task | Start here |
+| --- | --- |
+| Understand the evaluation and bounded search | [Reasoning semantics](docs/semantics.md) |
+| Exchange updates or implement a compatible producer | [Protocol v1](docs/protocol.md) and [Node.js 22+ writer](integrations/node/README.md) |
+| Test a correction across persistent replicas | [Three-process roles in a local demo](examples/relay.py) |
+| Let a model query and simulate evidence | [Read-only MCP tools](docs/mcp.md) |
+| Convert GitHub Actions job results into claims | [Release review pilot](docs/pilot.md) |
+| Reproduce the model trial and byte counts | [Experiments and limitations](experiments/README.md) |
+
+## Scope of v0.1.0
+
+This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
+
+A host must authenticate senders, enforce access, select the right session and handle delivery. Treat evidence as untrusted data. Hashes detect mismatches, and anyone with a copy can compute them. Keep the service on loopback. The package supplies no hosted storage, account system, encryption, distributed consensus or release authority. Do not automate consequential actions based on a verdict alone.
+
+Run the suite with `PYTHONPATH=src python3 -m unittest discover -s tests -v`. Node.js 22+ enables the cross-runtime tests. Continuous integration builds and tests an installed wheel on Python 3.11–3.14.
+
+Private project. No public distribution license has been granted.
