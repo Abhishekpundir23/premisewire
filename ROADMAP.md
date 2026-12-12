@@ -2,20 +2,22 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.2.0
+## What works in 0.3.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
 - The [model control](experiments/paired.md) found no verdict advantage over a hand-written release checker. The [transport study](docs/transport-results.md) shows where compact messages help and where cursor traffic overwhelms the gains.
 - The [pilot](docs/pilot.md) is a proposed experiment. No buyer data or revenue is represented in these results.
 
-## Next engineering experiments
+## Completed experiment
 
 ### 1. Correctness through interruptions
 
-Exercise an end-to-end handoff with independent producers and a durable receiver. Inject duplicate deliveries, sender restarts, a lost acknowledgment, a missed correction and an independent concurrent writer. Show convergence to the same history as the uninterrupted reference once missing data is supplied. Reject incompatible histories without partial updates. Report bidirectional bytes, including retries and checkpoints, and compare full resync, acknowledged deltas and an ordinary append log. Record communication costs separately from CPU time.
+The [recovery experiment](docs/recovery-results.md) converged on the same 69 events after a dropped correction, duplicate delivery, lost acknowledgment, process state reload and an independent update. Acknowledged deltas used 5,430 bytes against 13,297 for full replay and 2,083 for a trusted append stream with weaker guarantees. The seven-event case showed no saving over full replay. Keep the acknowledgment cache for repeated updates and retain plain PWB1 for one-off transfers.
 
-**Decision criterion.** Preserve every valid correction after recovery, report any divergent writer explicitly and avoid unnecessary full-history transfers when a common checkpoint exists. Keep the existing v1 reader compatible. If acknowledgment caching saves little, prefer the simpler implementation.
+Separate tests cover concurrent receivers, an interrupted SQLite transaction, a crash after commit, stale replies after a receiver reset and a new write during a retry. A receiver can require a known source checkpoint before reading. An unannounced correction remains invisible until received. The next deployment test should evaluate how real clients advertise progress and flag unavailable writers.
+
+## Next engineering experiments
 
 ### 2. Ask for the most useful evidence
 

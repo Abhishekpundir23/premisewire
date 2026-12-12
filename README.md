@@ -70,13 +70,32 @@ Use `pack(policy, events, since=cursor(policy, local))` for a [compact binary fr
 
 A receipt tracks active facts along **every path to the goal**. Unrelated changes leave it current. Replacing a relevant observation can invalidate it even when the verdict stays the same. Check the full history digest separately if intervening events matter.
 
+## Recover a missed correction
+
+Two persistent replicas can resume a transfer after a restart, including when the receiving process committed the correction but its reply never reached the sender.
+
+```python
+from premisewire import Replica
+
+producer = Replica("producer.db", policy)
+consumer = Replica("consumer.db", policy)
+producer.receive(packet(policy, events[:1]), writers={"ci"})
+delivery = producer.retry("review") or producer.prepare("review")
+if delivery is not None:
+    ack = consumer.receive_ack(delivery, writers={"ci"})
+    if not producer.confirm("review", ack):
+        raise RuntimeError("Reply no longer matches the pending delivery")
+```
+
+Run `python examples/relay.py` to see the correction path. A local receipt can remain current while a new observation is in transit. If a writer has announced a required checkpoint, use `consumer.snapshot(require=checkpoint)` to refuse an older view. The host supplies authentication, transport and retry scheduling. See the [delivery protocol](docs/protocol.md#acknowledged-delivery) and [recovery experiment](docs/recovery-results.md).
+
 ## Use it from other systems
 
 | Task | Start here |
 | --- | --- |
 | Understand the evaluation and bounded search | [Reasoning semantics](docs/semantics.md) |
 | Exchange updates or implement a compatible producer | [Protocol v1](docs/protocol.md) and [Node.js 22+ writer](integrations/node/README.md) |
-| Test a correction across persistent replicas | [Three-process roles in a local demo](examples/relay.py) |
+| Test a correction across persistent replicas | [Two writers and a reviewer in a local demo](examples/relay.py) |
 | Let a model query and simulate evidence | [Read-only MCP tools](docs/mcp.md) |
 | Convert GitHub Actions job results into claims | [Release review pilot](docs/pilot.md) |
 | Reproduce the model trial and byte counts | [Experiments and limitations](experiments/README.md) |
@@ -85,7 +104,7 @@ A receipt tracks active facts along **every path to the goal**. Unrelated change
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.2.0
+## Scope of v0.3.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

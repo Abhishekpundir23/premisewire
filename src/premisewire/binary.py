@@ -23,8 +23,12 @@ _NEGATIVE = 0x80
 
 def pack(policy: Policy, events: Iterable[Event], since: dict | None = None) -> bytes:
     """Encode a full history or a suffix from a verified common checkpoint."""
-    log = _Log(policy, events)
-    base = {} if since is None else since
+    return _pack_log(_Log(policy, events), {} if since is None else since)
+
+
+def _pack_log(log: _Log, base: dict) -> bytes:
+    """Encode an already checked history held inside a transaction."""
+    policy = log.policy
     log.check_prefix(base)
     buffer = bytearray(
         _HEADER.pack(MAGIC, bytes.fromhex(log.pid), bytes.fromhex(log.digest()), len(log.tips))

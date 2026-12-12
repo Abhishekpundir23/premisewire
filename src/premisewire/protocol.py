@@ -198,10 +198,18 @@ class _Log:
                 isinstance(tip, list)
                 and len(tip) == 2
                 and type(tip[0]) is int
-                and 0 < tip[0] <= len(chain)
-                and chain[tip[0] - 1] == tip[1]
+                and 0 < tip[0] <= MAX_EVENTS
+                and agent in self.policy.sources
+                and isinstance(tip[1], str)
+                and re.fullmatch("[a-f0-9]{64}", tip[1])
             ):
-                raise WireError(f"unavailable or divergent prefix for {agent}")
+                raise WireError(f"invalid checkpoint for {agent}")
+            if tip[0] > len(chain):
+                raise WireError(
+                    f"unavailable prefix for {agent} (need {tip[0]}, have {len(chain)})"
+                )
+            if chain[tip[0] - 1] != tip[1]:
+                raise WireError(f"divergent prefix for {agent} at event {tip[0]}")
 
 
 def make_event(

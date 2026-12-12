@@ -18,7 +18,7 @@ from .receipt import receipt, verify
 from .runtime import evaluate
 from .store import Replica
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "Replica",

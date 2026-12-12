@@ -85,3 +85,39 @@ Repeat code, label size and label for each row. Repeat writer index through rows
 An assertion code stores the index of its atom in that writer's sorted permission list in bits 0–6. Bit 7 denotes explicit negation. Bits 8–15 must be zero. For a retraction set bit 15 and put the earlier target sequence in bits 0–14. The writer must own the target. A group starts immediately after its checkpoint. Sequence numbers and previous hashes are implicit and reconstructed in order.
 
 The decoder rejects noncanonical groups, oversized histories, invalid codes, truncated frames, invalid UTF-8 and trailing data. Reconstructed events go through the ordinary permission, prefix, fork, retraction and digest checks. See the [fixed byte vector](../tests/test_binary.py) and [measured transport tradeoffs](transport-results.md).
+
+## Acknowledged delivery
+
+Use this optional layer between persistent Python replicas when a writer has to recover after an interrupted transfer. The receiver can also hold observations from other writers. It acknowledges the specific incoming delivery, since its own merged history can differ from the sender's.
+
+The sender needs one stable local peer name for every destination. A peer name matches `[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}`. The host binds it to the actual destination. Keep the SQLite database on durable local storage. Opening an existing 0.2 replica adds a delivery table without changing session data or event history.
+
+### One transfer
+
+1. Use `sender.retry(peer) or sender.prepare(peer)`. A result of `None` means the sender has nothing outstanding for this peer. Each new offer starts at its last confirmed prefix and persists the offered cursor and a unique ID before returning the bytes.
+2. Deliver the bytes to `receiver.receive_ack(data, writers=authorized_writers)`. It checks the policy, histories, writer permissions and complete digest, then commits before returning the acknowledgment. The receiving application supplies the permitted writers based on authenticated sender identity. A duplicate delivery commits no duplicate events and returns the same acknowledgment.
+3. Send the reply back to `sender.confirm(peer, ack)`. It returns true only when it advances to the pending checkpoint. A stale or duplicate acknowledgment returns false. A misshapen acknowledgment raises `WireError`. A concurrent append stays pending for the next transfer. No network request holds a database transaction open.
+
+An acknowledgment covers durable ingestion. It says nothing about whether the receiving application acted on the evidence. It provides no sender identity or proof against a dishonest peer. The host must handle authenticated transport, timeouts, backoff and transfer framing.
+
+### Retries and resets
+
+| Situation | Action |
+| --- | --- |
+| Timeout or restart | Call `retry(peer)` to regenerate the outstanding bytes, even if later rows exist. A committed but unacknowledged frame can be redelivered. |
+| Replace a pending offer with new observations | Call `prepare(peer)` directly. It includes all unseen rows from the last confirmed prefix. If the target advanced, the previous reply no longer matches. |
+| Restored or replaced destination | Call `prepare(peer, full=True)` once, then `retry(peer)` on timeout. The sender clears the old checkpoint and assigns a fresh ID even for identical evidence. |
+| Divergence at an existing event ID | Investigate the two histories. A full replay cannot overwrite a fork. |
+| Old decision while a correction is in transit | Use `receiver.snapshot(require=announced_cursor)` when an authoritative writer has supplied a lower bound through a separate channel. |
+
+Use one delivery loop per peer. Continually replacing pending offers during high write volume can prevent any one reply from being accepted. An interrupted database commit leaves either the previous state or the new one. Restoring an older sender backup also restores its old delivery state. Reconcile writer history and reset the affected peers before resuming traffic after a rollback.
+
+### Reading at a known checkpoint
+
+The optional `require` argument accepts a cursor under the pinned policy. A read checks sequence numbers and hashes for every listed source in the same transaction that reads the events. It accepts additional events. An unavailable prefix, a divergent prefix or a malformed cursor raises `WireError`. A missing source in the cursor imposes no condition on that source. Obtaining fresh, complete progress information from all required writers remains the caller's responsibility. An unqualified local receipt cannot detect unseen events.
+
+### Wire format
+
+The delivery contains four ASCII bytes `PWD1`, a fresh 16-byte random delivery ID and one complete [PWB1 frame](#binary-frames). The acknowledgment is the raw 32-byte SHA-256 of the entire delivery, including the ID. Different peers and forced resyncs get independent IDs. The receiver needs no extra acknowledgment log because the writer histories already enforce idempotence. Plain PWB1 and JSON packets still use `receive` or `load_packet`. Only `receive_ack` takes the PWD1 envelope.
+
+The [demo](../examples/relay.py) exercises both a missing correction and a lost acknowledgment. The [measurement report](recovery-results.md) compares application bytes and CPU costs. A [separate process test](../tests/test_delivery_process.py) interrupts the receiver during an insert and immediately after commit.
