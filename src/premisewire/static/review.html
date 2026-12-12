@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review reports · PremiseWire Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="/review.css">
+  <script defer src="/review.js"></script>
+</head>
+<body>
+  <header>
+    <h1>
+      <svg class="mark" viewBox="0 0 46 34" aria-hidden="true">
+        <path d="m8 24 15-5 6-12M23 19l15 5"/>
+        <circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/>
+      </svg>
+      PremiseWire <span>/ Review</span>
+    </h1>
+    <div class="actions">
+      <a class="review-link" href="/" target="_blank" rel="noopener" title="Open Studio replay in a new tab">
+        Replay
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M6 4h10v10"/></svg>
+      </a>
+      <button id="edit" disabled>Edit inputs</button>
+    </div>
+  </header>
+  <main>
+    <div id="error" role="alert" hidden></div>
+    <div id="loading" role="status">Loading example…</div>
+    <form id="inputs" hidden>
+      <h2>Review inputs</h2>
+      <p>Paste the full source and the proposal JSON for the same snapshot. Starting a review clears your selections.</p>
+      <div class="pair">
+        <label>Committed source (.pw)
+          <textarea id="base" required spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+        </label>
+        <label>Proposed readings (.json)
+          <textarea id="proposal" required spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+        </label>
+      </div>
+      <div class="actions">
+        <button class="primary" id="apply">Start review</button>
+        <button type="button" id="cancel">Cancel</button>
+        <button type="button" id="sample">Use example</button>
+      </div>
+    </form>
+    <div id="review" hidden>
+      <section aria-labelledby="heading">
+        <div class="row">
+          <h2 id="heading" tabindex="-1">Source reports</h2>
+          <div class="actions">
+            <button id="reset" disabled>Reset choices</button>
+            <button id="load">Load choices</button>
+            <input type="file" accept="application/json,.json" id="saved" hidden>
+            <button id="save" disabled>Save choices</button>
+          </div>
+        </div>
+        <p id="lesson">Try setting <code>scheduler:1</code> to <b>Unclear</b>. Then have <code>scheduler:3</code>
+          withdraw <code>report:scheduler:2</code>. Watch how the two edits work together.</p>
+        <div id="reports"></div>
+        <p class="save-note">Save choices downloads a local JSON file with your readings, IDs and targets. It leaves out the report text.</p>
+        <a id="back" href="#outlook">Back to decision ↑</a>
+      </section>
+      <aside aria-label="Decision" id="outlook" tabindex="-1">
+        <h2>Decision for <code id="subject"></code></h2>
+        <p>Read-only. Studio checks your choices locally and keeps them out of the evidence log.</p>
+        <div role="status" aria-atomic="true">
+          <div id="waiting" hidden>Checking readings…</div>
+          <div id="results">
+            <dl>
+              <div><dt>Committed</dt><dd id="committed"></dd></div>
+              <div><dt>As proposed</dt><dd id="proposed"></dd></div>
+              <div><dt>With your edits</dt><dd id="preview"></dd></div>
+            </dl>
+            <p>Preview uses the proposed reading for each unchecked report.</p>
+            <p id="change" hidden></p>
+            <section class="bounds">
+              <h3 id="scope"></h3>
+              <div id="possible"></div>
+              <p id="explain"></p>
+              <p id="required" hidden></p>
+              <p id="progress"></p>
+              <button id="jump" class="primary"></button>
+            </section>
+          </div>
+        </div>
+        <p><b>Unclear</b> means the text makes no claim. <b>Unresolved</b> leaves the reading open for later.</p>
+      </aside>
+    </div>
+  </main>
+  <template id="card">
+    <article>
+      <div>
+        <h3><code class="report-id"></code> <code class="atom"></code> <span class="flag" hidden>Next</span></h3>
+        <p class="quote"></p>
+        <p class="suggestion"></p>
+      </div>
+      <div class="selectors">
+        <label>Your reading
+          <select class="reading" autocomplete="off">
+            <option value="">Unchecked</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+            <option value="unclear">Unclear</option>
+            <option value="withdraw">Withdraw</option>
+            <option value="unresolved">Unresolved</option>
+          </select>
+        </label>
+        <label hidden>Target
+          <select class="target" autocomplete="off"><option value="">Choose target</option></select>
+        </label>
+      </div>
+      <p class="reference" hidden></p>
+      <p class="issue" hidden></p>
+    </article>
+  </template>
+</body>
+</html>

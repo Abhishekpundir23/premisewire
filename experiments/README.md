@@ -4,6 +4,8 @@ These are engineering checks for a proposed product. The observations are synthe
 
 The [held-out policy comparison](transfer/RESULTS.md) tests two checkpoints on 60 new reviews, including explicit withdrawals and inconclusive reports. It includes a standalone interactive error analysis.
 
+The [review benchmark](../docs/review-results.md) counts which reports a reviewer needs to inspect, including cases with unavailable sources. The [retrospective](../docs/review-transfer.md) replays the frozen model drafts and measures how many wrong labels remain unchecked when the verdict is already settled.
+
 Other comparisons cover [model controls](paired.md), [compact transport](../docs/transport-results.md), [interrupted transfers](../docs/recovery-results.md) and [adaptive questions](../docs/questions-results.md). The first two studies follow below.
 
 ## 1. Can a small model maintain a release decision?

@@ -116,6 +116,18 @@ def policy_id(policy: Policy) -> str:
     )
 
 
+def _check_evidence(text: str) -> None:
+    if (
+        not isinstance(text, str)
+        or not text.strip()
+        or len(text) > 512
+        or re.search(r"[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udfff]", text)
+    ):
+        raise WireError(
+            "evidence must be 1–512 characters without control codes or directional overrides"
+        )
+
+
 class _Log:
     """A session has one totally ordered log per writer. No wall-clock tie breaks."""
 
@@ -152,16 +164,7 @@ class _Log:
             raise WireError("event limit of 2048 reached")
         if event.agent not in self.policy.sources:
             raise WireError(f"undeclared agent {event.agent!r}")
-        if (
-            not event.evidence.strip()
-            or len(event.evidence) > 512
-            or re.search(
-                r"[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069\ud800-\udfff]", event.evidence
-            )
-        ):
-            raise WireError(
-                "evidence must be 1–512 characters without control codes or directional overrides"
-            )
+        _check_evidence(event.evidence)
         hashes = self.tips.setdefault(event.agent, [])
         if event.seq != len(hashes) + 1 or event.prev != (hashes[-1] if hashes else self.pid):
             raise WireError(f"gap or divergent history at {event.id}")

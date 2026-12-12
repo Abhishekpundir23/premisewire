@@ -2,10 +2,11 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.4.0
+## What works in 0.5.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
+- A reviewer can [inspect draft reports](docs/review.md), defer uncertain readings, see which edits change a verdict together and share the outcome with a read-only agent. Drafts stay outside committed history.
 - The [model control](experiments/paired.md) found no verdict advantage over a hand-written release checker. The [transport study](docs/transport-results.md) shows where compact messages help and where cursor traffic overwhelms the gains.
 - The [pilot](docs/pilot.md) is a proposed experiment. No buyer data or revenue is represented in these results.
 
@@ -27,12 +28,16 @@ Across [405 synthetic reviews](docs/questions-results.md), adaptive questioning 
 
 The [frozen transfer study](experiments/transfer/RESULTS.md) covered 60 new reviews, 227 distinct reports and two local Qwen3 sizes. Both checkers agreed in all 240 comparisons. In the primary 1.7B run, extraction and rules got 30 verdicts right against 15 direct. Twelve of those 30 masked at least one label error. Merely moving the answer choices changed all 60 direct decisions. Shared mistakes survived agreement checks. Keep free-text interpretations provisional.
 
-## Next engineering experiments
-
 ### 4. Review proposed observations before committing them
 
-Build a read-only review workflow for proposed observations with original source IDs, explicit correction targets and before-and-after verdicts. Show the effect of several corrections together. Allow a reviewer to leave a report unresolved. Keep proposed readings out of committed evidence and exported receipts. Test against new fixtures with repeated reports, unavailable sources and a late withdrawal. Compare the number of inspections and missed decision-changing errors against reviewing every report. Measure actual human time separately with permission.
+In [64 synthetic reviews](docs/review-results.md) adaptive inspection used 144 checks against 256 for full review. It matched every verdict while leaving 56 mistaken readings unchecked. With one writer unavailable, 112 of 208 reviews remained unresolved even after every available answer. In the [archived transfer cases](docs/review-transfer.md), checking withdrawal targets as well used 192 of 227 reports per model run. Perfect replies recovered the reference verdicts. This establishes an inspection count under fixed assumptions. Time savings and real reviewer errors remain unmeasured.
 
-### 5. Validate a paid pilot
+## Next engineering experiments
+
+### 5. Trace a stale recommendation across CI reruns
+
+Test the [release pilot](docs/pilot.md) on versioned offline snapshots from this project and synthetic cases. Compare an earlier recommendation with a later attempt of the same run. Distinguish a changed job outcome, a still-running job, an unchanged verdict backed by different evidence, and an unrelated commit or workflow. Refuse ambiguous matches. Report the exact jobs to revisit and keep the snapshots separate. Compare against checking only the final run result and a simple job-by-job comparison before claiming added value.
+
+### 6. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

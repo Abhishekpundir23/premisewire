@@ -27,6 +27,14 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Check an AI draft before sharing it
+
+Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
+
+[Try the review workflow](docs/review.md) with your own reports. Studio, Python and the CLI keep suggestions separate from the evidence log. The [optional MCP tool](docs/mcp.md#inspect-a-proposed-review) gives an agent the decision and outstanding questions without exposing source text.
+
+On [60 prior study cases](docs/review-transfer.md), a simulated reviewer with perfect answers checked 192 of 227 reports, including withdrawal targets, and matched full-review verdicts. Some unchecked labels were still wrong. The study counted inspections. Human time and willingness to pay remain open questions.
+
 ## The language
 
 ```text
@@ -126,7 +134,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.4.0
+## Scope of v0.5.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

@@ -18,6 +18,7 @@ from . import (
     packet,
     parse,
     render,
+    review,
 )
 from .protocol import MAX_BYTES, MAX_PACKET, decode
 from .receipt import receipt, verify
@@ -57,7 +58,12 @@ def _parser():
         help="exact job name, repeat for each required job",
     )
     examples = commands.add_parser("example", help="print a bundled document")
-    examples.add_argument("name", choices=[s[1] for s in SAMPLES], default="release", nargs="?")
+    examples.add_argument(
+        "name", choices=[s[1] for s in SAMPLES] + ["visit"], default="release", nargs="?"
+    )
+    examples.add_argument(
+        "--proposal", action="store_true", help="print the matching draft JSON for visit"
+    )
     studio = commands.add_parser("studio", help="launch the local replay workbench")
     studio.add_argument("--port", type=int, default=8742)
     studio.add_argument("--open", action="store_true", help="open in the default browser")
@@ -65,6 +71,7 @@ def _parser():
         ("check", "validate a document and print its fingerprint"),
         ("impact", "find single withdrawals that change a goal"),
         ("investigate", "suggest the next input to check and compare hypothetical outcomes"),
+        ("review", "preview proposed readings and corrections without changing evidence"),
         ("ask", "explain an unsigned goal"),
         ("receipt", "capture the active evidence behind a goal"),
         ("verify", "compare a saved receipt against the current document"),
@@ -91,6 +98,10 @@ def _parser():
                 metavar="ATOM",
                 help="hold an inconclusive input fixed for this inquiry, repeat as needed",
             )
+        if action in ("review", "mcp"):
+            field = "proposal" if action == "review" else "--proposal"
+            cmd.add_argument(field, help="JSON proposal for this evidence snapshot")
+            cmd.add_argument("--decisions", help="JSON reviewer choices bound to this proposal")
         if action == "verify":
             cmd.add_argument("receipt_file")
         if action == "send":
@@ -109,6 +120,22 @@ def _parser():
     return parser
 
 
+def _review_files(args):
+    if args.proposal is None:
+        if args.decisions is not None:
+            raise WireError("--decisions requires --proposal")
+        return None, None
+    proposal = decode(_read(args.proposal))
+    if not isinstance(proposal, dict):
+        raise WireError("expected a review proposal object")
+    decisions = None
+    if args.decisions is not None:
+        decisions = decode(_read(args.decisions))
+        if not isinstance(decisions, dict):
+            raise WireError("expected a review decisions object")
+    return proposal, decisions
+
+
 def run(args):
     action = args.action
     if action == "from-github":
@@ -117,7 +144,12 @@ def run(args):
         print(from_run(decode(_read(args.file)), args.sha, args.require), end="")
         return 0
     if action == "example":
-        print(sample(args.name), end="")
+        if args.proposal:
+            if args.name != "visit":
+                raise WireError("use example visit --proposal for the bundled proposal")
+            print(sample("visit", ".json"), end="")
+        else:
+            print(sample(args.name), end="")
         return 0
     if action == "studio":
         from .studio import serve
@@ -127,9 +159,10 @@ def run(args):
     if action == "mcp":
         from .mcp import serve
 
-        if args.file == "-":
+        if "-" in (args.file, args.proposal, args.decisions):
             raise WireError("MCP reserves standard input, specify a file")
-        serve(_read(args.file))
+        proposal, decisions = _review_files(args)
+        serve(_read(args.file), proposal=proposal, decisions=decisions)
         return 0
     policy, events = parse(_read(args.file))
     step = getattr(args, "step", None)
@@ -143,6 +176,9 @@ def run(args):
         result = impact(policy, events, args.goal)
     elif action == "investigate":
         result = investigate(policy, events, args.goal, unavailable=args.unavailable)
+    elif action == "review":
+        proposal, decisions = _review_files(args)
+        result = review(policy, events, proposal, decisions=decisions)
     elif action == "ask":
         result = evaluate(policy, events, args.goal)
     elif action == "receipt":
@@ -174,8 +210,8 @@ def run(args):
     return int(action == "verify" and not result["current"])
 
 
-def main():
-    args = _parser().parse_args()
+def main(argv=None):
+    args = _parser().parse_args(argv)
     try:
         return run(args)
     except (OSError, UnicodeError, WireError) as exc:

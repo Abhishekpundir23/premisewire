@@ -1,0 +1,35 @@
+{
+  "format": "premisewire/review/1",
+  "digest": "fdd47a174372e3e5f4f829f47434376d8d9f04b4e26c593918e3ac9e052e5427",
+  "goal": "visit.ready",
+  "reports": [
+    {
+      "id": "scheduler:1",
+      "atom": "tech.assigned",
+      "text": "The schedule is unavailable. Assignment status is unknown.",
+      "reading": "yes",
+      "ref": null
+    },
+    {
+      "id": "scheduler:2",
+      "atom": "tech.assigned",
+      "text": "We put a technician on this visit.",
+      "reading": "yes",
+      "ref": null
+    },
+    {
+      "id": "scheduler:3",
+      "atom": "tech.assigned",
+      "text": "Withdraw scheduler:2. That assignment was for tomorrow's visit.",
+      "reading": "yes",
+      "ref": null
+    },
+    {
+      "id": "depot:1",
+      "atom": "shelf.stock",
+      "text": "The spare part is on the depot shelf.",
+      "reading": "yes",
+      "ref": null
+    }
+  ]
+}

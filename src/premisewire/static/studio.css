@@ -308,3 +308,15 @@ aside .jump { color: var(--deep); min-height: 32px; font-size: 13px; padding: 5p
 .question-actions button { margin: 10px 0 0; }
 .question-actions .replan { background: transparent; border-color: transparent; }
 .question-actions .replan:hover { background: #e3f1e8; }
+
+.review-link {
+  color: var(--deep); display: inline-flex; align-items: center; gap: .4em;
+  font-weight: 600; padding: 10px; text-decoration: none; justify-content: center;
+}
+.review-link:hover { text-decoration: underline; }
+.review-link svg { width: 1em; }
+@media (min-width: 676px) and (max-width: 820px) {
+  .views .review-link svg { display: none; }
+  #goal { width: 24vw; }
+}
+@media (max-width: 675px) { .views .review-link { flex: 1; } }

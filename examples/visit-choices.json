@@ -1,0 +1,17 @@
+{
+  "review_id": "9ffdce1cef05f6c2eb410fd227a01ef242ca2c7520ee4440d3251ceb7ea6f818",
+  "choices": {
+    "scheduler:1": {
+      "reading": "unclear",
+      "ref": null
+    },
+    "scheduler:2": {
+      "reading": "yes",
+      "ref": null
+    },
+    "scheduler:3": {
+      "reading": "withdraw",
+      "ref": "report:scheduler:2"
+    }
+  }
+}

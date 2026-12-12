@@ -70,6 +70,30 @@ The MCP result shows up to eight support IDs per sign. `positive_count` and `neg
 
 In exact mode, divide `cost.questions` by `cost.worlds` to get the average number of questions under the planner’s equal weighting of all three answers. For this dispute, three questions across three possible answers means one question on average. The result describes a model of the inquiry. Actual people may find some questions harder to answer than others.
 
+## Inspect a proposed review
+
+The server advertises three tools by default. To let a client compare a draft against the committed record, supply a proposal when starting the process.
+
+```sh
+premisewire example visit > visit.pw
+premisewire example visit --proposal > visit.json
+premisewire mcp visit.pw --proposal visit.json
+```
+
+Call `inspect_review` with `{}`. In this sample, committed `status` is `unknown`, while `proposed` and `preview` are both `supported`. All four reports remain unchecked. The suggested `next` report is `scheduler:3`. A separate `inspect_state` call for `visit.ready` still returns `unknown`.
+
+To inspect existing reviewer choices, restart with `premisewire mcp visit.pw --proposal visit.json --decisions choices.json`. The module entry point accepts the same flags. Both require local files, as stdin carries protocol traffic. Startup checks the proposal against the snapshot and the choices against the proposal’s `review_id`. A client cannot change the goal, submit choices or supply a file path through this tool.
+
+- `status` is committed. `proposed` uses the original draft. `preview` applies the reviewer’s choices together and keeps all other guesses. A null result means a reading is unresolved or a withdrawal is inconsistent. Check `proposed_issue_count` and `issue_count` for withdrawal problems in the respective versions.
+- `report_count` counts all reports. `pending_count` counts those without a reviewer choice. `unresolved_count` counts those explicitly deferred by the reviewer.
+- `possible` covers all valid ways to resolve pending and deferred readings. In `bounded` mode the range can include extra outcomes. An empty range signals inconsistent choices. A null `next` means no further report is suggested.
+- `settled` means all valid completions agree. Check `requires_assertion` even when settled. Each listed report must actually make a yes or no claim for a selected withdrawal to be valid.
+- `change.reports` lists edits that reproduce a changed draft verdict. `minimum` says whether the search proved the set smallest. A null `change` means no difference between two valid verdicts was established.
+
+For example, marking `scheduler:1` unclear and having `scheduler:3` withdraw `report:scheduler:2` changes the preview to `unknown`. Both edits are needed. That conclusion relies on `scheduler:2` making a claim. Confirm the original text locally before relying on the withdrawal.
+
+The summary includes the snapshot digest, proposal identifier and relevant report IDs. It omits source text, target maps and detailed issue messages. The 8 KiB budget preserves the entire set of required assertions and joint edits. Use [Studio or the original proposal](review.md) to read the reports locally.
+
 ## Interpret the result
 
 - The client receives `structuredContent` plus an equivalent serialized JSON text block for compatibility. Check `isError` first.
@@ -92,10 +116,10 @@ The adapter implements a narrow [stdio](https://modelcontextprotocol.io/specific
 Run the protocol tests without any MCP packages.
 
 ```sh
-PYTHONPATH=src python3 -m unittest discover -s tests -p test_mcp.py -v
+PYTHONPATH=src python3 -m unittest discover -s tests -p 'test*mcp.py' -v
 ```
 
-The following optional client smoke test uses the Python MCP SDK in a separate environment and the bundled sample. From the repository root, run it with [uv](https://docs.astral.sh/uv/) installed. It exercises client discovery and all three tools without a model account.
+The following optional client smoke test uses the Python MCP SDK in a separate environment and the bundled sample. From the repository root, run it with [uv](https://docs.astral.sh/uv/) installed. It exercises client discovery and the three default tools without a model account.
 
 ```sh
 uv run --no-project --with mcp==2.3.0 python - <<'PY'

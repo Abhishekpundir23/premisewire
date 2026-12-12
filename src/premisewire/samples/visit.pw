@@ -1,0 +1,13 @@
+wire 1 repair
+source inventory shelf.stock lot.held
+source depot shelf.stock
+source driver van.stock
+source scheduler tech.assigned visit.cancelled
+source customer visit.cancelled
+rule stores part.available <- shelf.stock
+rule mobile part.available <- van.stock
+rule hold !part.available <- lot.held
+rule schedule visit.ready <- part.available & tech.assigned
+rule blocked !visit.ready <- !part.available
+rule uncovered !visit.ready <- !tech.assigned
+rule cancelled !visit.ready <- visit.cancelled

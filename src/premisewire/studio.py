@@ -16,13 +16,16 @@ SAMPLES = [
 
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
+    "/review": ("review.html", "text/html; charset=utf-8"),
+    "/review.js": ("review.js", "text/javascript; charset=utf-8"),
+    "/review.css": ("review.css", "text/css; charset=utf-8"),
     "/studio.js": ("studio.js", "text/javascript; charset=utf-8"),
     "/studio.css": ("studio.css", "text/css; charset=utf-8"),
 }
 
 
-def sample(name):
-    return files("premisewire").joinpath("samples", name + ".pw").read_text(encoding="utf-8")
+def sample(name, extension=".pw"):
+    return files("premisewire").joinpath("samples", name + extension).read_text(encoding="utf-8")
 
 
 def examples():
@@ -31,6 +34,34 @@ def examples():
             {"name": title, "source": sample(key), "goal": goal, "step": step}
             for title, key, goal, step in SAMPLES
         ]
+    }
+
+
+def review_reports(request):
+    from . import review
+
+    if (
+        not isinstance(request, dict)
+        or set(request) - {"source", "proposal", "decisions"}
+        or not isinstance(request.get("proposal"), str)
+        or not isinstance(request.get("source"), str)
+        or ("decisions" in request and not isinstance(request["decisions"], (str, dict)))
+    ):
+        raise WireError("expected source and proposal text, with optional decisions")
+    # Parse the original JSON here. A browser parse would silently accept duplicate keys.
+    proposal = decode(request["proposal"])
+    policy, events = parse(request["source"])
+    decisions = request.get("decisions")
+    if isinstance(decisions, str):
+        decisions = decode(decisions)
+        if not isinstance(decisions, dict):
+            raise WireError("expected a saved decisions object")
+    result = review(policy, events, proposal, decisions=decisions)
+    return {
+        "goal": proposal["goal"],
+        "reports": proposal["reports"],
+        "result": result,
+        "choices": decisions["choices"] if decisions is not None else {},
     }
 
 
@@ -104,6 +135,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/examples":
             self._send(200, examples())
+        elif self.path == "/api/review-example":
+            self._send(200, {"source": sample("visit"), "proposal": sample("visit", ".json")})
         elif self.path in ASSETS:
             name, mime = ASSETS[self.path]
             asset = files("premisewire").joinpath("static", name)
@@ -119,7 +152,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._local():
             return
-        if self.path != "/api/evaluate":
+        handler = {"/api/evaluate": replay, "/api/review": review_reports}.get(self.path)
+        if handler is None:
             return self._send(404, {"error": "not found"})
         if self.headers.get_content_type() != "application/json":
             return self._send(415, {"error": "expected application/json"})
@@ -132,7 +166,7 @@ class Handler(BaseHTTPRequestHandler):
         ):
             return self._send(413, {"error": "expected at most 8 MiB"})
         try:
-            result = replay(decode(self.rfile.read(int(length))))
+            result = handler(decode(self.rfile.read(int(length))))
         except WireError as exc:
             return self._send(400, {"error": str(exc)})
         self._send(200, result)

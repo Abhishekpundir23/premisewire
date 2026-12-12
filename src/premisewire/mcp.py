@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
-import argparse
 import json
 import sys
-from pathlib import Path
 from typing import Any
 
-from . import WireError, __version__, digest, evaluate, impact, investigate, make_event, parse
-from .protocol import MAX_BYTES
+from . import (
+    WireError,
+    __version__,
+    digest,
+    evaluate,
+    impact,
+    investigate,
+    make_event,
+    parse,
+    review,
+)
 
 _MODERN = "2026-07-28"
 _LEGACY = ("2025-11-25", "2025-06-18")
@@ -48,6 +55,8 @@ def _validate_args(schema: Json, args: Json) -> None:
     fields = schema["properties"]
     required = set(schema["required"])
     if not required <= args.keys() <= fields.keys():
+        if not fields:
+            raise WireError("This tool takes no arguments")
         if required == fields.keys():
             raise WireError("Expected exactly " + ", ".join(fields))
         raise WireError("Use only declared arguments and supply " + ", ".join(schema["required"]))
@@ -114,8 +123,41 @@ def _question_summary(result: Json) -> Json:
     return brief
 
 
+def _review_summary(result: Json, report_count: int) -> Json:
+    """Keep conditional report IDs intact. No target maps, source text or issue details."""
+    fields = (
+        "goal",
+        "snapshot",
+        "review_id",
+        "hypothetical",
+        "status",
+        "proposed",
+        "preview",
+        "possible",
+        "settled",
+        "mode",
+        "next",
+        "requires_assertion",
+    )
+    summary = {key: result[key] for key in fields}
+    change = result["change"]
+    summary.update(
+        report_count=report_count,
+        pending_count=len(result["pending"]),
+        unresolved_count=len(result["unresolved"]),
+        proposed_issue_count=len(result["proposed_issues"]),
+        issue_count=len(result["issues"]),
+        change=None if change is None else {key: change[key] for key in ("reports", "minimum")},
+    )
+    # The 32-report limit bounds both ID lists. Never truncate a condition or
+    # part of a joint correction if a future format increases that limit.
+    if len(_json(summary)) > 8192:
+        raise WireError("review summary exceeds 8 KiB")
+    return summary
+
+
 class _Snapshot:
-    def __init__(self, source: str):
+    def __init__(self, source: str, *, proposal: Json | None = None, decisions: Json | None = None):
         self.policy, self.events = parse(source)
         self.digest = digest(self.policy, self.events)
         inputs = {atom for atoms in self.policy.sources.values() for atom in atoms}
@@ -157,8 +199,22 @@ class _Snapshot:
             ),
         }
 
+        if proposal is not None:
+            result = review(self.policy, self.events, proposal, decisions=decisions)
+            self.review = _review_summary(result, len(proposal["reports"]))
+            self.tools["inspect_review"] = _tool(
+                "inspect_review",
+                "Inspect the loaded draft. Only status describes committed evidence. "
+                "Possible outcomes assume valid readings, including a yes or no for "
+                "each report in requires_assertion. Settled is conditional, never approval.",
+            )
+        elif decisions is not None:
+            raise WireError("review decisions require a proposal")
+
     def call(self, name: str, args: Json) -> Json:
         _validate_args(self.tools[name]["inputSchema"], args)
+        if name == "inspect_review":
+            return self.review
         goal = args["goal"]
         if name == "next_question":
             plan = investigate(
@@ -213,8 +269,8 @@ def _client_info(value: Any) -> bool:
 
 
 class _Server:
-    def __init__(self, source: str):
-        self.snapshot = _Snapshot(source)
+    def __init__(self, snapshot: _Snapshot):
+        self.snapshot = snapshot
         self.legacy_initialized = False
         self.legacy_ready = False
 
@@ -322,9 +378,9 @@ def _unique_fields(pairs: list[tuple[str, Any]]) -> Json:
     return obj
 
 
-def serve(source: str) -> None:
-    """Serve a trusted, immutable source until stdin closes. stdout is protocol-only."""
-    server = _Server(source)
+def serve(source: str, *, proposal: Json | None = None, decisions: Json | None = None) -> None:
+    """Validate the snapshot and any opt-in review before accepting requests."""
+    server = _Server(_Snapshot(source, proposal=proposal, decisions=decisions))
     stream = sys.stdin.buffer
     while line := stream.readline(_MAX_LINE + 1):
         if len(line) > _MAX_LINE:
@@ -347,17 +403,11 @@ def serve(source: str) -> None:
             sys.stdout.buffer.flush()
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Serve a PremiseWire snapshot over MCP stdio")
-    parser.add_argument("path", type=Path)
-    args = parser.parse_args()
-    try:
-        with args.path.open("rb") as file:
-            source = file.read(MAX_BYTES + 1)
-        serve(source.decode("utf-8"))
-    except (OSError, UnicodeError, WireError) as exc:
-        parser.error(str(exc))
+def main() -> int:
+    from .cli import main as cli_main
+
+    return cli_main(["mcp", *sys.argv[1:]])
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

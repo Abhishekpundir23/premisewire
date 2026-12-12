@@ -16,10 +16,11 @@ from .protocol import (
     render,
 )
 from .receipt import receipt, verify
+from .review import review
 from .runtime import evaluate
 from .store import Replica
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
     "Replica",
@@ -42,4 +43,5 @@ __all__ = [
     "parse",
     "policy_id",
     "render",
+    "review",
 ]
