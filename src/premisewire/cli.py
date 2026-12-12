@@ -11,7 +11,9 @@ from . import (
     cursor,
     digest,
     evaluate,
+    impact,
     load_packet,
+    pack,
     packet,
     parse,
     render,
@@ -21,7 +23,7 @@ from .receipt import receipt, verify
 from .studio import SAMPLES, sample
 
 
-def _read(path, limit=MAX_BYTES):
+def _read_bytes(path, limit=MAX_BYTES):
     if path == "-":
         data = sys.stdin.buffer.read(limit + 1)
     else:
@@ -29,7 +31,11 @@ def _read(path, limit=MAX_BYTES):
             data = stream.read(limit + 1)
     if len(data) > limit:
         raise WireError(f"input exceeds {limit} bytes")
-    return data.decode("utf-8")
+    return data
+
+
+def _read(path, limit=MAX_BYTES):
+    return _read_bytes(path, limit).decode("utf-8")
 
 
 def _parser():
@@ -56,6 +62,7 @@ def _parser():
     studio.add_argument("--open", action="store_true", help="open in the default browser")
     for action, help_text in (
         ("check", "validate a document and print its fingerprint"),
+        ("impact", "find single withdrawals that change a goal"),
         ("ask", "explain an unsigned goal"),
         ("receipt", "capture the active evidence behind a goal"),
         ("verify", "compare a saved receipt against the current document"),
@@ -68,11 +75,14 @@ def _parser():
         cmd.add_argument("file", help="path to a .pw source file")
         if action not in ("mcp", "merge"):
             cmd.add_argument("--step", type=int, help="use only the first N events")
-        if action in ("ask", "receipt", "verify"):
+        if action in ("ask", "impact", "receipt", "verify"):
             cmd.add_argument("goal")
         if action == "verify":
             cmd.add_argument("receipt_file")
         if action == "send":
+            cmd.add_argument(
+                "--binary", action="store_true", help="write a compact PWB1 packet to stdout"
+            )
             cmd.add_argument("--since", help="JSON cursor file")
         if action == "merge":
             cmd.add_argument("packet_file")
@@ -115,6 +125,8 @@ def run(args):
         events = events[:step]
     if action == "check":
         result = {"session": policy.name, "digest": digest(policy, events), "events": len(events)}
+    elif action == "impact":
+        result = impact(policy, events, args.goal)
     elif action == "ask":
         result = evaluate(policy, events, args.goal)
     elif action == "receipt":
@@ -127,10 +139,15 @@ def run(args):
         base = decode(_read(args.since, MAX_PACKET)) if args.since else {}
         if not isinstance(base, dict):
             raise WireError("invalid cursor")
+        if args.binary:
+            if sys.stdout.isatty():
+                raise WireError("redirect binary output to a file or pipe")
+            sys.stdout.buffer.write(pack(policy, events, base))
+            return 0
         result = packet(policy, events, base)
     elif action == "merge":
         merged = load_packet(
-            policy, events, _read(args.packet_file, MAX_PACKET), writers=args.writer
+            policy, events, _read_bytes(args.packet_file, MAX_PACKET), writers=args.writer
         )
         doc = render(policy, merged)
         if len(doc.encode()) > MAX_BYTES:

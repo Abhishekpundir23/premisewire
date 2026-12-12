@@ -6,7 +6,17 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from premisewire import cursor, digest, evaluate, load_packet, packet, parse, policy_id
+from premisewire import (
+    WireError,
+    cursor,
+    digest,
+    evaluate,
+    load_packet,
+    pack,
+    packet,
+    parse,
+    policy_id,
+)
 
 _NODE = shutil.which("node")
 _ROOT = Path(__file__).resolve().parents[1]
@@ -22,8 +32,8 @@ def _supported():
 
 @unittest.skipUnless(_supported(), "Node.js 22+ required for the writer integration")
 class WriterTests(unittest.TestCase):
-    def run_node(self, code, **payload):
-        config = {"policy": policy_id(_POLICY), "agent": "ci", "sources": _POLICY.sources}
+    def run_node(self, code, *, policy=_POLICY, **payload):
+        config = {"policy": policy_id(policy), "agent": "ci", "sources": policy.sources}
         prelude = """
             import { Writer } from './integrations/node/writer.mjs';
             import { readFileSync } from 'node:fs';
@@ -103,3 +113,80 @@ class WriterTests(unittest.TestCase):
         local = load_packet(_POLICY, (), full, writers={"ci"})
         self.assertEqual(len(local), 2)
         self.assertEqual(evaluate(_POLICY, local, "tests.pass")["status"], "unknown")
+
+    def test_binary_frames_match_python_byte_for_byte(self):
+        source = (
+            "wire 1 binary\nsource ci tests.pass build.ready\n"
+            "source qa tests.pass\nsource build build.ready\n"
+        )
+        evidence = 'café ✓ परीक्षण "phase 1" 🧑‍💻'
+        policy, events = parse(
+            source
+            + f"ci:1 + tests.pass {json.dumps(evidence)}\n"
+            + f"ci:2 + build.ready {json.dumps('🟢' * 512)}\n"
+            + 'ci:3 - ci:1 "Wrong revision"\n'
+            + 'ci:4 + !tests.pass "Retry failed"\n'
+        )
+        checkpoint = cursor(policy, events[:2])
+        frames = self.run_node(
+            """
+            const empty = writer.binary();
+            config.sources.aa = ['renumber'];
+            config.sources.ci.unshift('added');
+            delete config.sources.qa;
+            assert.throws(() => writer.assert('added', 'Undeclared'));
+            const id = writer.assert('tests.pass', data.evidence);
+            writer.assert('build.ready', '🟢'.repeat(512));
+            const initial = writer.binary();
+            writer.retract(id, 'Wrong revision');
+            writer.assert('!tests.pass', 'Retry failed');
+            assert.throws(() => writer.binary({ci: [2, 'wrong tip']}));
+            const frames = [
+                empty, initial, writer.binary(data.checkpoint),
+                writer.binary(), writer.binary(writer.cursor())
+            ];
+            assert.ok(frames.every(frame => Buffer.isBuffer(frame)));
+            console.log(JSON.stringify(frames.map(frame => frame.toString('hex'))));
+            """,
+            policy=policy,
+            checkpoint=checkpoint,
+            evidence=evidence,
+        )
+        empty, initial, delta, full, no_changes = map(bytes.fromhex, frames)
+        self.assertEqual(empty, pack(policy, ()))
+        self.assertEqual(initial, pack(policy, events[:2]))
+        self.assertEqual(delta, pack(policy, events, checkpoint))
+        self.assertEqual(full, pack(policy, events))
+        self.assertEqual(no_changes, pack(policy, events, cursor(policy, events)))
+        self.assertEqual(full[69], 1)  # build, ci, qa in sorted order
+        self.assertLess(len(delta), len(full))
+        local = ()
+        for frame in (empty, initial, delta, no_changes, full):
+            local = load_packet(policy, local, frame, writers={"ci"})
+        self.assertEqual(local, events)
+        with self.assertRaises(WireError):
+            load_packet(policy, (), delta, writers={"ci"})
+        with self.assertRaises(WireError):
+            load_packet(policy, (), full, writers={"qa"})
+
+    def test_binary_index_and_sequence_boundaries(self):
+        atoms = " ".join(f"x{n:03d}" for n in reversed(range(128)))
+        declarations = "".join(f"source a{n} x000\n" for n in range(31))
+        policy, events = parse(
+            f"wire 1 boundaries\nsource ci {atoms}\n{declarations}"
+            + "".join(f'ci:{i} + !x127 "Observation"\n' for i in range(1, 257))
+            + 'ci:257 - ci:256 "Correction"\n'
+        )
+        full, delta = self.run_node(
+            """
+            for (let n = 0; n < 256; n++) writer.assert('!x127', 'Observation');
+            const checkpoint = writer.cursor();
+            writer.retract('ci:256', 'Correction');
+            console.log(JSON.stringify([
+                writer.binary().toString('hex'), writer.binary(checkpoint).toString('hex')
+            ]));
+            """,
+            policy=policy,
+        )
+        self.assertEqual(bytes.fromhex(full), pack(policy, events))
+        self.assertEqual(bytes.fromhex(delta), pack(policy, events, cursor(policy, events[:-1])))

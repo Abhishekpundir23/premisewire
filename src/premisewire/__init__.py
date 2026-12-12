@@ -1,5 +1,7 @@
 """A portable language for agent observations, rule evaluation and corrections."""
 
+from .binary import pack
+from .impact import impact
 from .model import Event, Policy, Rule, WireError
 from .protocol import (
     canonical,
@@ -16,7 +18,7 @@ from .receipt import receipt, verify
 from .runtime import evaluate
 from .store import Replica
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "Replica",
@@ -30,8 +32,10 @@ __all__ = [
     "cursor",
     "digest",
     "evaluate",
+    "impact",
     "load_packet",
     "make_event",
+    "pack",
     "packet",
     "parse",
     "policy_id",

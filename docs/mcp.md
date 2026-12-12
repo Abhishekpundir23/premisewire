@@ -49,7 +49,8 @@ A hypothetical assertion leaves earlier assertions active. To resolve this parti
 - `snapshot` identifies the loaded policy and complete event history. It always refers to the baseline, including in simulations. A simulation also returns `hypothetical: true`, the temporary claim ID, and the previous status in `before`. Two trials can reuse an ID because neither is committed.
 - `positive` and `negative` contain direct rule or event IDs supporting each sign. `premises` shows the states of direct rule inputs. Call `inspect_state` on an input to trace the next layer.
 - `frontier` describes ways to resolve unsettled inputs. Each inner list is one complete set of conditions. A resolution can require withdrawing contradictory evidence. See [evaluation semantics](semantics.md).
-- A reply includes up to eight direct support IDs per sign, six direct rules and three resolution sets per sign. If the summary exceeds 8 KiB of compact JSON, it omits rules, premise states and resolution sets together. `truncated: true` signals omitted detail or a bounded search. Inspect the original document for a complete history.
+- For `inspect_state`, `withdrawal_count` is the number of active assertions whose individual withdrawal would change the goal. `withdrawals` lists up to eight of those event IDs with the hypothetical resulting status. The top-level status still describes the loaded snapshot. To see every effect, use `premisewire impact FILE GOAL`.
+- A reply includes up to eight direct support IDs per sign, six direct rules and three resolution sets per sign. To reserve room for metadata within an 8 KiB summary, when the core fields exceed 7,680 compact JSON bytes, it omits rules, premise states and resolution sets together. `truncated: true` signals omitted detail or a bounded search. Inspect the original document for a complete history.
 
 ## Scope and trust
 

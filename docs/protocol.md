@@ -50,3 +50,38 @@ A `premisewire/receipt/1` object contains `format`, `policy`, `goal`, `status` a
 `Replica(path, policy)` pins the policy to one SQLite file. Each record or receive operation uses a single writer transaction and revalidates existing rows. The optional `expected` digest on `record` prevents committing against a changed view. A receive operation requires an explicit list of authorized writers. The lower-level `load_packet` helper assumes a trusted caller if `writers` is omitted. Always bind this list to the actual sender before accepting external data.
 
 History replay is linear in session size before evaluation. The store rechecks the full log and is intended for small independent sessions on local disk. SQLite durability follows host configuration. There is no clock, automatic expiry, garbage collection, proof of delivery, identity signature, or guarantee that conflicting information has already arrived.
+
+## Binary frames
+
+PWB1 is an optional encoding for the same policy, log and cursor. The JSON packet remains the default. In Python use `pack(policy, events, since=None)` to return bytes. Pass the bytes to `load_packet` or `Replica.receive` with the same writer restrictions as JSON. A [Node.js writer](../integrations/node/README.md) produces identical bytes when configured with the complete source mapping.
+
+```sh
+premisewire example > review.pw
+premisewire send review.pw --step 4 --binary > snapshot.pwb
+premisewire cursor review.pw --step 4 > checkpoint.json
+premisewire send review.pw --step 5 --since checkpoint.json --binary > correction.pwb
+```
+
+For a receiver that has the same session and the first four events, use `premisewire merge local.pw correction.pwb --writer qa > updated.pw`. The CLI also accepts binary packets through stdin using `-` as the packet path. Each file or pipe contains exactly one frame. Frame headers do not provide network framing or authentication.
+
+All integers are unsigned, most significant byte first. All indexes start at zero.
+
+| Field in transmission order | Size | Meaning |
+| --- | ---: | --- |
+| Magic | 4 | ASCII PWB1 |
+| Policy | 32 | Raw SHA-256 of the pinned policy |
+| Digest | 32 | Raw SHA-256 history digest for the sender view |
+| Group count | 1 | Number of nonempty writer histories |
+| Writer index | 1 | Index in all policy writer names sorted by ASCII |
+| Checkpoint sequence | 2 | Last acknowledged sequence, zero for no prior events |
+| Checkpoint tip | 32 or 0 | Raw event hash present only for a nonzero checkpoint |
+| Row count | 2 | Number of events after this writer's checkpoint |
+| Row code | 2 | Assertion or retraction as described below |
+| Label size | 2 | UTF-8 byte length of evidence, 1–2,048 bytes |
+| Label | variable | UTF-8 evidence under the same 512-code-point limit |
+
+Repeat code, label size and label for each row. Repeat writer index through rows for each group. Include a writer once whenever its checkpoint or row count is nonzero, in strictly increasing index order. Writers with no history are omitted. A frame with no groups is 69 bytes.
+
+An assertion code stores the index of its atom in that writer's sorted permission list in bits 0–6. Bit 7 denotes explicit negation. Bits 8–15 must be zero. For a retraction set bit 15 and put the earlier target sequence in bits 0–14. The writer must own the target. A group starts immediately after its checkpoint. Sequence numbers and previous hashes are implicit and reconstructed in order.
+
+The decoder rejects noncanonical groups, oversized histories, invalid codes, truncated frames, invalid UTF-8 and trailing data. Reconstructed events go through the ordinary permission, prefix, fork, retraction and digest checks. See the [fixed byte vector](../tests/test_binary.py) and [measured transport tradeoffs](transport-results.md).

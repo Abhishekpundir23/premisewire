@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import WireError, __version__, digest, evaluate, make_event, parse
+from . import WireError, __version__, digest, evaluate, impact, make_event, parse
 from .protocol import MAX_BYTES
 
 _MODERN = "2026-07-28"
@@ -66,7 +66,8 @@ def _summary(result: Json) -> Json:
     brief["premises"] = {atom: result["nodes"][atom]["status"] for atom in sorted(premises)}
     if len(direct) > 6:
         brief["truncated"] = True
-    if len(_json(brief)) > 8192:
+    # Reserve space for the snapshot, simulation and withdrawal metadata.
+    if len(_json(brief)) > 7680:
         # Avoid returning half of a conjunctive premise set as a complete one.
         for key in ("rules", "premises", "frontier"):
             del brief[key]
@@ -85,7 +86,7 @@ class _Snapshot:
             "inspect_state": _tool(
                 "inspect_state",
                 "Check a goal in the loaded snapshot. Returns direct support IDs, premise "
-                "states and possible resolutions of unknown or conflicting inputs.",
+                "states, possible resolutions and the effects of single withdrawals.",
                 goal=goal,
             ),
             "simulate_claim": _tool(
@@ -112,7 +113,18 @@ class _Snapshot:
         goal = args["goal"]
         current = evaluate(self.policy, self.events, goal)
         if name == "inspect_state":
-            return {"snapshot": self.digest, "hypothetical": False, **_summary(current)}
+            summary = _summary(current)
+            effects = impact(self.policy, self.events, goal)["changes"]
+            summary["withdrawal_count"] = len(effects)
+            summary["withdrawals"] = []
+            for change in effects[:8]:
+                row = {"id": change["id"], "status": change["status"]}
+                if len(_json(summary)) + len(_json(row)) + 1 > 8000:
+                    break
+                summary["withdrawals"].append(row)
+            if len(summary["withdrawals"]) < len(effects):
+                summary["truncated"] = True
+            return {"snapshot": self.digest, "hypothetical": False, **summary}
 
         event = make_event(
             self.policy,

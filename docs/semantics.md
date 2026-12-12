@@ -80,3 +80,25 @@ The solver tracks separate conditions for each rule firing and failing. Each con
 Search retains at most 64 cases per intermediate condition and considers at most 65,536 case pairs per evaluation. Case order and rule order are deterministic. For a side with `frontier_truncated` false, the answer contains all inclusion-minimal sets. No proper subset of a listed plan achieves the same outcome. When the flag is true, plans are minimal among retained candidates only. A smaller plan or another alternative may have been missed. Plans sort by size and then lexicographically.
 
 The [engine tests](../tests/test_engine.py) compare the solver with exhaustive assignment enumeration on 100 seeded small graphs, exercise contradictory paths and explicitly check budget exhaustion.
+
+## Single-withdrawal impact
+
+A frontier answers what additional information could settle a question. Impact asks a separate question. If exactly one existing observation disappeared, which withdrawals would change the decision?
+
+```sh
+premisewire example > review.pw
+premisewire impact review.pw release.ready --step 4
+```
+
+The snapshot contains four active assertions. The two test reports disagree, leaving the release verdict unknown. The command reports two changes.
+
+| Assertion withdrawn in isolation | New release verdict | Atoms whose states change |
+| --- | --- | --- |
+| `ci:1` | refuted | `release.ready`, `tests.pass` |
+| `qa:1` | supported | `release.ready`, `tests.pass` |
+
+No retractions are appended. A fresh run against the same inputs gives the same output. If a withdrawal changes only the provenance while the goal keeps the same four-state verdict, it is absent from `changes`. A [receipt](protocol.md#receipts-and-persistence) can still detect that difference.
+
+The implementation allocates one bit for the observed state and one for each active assertion. In each alternate state, exactly the corresponding assertion is absent. For each sign the engine takes the union of contributing observations. Each rule evaluates all alternatives in parallel using integer bit operations. For a literal to participate in a proof, its own sign must be supported and its opposite absent in that same alternative. Taking the union of firing rules then determines the derived supports. Comparing the two sign masks with the observed state gives the exact changes in one traversal of the policy graph.
+
+The calculation works at the event limit and is independent of the bounded frontier search. The [impact tests](../tests/test_impact.py) cross-check ordinary retraction and replay for all 64 assignments of three four-state inputs. It does not test simultaneous withdrawals, estimate which source is more reliable, or recommend discarding inconvenient evidence.

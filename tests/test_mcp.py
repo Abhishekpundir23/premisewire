@@ -186,6 +186,38 @@ class MCPTest(unittest.TestCase):
         )
         self.assertEqual(responses[-1]["id"], 5)
 
+    def test_hypothetical_withdrawals_in_read_only_inspection(self):
+        source = (
+            _SOURCE.replace("rule ship", "rule fail !release.ready <- !tests.pass\nrule ship")
+            + 'builder:1 + build.signed "Build"\nqa:1 + !tests.pass "Fail"\n'
+        )
+        (response,) = self.exchange(_call(1, meta=_META, goal=_GOAL), source=source)
+        result = response["result"]["structuredContent"]
+        self.assertEqual(result["withdrawal_count"], 2)
+        self.assertEqual(
+            result["withdrawals"],
+            [
+                {"id": "ci:1", "status": "refuted"},
+                {"id": "qa:1", "status": "supported"},
+            ],
+        )
+        self.assertFalse(result["hypothetical"])
+        self.assertEqual(result["status"], "unknown")
+
+    def test_withdrawals_respect_summary_budget(self):
+        atoms = [f"check{i}" for i in range(12)]
+        rows = [
+            "wire 1 long",
+            "source ci " + " ".join(atoms),
+            "rule all done <- " + " & ".join(atoms),
+        ]
+        rows.extend(f'ci:{i} + {a} "Observation"' for i, a in enumerate(atoms, 1))
+        (response,) = self.exchange(_call(1, meta=_META, goal="done"), source="\n".join(rows))
+        info = response["result"]["structuredContent"]
+        self.assertEqual(info["withdrawal_count"], 12)
+        self.assertEqual(len(info["withdrawals"]), 8)
+        self.assertTrue(info["truncated"])
+
     def test_context_bounds(self):
         repeated = "".join(f'ci:{i} + tests.pass "Run {i}"\n' for i in range(2, 15))
         (response,) = self.exchange(

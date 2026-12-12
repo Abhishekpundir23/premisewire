@@ -248,7 +248,12 @@ def load_packet(
 
     Bind writers to an authenticated upstream identity in the enclosing transport.
     """
-    obj = decode(data) if not isinstance(data, dict) else data
+    if isinstance(data, bytes) and data.startswith(b"PWB"):
+        from .binary import _decode
+
+        obj = _decode(policy, data)
+    else:
+        obj = decode(data) if not isinstance(data, dict) else data
     if not isinstance(obj, dict) or set(obj) != {"format", "policy", "base", "events", "digest"}:
         raise WireError("invalid packet fields")
     result = _Log(policy, local)

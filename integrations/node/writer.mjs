@@ -11,10 +11,17 @@ function hash(value) {
   return createHash('sha256').update(JSON.stringify(value), 'utf8').digest('hex');
 }
 
+function u16(value) {
+  const bytes = Buffer.alloc(2);
+  bytes.writeUInt16BE(value);
+  return bytes;
+}
+
 export class Writer {
   #policy;
   #agent;
-  #allowed;
+  #agentIndex;
+  #codes = new Map();
   #events = [];
   #tips = [];
   #active = new Set();
@@ -23,22 +30,36 @@ export class Writer {
     if (typeof policy !== 'string' || !/^[0-9a-f]{64}$/.test(policy)) {
       throw new TypeError('Expected the pinned SHA-256 policy ID');
     }
-    if (typeof agent !== 'string' || !NAME.test(agent) || !Object.hasOwn(sources, agent)) {
+    if (!sources || typeof sources !== 'object' || Array.isArray(sources)) {
+      throw new TypeError('Expected the complete policy sources mapping');
+    }
+    // Names and atoms are ASCII. Pin their indexes before the caller can mutate sources.
+    const names = Object.keys(sources).sort();
+    if (!names.includes(agent) || names.length > 32 || names.some(name => !NAME.test(name))) {
       throw new TypeError('Expected a declared source');
     }
-    const atoms = sources[agent];
-    if (!Array.isArray(atoms) || atoms.length < 1 || atoms.length > 128 ||
-        new Set(atoms).size !== atoms.length ||
-        !Array.from(atoms).every(a => typeof a === 'string' && a.length <= 64 && ATOM.test(a))) {
-      throw new TypeError('Expected distinct declared input atoms');
+    const inputs = new Set();
+    for (const name of names) {
+      const atoms = sources[name];
+      if (!Array.isArray(atoms) || atoms.length < 1 || atoms.length > 128 ||
+          new Set(atoms).size !== atoms.length ||
+          !Array.from(atoms).every(a => typeof a === 'string' && a.length <= 64 && ATOM.test(a))) {
+        throw new TypeError('Expected distinct declared input atoms');
+      }
+      for (const atom of atoms) inputs.add(atom);
     }
+    if (inputs.size > 128) throw new TypeError('Too many input atoms');
     this.#policy = policy;
     this.#agent = agent;
-    this.#allowed = new Set(atoms);
+    this.#agentIndex = names.indexOf(agent);
+    [...sources[agent]].sort().forEach((atom, index) => {
+      this.#codes.set(atom, index);
+      this.#codes.set('!' + atom, index | 0x80);
+    });
   }
 
   assert(literal, evidence) {
-    if (typeof literal !== 'string' || !this.#allowed.has(literal.replace(/^!/, ''))) {
+    if (!this.#codes.has(literal)) {
       throw new TypeError('Literal outside writer permissions');
     }
     const id = this.#append('assert', literal, evidence);
@@ -98,5 +119,29 @@ export class Writer {
       events: this.#events.slice(start),
       digest: hash([this.#policy, this.cursor()]),
     };
+  }
+
+  /** Return one PWB1 binary frame. The receiver uses the same pinned policy. */
+  binary(since = {}) {
+    const { base, events, digest } = this.packet(since);
+    const prefix = Object.hasOwn(base, this.#agent) ? base[this.#agent] : null;
+    const group = Boolean(prefix || events.length);
+    const chunks = [
+      Buffer.from('PWB1'), Buffer.from(this.#policy, 'hex'),
+      Buffer.from(digest, 'hex'), Buffer.from([group ? 1 : 0]),
+    ];
+    if (!group) return Buffer.concat(chunks);
+
+    chunks.push(Buffer.from([this.#agentIndex]), u16(prefix ? prefix[0] : 0));
+    if (prefix) chunks.push(Buffer.from(prefix[1], 'hex'));
+    chunks.push(u16(events.length));
+    for (const { kind, value, evidence } of events) {
+      const code = kind === 'retract'
+        ? 0x8000 | Number(value.split(':')[1])
+        : this.#codes.get(value);
+      const bytes = Buffer.from(evidence, 'utf8');
+      chunks.push(u16(code), u16(bytes.length), bytes);
+    }
+    return Buffer.concat(chunks);
   }
 }

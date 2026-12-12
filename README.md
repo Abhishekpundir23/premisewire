@@ -43,6 +43,12 @@ qa:2 - qa:1 "The device ran build 41"
 
 `+` records a claim, `!` expresses a negative claim, and `-` withdraws one specific observation. Missing evidence leaves a question open. No later message silently wins a disagreement. A rule can require several observations using `&`. The runtime computes four states, retains the supporting IDs, and searches for small sets of unresolved observations that would settle a goal.
 
+## Which claims would change this decision?
+
+Run `premisewire impact review.pw release.ready --step 4` against the bundled example. The release is undecided. Withdrawing CI's pass would leave the failure uncontested and refute readiness. Withdrawing QA's failure instead would restore support. The command checks every active claim independently without writing a retraction.
+
+Python clients can call `impact(policy, events, goal)`. An MCP client's `inspect_state` response includes the same single-withdrawal outcomes in a bounded summary. [How the analysis works](docs/semantics.md#single-withdrawal-impact)
+
 ## Exchange a decision
 
 Use one policy and one writer per agent stream. Each receiving process validates a packet against its own policy, rejects divergent history, and can persist the merge in a SQLite transaction.
@@ -60,6 +66,8 @@ print(verify(policy, local, "release.ready", old))
 # current=False, status=unknown, added=['qa:1']
 ```
 
+Use `pack(policy, events, since=cursor(policy, local))` for a [compact binary frame](docs/protocol.md#binary-frames). The same `load_packet` accepts either encoding. In the bundled seven-event example, binary used 346 bytes and compact JSON used 1,491. [Compare compressed formats, batching and reverse traffic](docs/transport-results.md) before choosing.
+
 A receipt tracks active facts along **every path to the goal**. Unrelated changes leave it current. Replacing a relevant observation can invalidate it even when the verdict stays the same. Check the full history digest separately if intervening events matter.
 
 ## Use it from other systems
@@ -73,7 +81,11 @@ A receipt tracks active facts along **every path to the goal**. Unrelated change
 | Convert GitHub Actions job results into claims | [Release review pilot](docs/pilot.md) |
 | Reproduce the model trial and byte counts | [Experiments and limitations](experiments/README.md) |
 
-## Scope of v0.1.0
+## Evidence and development
+
+A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
+
+## Scope of v0.2.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
