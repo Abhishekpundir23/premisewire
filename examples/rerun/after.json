@@ -1,0 +1,50 @@
+{
+  "attempt": 2,
+  "fingerprint": "4191b244d53487ca391730bfb306d162750779cc68cabcd91a19a95de45618d9",
+  "format": "premisewire/github-checks/1",
+  "jobs": {
+    "Contract tests": {
+      "conclusion": "success",
+      "id": 2601,
+      "state": "supported",
+      "status": "completed"
+    },
+    "Package": {
+      "conclusion": null,
+      "id": null,
+      "state": "unknown",
+      "status": "missing"
+    },
+    "Smoke tests": {
+      "conclusion": "success",
+      "id": 2603,
+      "state": "supported",
+      "status": "completed"
+    },
+    "Unit tests": {
+      "conclusion": "success",
+      "id": 2604,
+      "state": "supported",
+      "status": "completed"
+    }
+  },
+  "receipt": {
+    "facts": {
+      "job1:1": "25a55bbd62d15fac4186c2bbb505285778dc0aed2e703f81bc0f61d9a2e5c88d",
+      "job3:1": "34e0f491ceaac0854d4d7d91510612057f30d0d35895c1432b00752bd32e494d",
+      "job4:1": "025fff381d9c3f9f690d62d05ecf1d142787b677ebeb1f24e617c1994008a80c"
+    },
+    "format": "premisewire/receipt/1",
+    "goal": "checks.pass",
+    "policy": "cd8b8fe74eb62ca07ed6a2a7210f8b5f8e0c3c1b0669c5452d29557e93e34fa0",
+    "status": "unknown"
+  },
+  "repository": "example/parcel",
+  "run_conclusion": "success",
+  "run_id": 815,
+  "run_status": "completed",
+  "sha": "f2c956c87e87d491eb1c5437f17bb8ce04191252",
+  "snapshot": "8c285136da826778cf22728e75c81ab3d8316da3579b1641d5b1c16aa5ef4f71",
+  "status": "unknown",
+  "workflow_id": 42
+}

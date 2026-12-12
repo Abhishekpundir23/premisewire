@@ -11,7 +11,8 @@ The importer consumes a trusted [GitHub CLI run export](https://cli.github.com/m
 ```sh
 sha=$(git rev-parse HEAD)
 run=$(gh run list --workflow test.yml --commit "$sha" --limit 1 --json databaseId --jq '.[0].databaseId')
-gh run view "$run" --json headSha,databaseId,attempt,jobs > jobs.json
+attempt=$(gh run view "$run" --json attempt --jq .attempt)
+gh run view "$run" --attempt "$attempt" --json headSha,databaseId,attempt,jobs > jobs.json
 premisewire from-github jobs.json --sha "$sha" \
   --require 'Python 3.11' --require 'Python 3.12' \
   --require 'Python 3.13' --require 'Python 3.14' > checks.pw
@@ -22,6 +23,10 @@ premisewire receipt checks.pw checks.pass > checks-receipt.json
 Inspect the generated source in Studio by pasting it under **Source**, setting **Goal** to `checks.pass` and selecting **Run**. Use the read-only MCP process to expose the same snapshot to an agent. The operator should verify the expected workflow identity and the freshness of the attempt before using the report.
 
 Required job names match exactly, with 1–16 distinct names. A successful completed job supplies positive evidence. Failure and timeout supply negative evidence. A missing, skipped, cancelled, neutral, pending or unrecognized result remains unknown. Duplicate names and mismatched commits are errors. Each run attempt and required job list has a separate policy. Create a new snapshot after a rerun. The generated result describes only those named jobs. It does not evaluate branch protection, reviewer eligibility, or authorization to ship.
+
+## Follow a recommendation across attempts
+
+For a rerun, use [attempt-specific captures](reruns.md) of the same workflow and commit. Compare the two against the original receipt. Have a second reader verify the report using independently stored fingerprints. Record which jobs need review, whether the answer changed and how long the reviewer needed to reconcile it. Keep the team's preferred job-by-job comparison as a control. It matched every verdict in the [synthetic experiment](rerun-results.md).
 
 ## Offer to test with a buyer
 

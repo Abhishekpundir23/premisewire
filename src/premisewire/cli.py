@@ -11,6 +11,7 @@ from . import (
     cursor,
     digest,
     evaluate,
+    explain_transition,
     impact,
     investigate,
     load_packet,
@@ -46,17 +47,41 @@ def _parser():
     )
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="action", required=True)
-    ingest = commands.add_parser(
-        "from-github", help="convert one gh run view JSON export to a new document"
+    for action, help_text in (
+        ("from-github", "convert a gh run view export to an evidence document"),
+        ("capture-github", "capture required checks from a specific GitHub run attempt"),
+    ):
+        ingest = commands.add_parser(action, help=help_text)
+        ingest.add_argument("file", help="JSON path or - for stdin")
+        ingest.add_argument("--sha", required=True, help="expected commit SHA")
+        ingest.add_argument(
+            "--require",
+            action="append",
+            required=True,
+            help="exact job name, repeat for each required job",
+        )
+    compare = commands.add_parser("compare-github", help="trace changes between two captures")
+    compare.add_argument("before", help="earlier capture-github JSON")
+    compare.add_argument("after", help="later capture-github JSON")
+    compare.add_argument("--receipt", help="verify a saved checks.pass receipt against before")
+    compare.add_argument("--format", choices=("json", "html"), default="json")
+    compare.add_argument(
+        "--fail-on-stale", action="store_true", help="exit 1 when the old receipt is stale"
     )
-    ingest.add_argument("file", help="JSON path or - for stdin")
-    ingest.add_argument("--sha", required=True, help="expected commit SHA")
-    ingest.add_argument(
-        "--require",
-        action="append",
-        required=True,
-        help="exact job name, repeat for each required job",
+    validate = commands.add_parser(
+        "verify-github", help="recompute a comparison against two trusted capture fingerprints"
     )
+    validate.add_argument("file", help="received compare-github JSON")
+    validate.add_argument("--before", required=True, help="trusted earlier capture fingerprint")
+    validate.add_argument("--after", required=True, help="trusted later capture fingerprint")
+    transition = commands.add_parser(
+        "transition", help="explain which input changes together give a new verdict"
+    )
+    transition.add_argument("before", help="earlier .pw source")
+    transition.add_argument(
+        "after", help="later .pw source with the same session, rules and permissions"
+    )
+    transition.add_argument("goal")
     examples = commands.add_parser("example", help="print a bundled document")
     examples.add_argument(
         "name", choices=[s[1] for s in SAMPLES] + ["visit"], default="release", nargs="?"
@@ -138,10 +163,59 @@ def _review_files(args):
 
 def run(args):
     action = args.action
-    if action == "from-github":
-        from .github import from_run
+    if action in ("from-github", "capture-github"):
+        from .github import capture_run, from_run
 
-        print(from_run(decode(_read(args.file)), args.sha, args.require), end="")
+        exported = decode(_read(args.file))
+        if action == "from-github":
+            print(from_run(exported, args.sha, args.require), end="")
+        else:
+            print(canonical(capture_run(exported, args.sha, args.require)))
+        return 0
+    if action == "compare-github":
+        from .github import compare_runs
+
+        if (args.before, args.after, args.receipt).count("-") > 1:
+            raise WireError("at most one comparison input can use stdin")
+        old = decode(_read(args.before))
+        new = decode(_read(args.after))
+        saved = None
+        if args.receipt is not None:
+            saved = decode(_read(args.receipt))
+            if not isinstance(saved, dict):
+                raise WireError("expected a checks.pass receipt")
+        report = compare_runs(old, new, earlier_receipt=saved)
+        if args.format == "html":
+            from .run_report import render_report
+
+            print(render_report(report), end="")
+        else:
+            print(canonical(report))
+        return int(args.fail_on_stale and not report["receipt_current"])
+    if action == "verify-github":
+        from .github import verify_change
+
+        checked = verify_change(decode(_read(args.file)), before=args.before, after=args.after)
+        print(
+            canonical(
+                {
+                    "verified": True,
+                    "before": args.before,
+                    "after": args.after,
+                    "status": checked["after"]["status"],
+                    "receipt_current": checked["receipt_current"],
+                }
+            )
+        )
+        return 0
+    if action == "transition":
+        if args.before == args.after == "-":
+            raise WireError("only one snapshot can use stdin")
+        print(
+            canonical(
+                explain_transition(parse(_read(args.before)), parse(_read(args.after)), args.goal)
+            )
+        )
         return 0
     if action == "example":
         if args.proposal:

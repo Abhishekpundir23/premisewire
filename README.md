@@ -27,6 +27,18 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Check what changed after a rerun
+
+A workflow reports success after a rerun. Two failures cleared, but the required Package job is missing from this attempt. Should a second agent trust the earlier package check? Generate an offline report and open it in your browser.
+
+```sh
+premisewire compare-github examples/rerun/before.json examples/rerun/after.json --format html > change.html
+```
+
+Under a policy requiring fresh passes, the result is **unknown**. Four jobs have new or missing evidence. Three changes together explain the new verdict. [Capture your own checks and verify the handoff in Python or Node.js](docs/reruns.md) or use `premisewire transition earlier.pw later.pw GOAL` to explain changes in another policy.
+
+In [1,152 synthetic pairs](docs/rerun-results.md), a simple reader keyed by job name and PremiseWire agreed on every verdict. In 492 pairs the verdict stayed the same while the evidence behind it went stale.
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -119,7 +131,7 @@ Run `python examples/relay.py` to see the correction path. A local receipt can r
 | Exchange updates or implement a compatible producer | [Protocol v1](docs/protocol.md) and [Node.js 22+ writer](integrations/node/README.md) |
 | Test a correction across persistent replicas | [Two writers and a reviewer in a local demo](examples/relay.py) |
 | Let a model query and simulate evidence | [Read-only MCP tools](docs/mcp.md) |
-| Convert GitHub Actions job results into claims | [Release review pilot](docs/pilot.md) |
+| Track a recommendation across GitHub Actions attempts | [Offline comparison](docs/reruns.md) and [release review pilot](docs/pilot.md) |
 | Reproduce the model trial and byte counts | [Experiments and limitations](experiments/README.md) |
 
 ## Evidence and development
@@ -134,7 +146,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.5.0
+## Scope of v0.6.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

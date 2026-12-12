@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [rerun study](../docs/rerun-results.md) compares the workflow conclusion, a dictionary of required jobs and the language across 1,152 pairs of attempts and 11 pairs within an attempt.
+
 The [held-out policy comparison](transfer/RESULTS.md) tests two checkpoints on 60 new reviews, including explicit withdrawals and inconclusive reports. It includes a standalone interactive error analysis.
 
 The [review benchmark](../docs/review-results.md) counts which reports a reviewer needs to inspect, including cases with unavailable sources. The [retrospective](../docs/review-transfer.md) replays the frozen model drafts and measures how many wrong labels remain unchecked when the verdict is already settled.

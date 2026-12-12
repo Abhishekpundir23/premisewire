@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Required checks · $repository · Run $run</title>
+<style>
+:root {
+  --ink: #10261c; --green: #084c29; --muted: #50655e; --line: #c9d6d1;
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink); background: white;
+}
+* { box-sizing: border-box; }
+body { margin: auto; padding: 0 clamp(16px, 4vw, 44px) 32px; max-width: 1120px; overflow-wrap: anywhere; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); letter-spacing: -.03em; line-height: 1.16; }
+h2 { font-size: 1.18rem; letter-spacing: -.02em; }
+p, small, footer { color: var(--muted); }
+bdi { white-space: pre-wrap; }
+code { font: .93em/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+header, .heading { display: flex; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; align-items: baseline; }
+header { padding: 18px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.brand { display: flex; align-items: center; font-size: 1.28rem; letter-spacing: -.035em; color: var(--green); }
+svg { width: 40px; margin-right: 10px; fill: none; stroke: #138045; stroke-width: 2.8; }
+header p, .heading p, .verdicts p, .why, footer { font-size: .9rem; }
+.kicker { margin: 26px 0 6px; font-size: .78rem; letter-spacing: .11em; text-transform: uppercase; color: var(--green); font-weight: 700; }
+.verdicts { display: grid; grid-template-columns: 1fr 1fr 1.22fr; margin: 22px 0 24px; border-block: 1px solid var(--line); }
+.verdicts > div { padding: 16px 16px 16px 0; }
+.verdicts > div + div { padding-left: 20px; border-left: 1px solid var(--line); }
+.verdicts h2 { font-size: .9rem; color: var(--muted); font-weight: 550; }
+.verdicts .badge, .verdicts strong { display: inline-block; margin: 5px 0; font-size: 1.15rem; }
+.verdicts strong { padding-block: 3px; }
+.badge { display: inline-block; padding: 3px 9px; border-radius: 5px; font-size: .92rem; font-weight: 600; }
+.supported { color: #07542c; background: #ddf8e8; }
+.refuted { color: #ab2626; background: #ffeded; }
+.unknown { color: #495c58; background: #eff2f1; }
+.Stale { color: #8a4a00; }
+.Current { color: var(--green); }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; text-align: left; margin: 10px 0 16px; }
+th, td { border-bottom: 1px solid var(--line); padding: 12px; }
+th:first-child { width: 30%; }
+thead th { color: var(--muted); font-size: .83rem; font-weight: 600; background: #f3f7f5; padding-block: 8px; }
+td:last-child { color: var(--muted); font-size: .9rem; }
+.revisit td:last-child { color: var(--green); font-weight: 600; }
+small { display: block; margin-top: 4px; }
+.why { margin: 22px 0; padding: 14px 18px; border-left: 3px solid #138045; background: #f5faf7; }
+.why h2 { margin-bottom: 3px; }
+ul { margin: 9px 0 0; padding-left: 18px; }
+li + li { margin-top: 6px; }
+footer { margin-top: 24px; }
+footer h3 { font-size: inherit; margin: 12px 0 2px; color: var(--ink); }
+dl { display: grid; grid-template-columns: 92px 1fr; }
+footer p:last-child { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 12px; }
+@media screen and (max-width: 720px) {
+  .verdicts { display: block; }
+  .verdicts > div, .verdicts > div + div { padding: 12px 0; border-left: none; }
+  .verdicts > div + div { border-top: 1px solid var(--line); }
+  table, tbody, tr, th, td { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  th:first-child { width: auto; padding: 9px; background: #f3f7f5; }
+  td { display: grid; grid-template-columns: 82px minmax(0, 1fr); justify-items: start; padding: 8px; }
+  td::before { content: attr(data-label); color: var(--muted); font-size: .87rem; font-weight: 500; }
+  small { grid-column: 2; }
+  dl { display: block; }
+  dd { margin-bottom: 6px; }
+}
+@media print {
+  :root { font-size: 11pt; }
+  body { max-width: none; padding: 0; }
+  tr, .why, .verdicts, dl { break-inside: avoid; }
+  h2, h3, .heading { break-after: avoid; }
+  th, td { padding: 6px; }
+  .badge { border: 1px solid; }
+  .kicker, .verdicts, footer, .why { margin-block: 12px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 46 34" aria-hidden="true"><path d="m8 24 15-5 6-12M23 19l15 5"/>
+    <circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/></svg>
+    <b>PremiseWire</b> &nbsp;/ Checks</div>
+  <p><bdi>$repository</bdi> · Run $run</p>
+</header>
+<main>
+  <p class="kicker">Required checks · $kind</p>
+  <h1>$summary</h1>
+  <section class="verdicts" aria-label="Verdict for required checks">
+    $before
+    $after
+    <div><h2>Earlier receipt</h2><strong class="$receipt">$receipt</strong><p>$reason</p></div>
+  </section>
+  <section aria-labelledby="jobs">
+    <div class="heading"><h2 id="jobs">Required jobs</h2><p>$revisit to revisit · $pending unresolved</p></div>
+    <table aria-labelledby="jobs">
+      <thead><tr><th scope="col">Job</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Evidence</th></tr></thead>
+      <tbody>$rows</tbody>
+    </table>
+  </section>
+  $explanation
+</main>
+<footer>
+  <p>Workflow $workflow · Commit <code>$sha</code></p>
+  $identifiers
+  <p>This offline report covers only the required jobs at the two snapshots. A supported verdict does not authorize a release.</p>
+</footer>
+</body>
+</html>

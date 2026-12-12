@@ -19,8 +19,9 @@ from .receipt import receipt, verify
 from .review import review
 from .runtime import evaluate
 from .store import Replica
+from .transition import explain_transition
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __all__ = [
     "Replica",
@@ -34,6 +35,7 @@ __all__ = [
     "cursor",
     "digest",
     "evaluate",
+    "explain_transition",
     "impact",
     "investigate",
     "load_packet",

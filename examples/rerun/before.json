@@ -1,0 +1,51 @@
+{
+  "attempt": 1,
+  "fingerprint": "5b6e466b0ea75512d1c3e6a62343222f6ea92ed2e1f0ecf2c9511f182bd00a15",
+  "format": "premisewire/github-checks/1",
+  "jobs": {
+    "Contract tests": {
+      "conclusion": "failure",
+      "id": 2501,
+      "state": "refuted",
+      "status": "completed"
+    },
+    "Package": {
+      "conclusion": "success",
+      "id": 2502,
+      "state": "supported",
+      "status": "completed"
+    },
+    "Smoke tests": {
+      "conclusion": "timed_out",
+      "id": 2503,
+      "state": "refuted",
+      "status": "completed"
+    },
+    "Unit tests": {
+      "conclusion": "success",
+      "id": 2504,
+      "state": "supported",
+      "status": "completed"
+    }
+  },
+  "receipt": {
+    "facts": {
+      "job1:1": "7b324bde4be99f7e69fdffce7f7836e418e91ef1d1b5ef455a945b12c8495b5f",
+      "job2:1": "33e6f7f3ba170cf2adeba7e66152372d8c957aac351e5ac76b75504a28cff38c",
+      "job3:1": "0f8f232455dcefe9f6630a17db00fc9cc16aad768d606cdf5088d75d2dbf7d9d",
+      "job4:1": "0379e380dfd8c583a98fd5005c62192673859872db7767def72bdd231ccd414d"
+    },
+    "format": "premisewire/receipt/1",
+    "goal": "checks.pass",
+    "policy": "cafceec0f7f1658ce594c8543ad3afc9354522622f89221c4814b571ba5aa6bb",
+    "status": "refuted"
+  },
+  "repository": "example/parcel",
+  "run_conclusion": "failure",
+  "run_id": 815,
+  "run_status": "completed",
+  "sha": "f2c956c87e87d491eb1c5437f17bb8ce04191252",
+  "snapshot": "84a380d99fc85055deef92ebb2bba33219b8120554f5fc930b675b6e06397592",
+  "status": "refuted",
+  "workflow_id": 42
+}

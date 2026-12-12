@@ -55,3 +55,21 @@ JS
 ## Ownership
 
 Keep one active writer per source and policy. This in-memory producer starts at sequence one. Persist the full history and replay it in order before resuming a stream after a restart. Never restart the sequence under the same source and policy. The host must authenticate the sender and bind its identity to `writers` on receipt. Hashes alone cannot establish identity.
+
+## Verify a GitHub checks comparison
+
+A second agent can verify a `premisewire compare-github` report offline. Obtain the earlier and later fingerprints from **independently trusted** Python `capture-github` records. Reading the pins from the incoming comparison would let a sender choose its own evidence.
+
+```sh
+node --input-type=module <<'JS'
+import { readFileSync } from 'node:fs';
+import { verifyChange } from './integrations/node/verify-change.mjs';
+const pin = file => JSON.parse(readFileSync(file, 'utf8')).fingerprint;
+const change = verifyChange(
+  readFileSync('change.json'), pin('trusted-before.json'), pin('trusted-after.json')
+);
+console.log(change.after.status, change.receipt_current, change.explanation);
+JS
+```
+
+Pass the original compact UTF-8 JSON as bytes or text, with at most one final LF. The verifier throws on mismatched fingerprints, incompatible captures or any difference from the recomputed canonical report. It derives required-job verdicts and minimum explanations directly from pass, failure and unknown states. It compares the pinned receipts without recreating them. The host authenticates the captures and checks freshness. Even a verified result grants no release authority.
