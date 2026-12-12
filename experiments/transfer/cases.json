@@ -1,0 +1,626 @@
+[
+  {
+    "policy": "wire 1 booking\nsource calendar slot.busy\nsource desk slot.busy room.fits\nsource venue room.fits room.closed\nsource host host.confirmed\nrule fit slot.suitable <- !slot.busy & room.fits\nrule meet meeting.ready <- slot.suitable & host.confirmed\nrule clash !meeting.ready <- slot.busy\nrule size !meeting.ready <- !room.fits\nrule closed !meeting.ready <- room.closed\n",
+    "goal": "meeting.ready",
+    "questions": {
+      "slot.busy": "Does another reservation occupy the requested time?",
+      "room.fits": "Does this room have enough seats for everyone in the group?",
+      "room.closed": "Is the venue keeping this room closed for the requested time?",
+      "host.confirmed": "Has the meeting host confirmed attendance?"
+    },
+    "cases": [
+      {
+        "id": "r1140",
+        "expected": "supported",
+        "reports": [
+          {"id": "host:1", "atom": "host.confirmed", "text": "Attendance confirmed on my side.", "gold": "yes", "ref": null},
+          {"id": "desk:1", "atom": "room.fits", "text": "The whole team will fit in the room.", "gold": "yes", "ref": null},
+          {"id": "calendar:1", "atom": "slot.busy", "text": "The booking feed is still loading. I cannot see the slot yet.", "gold": "unclear", "ref": null},
+          {"id": "desk:2", "atom": "slot.busy", "text": "I checked the paper diary. Nobody else has the room at that hour.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r2480",
+        "expected": "conflict",
+        "reports": [
+          {"id": "calendar:1", "atom": "slot.busy", "text": "There are no other reservations at that time.", "gold": "no", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "Count me in as host.", "gold": "yes", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "We have room to seat the entire party.", "gold": "yes", "ref": null},
+          {"id": "venue:2", "atom": "room.closed", "text": "The room will be closed for a private inspection during that hour.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r5950",
+        "expected": "conflict",
+        "reports": [
+          {"id": "calendar:1", "atom": "slot.busy", "text": "The time is clear of other bookings.", "gold": "no", "ref": null},
+          {"id": "calendar:2", "atom": "slot.busy", "text": "The second calendar backs up calendar:1. The time is unbooked.", "gold": "no", "ref": "calendar:1"},
+          {"id": "venue:1", "atom": "room.fits", "text": "This room can accommodate everyone seated.", "gold": "yes", "ref": null},
+          {"id": "venue:2", "atom": "room.closed", "text": "The venue will keep this room closed then.", "gold": "yes", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I'll be attending as host, confirmed.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r1393",
+        "expected": "refuted",
+        "reports": [
+          {"id": "desk:1", "atom": "slot.busy", "text": "The requested time is unreserved.", "gold": "no", "ref": null},
+          {"id": "desk:2", "atom": "slot.busy", "text": "I see another group booked for the requested time.", "gold": "yes", "ref": null},
+          {"id": "desk:3", "atom": "slot.busy", "text": "Cancel my report desk:1. I was looking at a different floor.", "gold": "withdraw", "ref": "desk:1"},
+          {"id": "desk:4", "atom": "room.fits", "text": "All delegates would fit.", "gold": "yes", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I confirm that I'll be there to host.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r5579",
+        "expected": "unknown",
+        "reports": [
+          {"id": "desk:1", "atom": "slot.busy", "text": "Our booking log lists no other reservation then.", "gold": "no", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "Each person will have a chair.", "gold": "yes", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I don't know yet if I can attend.", "gold": "unclear", "ref": null}
+        ]
+      },
+      {
+        "id": "r8667",
+        "expected": "conflict",
+        "reports": [
+          {"id": "calendar:1", "atom": "slot.busy", "text": "The calendar is offline, so I have no booking status.", "gold": "unclear", "ref": null},
+          {"id": "desk:1", "atom": "slot.busy", "text": "The desk ledger shows no other group in that slot.", "gold": "no", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "The seating plan fits everyone attending.", "gold": "yes", "ref": null},
+          {"id": "venue:2", "atom": "room.closed", "text": "The room will be closed for the full meeting window.", "gold": "yes", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "My attendance is confirmed.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r6664",
+        "expected": "supported",
+        "reports": [
+          {"id": "calendar:1", "atom": "slot.busy", "text": "There is another reservation from two until three.", "gold": "yes", "ref": null},
+          {"id": "calendar:2", "atom": "slot.busy", "text": "The two to three slot has no other reservation.", "gold": "no", "ref": null},
+          {"id": "calendar:3", "atom": "slot.busy", "text": "Withdraw calendar:1. I had the wrong date.", "gold": "withdraw", "ref": "calendar:1"},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I'm the host and I will attend.", "gold": "yes", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "All nine attendees can be seated.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r2454",
+        "expected": "supported",
+        "reports": [
+          {"id": "calendar:1", "atom": "slot.busy", "text": "The calendar has no other booking in that window.", "gold": "no", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "Twelve chairs for eleven people, so everyone has a seat.", "gold": "yes", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I confirm I will host the meeting.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r4113",
+        "expected": "refuted",
+        "reports": [
+          {"id": "venue:1", "atom": "room.fits", "text": "I don't have the final headcount to check seating.", "gold": "unclear", "ref": null},
+          {"id": "venue:2", "atom": "room.closed", "text": "The room will be closed all afternoon, including that slot.", "gold": "yes", "ref": null},
+          {"id": "calendar:1", "atom": "slot.busy", "text": "That hour has no existing reservation.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r2976",
+        "expected": "conflict",
+        "reports": [
+          {"id": "host:1", "atom": "host.confirmed", "text": "I confirm my attendance as the meeting host.", "gold": "yes", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "This room cannot seat all delegates.", "gold": "no", "ref": null},
+          {"id": "venue:2", "atom": "room.fits", "text": "The room has sufficient seating for all delegates.", "gold": "yes", "ref": null},
+          {"id": "venue:3", "atom": "room.fits", "text": "Withdraw venue:1. That count used the old layout.", "gold": "withdraw", "ref": "venue:1"},
+          {"id": "venue:4", "atom": "room.closed", "text": "We are closing the room at the time requested.", "gold": "yes", "ref": null},
+          {"id": "calendar:1", "atom": "slot.busy", "text": "No existing reservation would conflict.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r6336",
+        "expected": "refuted",
+        "reports": [
+          {"id": "calendar:1", "atom": "slot.busy", "text": "The training group already has this time booked.", "gold": "yes", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "Our capacity covers this group.", "gold": "yes", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "The host has confirmed attendance.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r7707",
+        "expected": "unknown",
+        "reports": [
+          {"id": "calendar:1", "atom": "slot.busy", "text": "No group has reserved the requested period.", "gold": "no", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "All participants can sit in this room.", "gold": "yes", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I am waiting on my schedule and cannot confirm yet.", "gold": "unclear", "ref": null},
+          {"id": "host:2", "atom": "host.confirmed", "text": "I can now confirm my attendance.", "gold": "yes", "ref": null},
+          {"id": "host:3", "atom": "host.confirmed", "text": "Please withdraw host:2. It referred to another invitation.", "gold": "withdraw", "ref": "host:2"}
+        ]
+      },
+      {
+        "id": "r4250",
+        "expected": "unknown",
+        "reports": [
+          {"id": "calendar:1", "atom": "slot.busy", "text": "The slot has no competing reservation.", "gold": "no", "ref": null},
+          {"id": "desk:1", "atom": "slot.busy", "text": "My record shows a workshop occupying the slot.", "gold": "yes", "ref": null},
+          {"id": "desk:2", "atom": "room.fits", "text": "We can seat the group.", "gold": "yes", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I have confirmed that I will attend.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r8475",
+        "expected": "supported",
+        "reports": [
+          {"id": "calendar:1", "atom": "slot.busy", "text": "That time is free of any other reservation.", "gold": "no", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I have accepted the invitation to host.", "gold": "yes", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "There are enough seats for our visitors.", "gold": "yes", "ref": null},
+          {"id": "venue:2", "atom": "room.fits", "text": "I stand by venue:1. All visitors have a place to sit.", "gold": "yes", "ref": "venue:1"},
+          {"id": "venue:3", "atom": "room.closed", "text": "We will keep the room open during the meeting.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r6238",
+        "expected": "conflict",
+        "reports": [
+          {"id": "venue:1", "atom": "room.closed", "text": "This room is closed throughout the requested period.", "gold": "yes", "ref": null},
+          {"id": "desk:1", "atom": "room.fits", "text": "Every guest has a seat.", "gold": "yes", "ref": null},
+          {"id": "desk:2", "atom": "slot.busy", "text": "The time is free in the reservation book.", "gold": "no", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I've accepted and will attend as host.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r7271",
+        "expected": "refuted",
+        "reports": [
+          {"id": "desk:1", "atom": "slot.busy", "text": "No one else reserved this time.", "gold": "no", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "Three people would be left without a seat.", "gold": "no", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I will check my travel plans before confirming either way.", "gold": "unclear", "ref": null}
+        ]
+      },
+      {
+        "id": "r5288",
+        "expected": "unknown",
+        "reports": [
+          {"id": "venue:1", "atom": "room.fits", "text": "The room is large enough to seat them all.", "gold": "yes", "ref": null},
+          {"id": "desk:1", "atom": "room.fits", "text": "I counted fewer seats than attendees.", "gold": "no", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I'm confirmed as host.", "gold": "yes", "ref": null},
+          {"id": "calendar:1", "atom": "slot.busy", "text": "No other event occupies that time.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r3268",
+        "expected": "supported",
+        "reports": [
+          {"id": "desk:1", "atom": "slot.busy", "text": "No booking overlaps the requested hour.", "gold": "no", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "The room seats the entire group with space to spare.", "gold": "yes", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I'm confirmed for the meeting.", "gold": "yes", "ref": null},
+          {"id": "venue:2", "atom": "room.closed", "text": "The room will be closed for repainting.", "gold": "yes", "ref": null},
+          {"id": "venue:3", "atom": "room.closed", "text": "Retract venue:2. I mixed up the rooms.", "gold": "withdraw", "ref": "venue:2"}
+        ]
+      },
+      {
+        "id": "r3820",
+        "expected": "refuted",
+        "reports": [
+          {"id": "venue:1", "atom": "room.fits", "text": "There are not enough chairs for this party.", "gold": "no", "ref": null},
+          {"id": "venue:2", "atom": "room.fits", "text": "A second count agrees with venue:1. We are two seats short.", "gold": "no", "ref": "venue:1"},
+          {"id": "calendar:1", "atom": "slot.busy", "text": "That hour is already taken by another meeting.", "gold": "yes", "ref": null},
+          {"id": "desk:1", "atom": "slot.busy", "text": "According to my ledger no one else has reserved that hour.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r2621",
+        "expected": "unknown",
+        "reports": [
+          {"id": "desk:1", "atom": "slot.busy", "text": "The requested time has no other booking.", "gold": "no", "ref": null},
+          {"id": "venue:1", "atom": "room.fits", "text": "We have exactly one seat per participant.", "gold": "yes", "ref": null},
+          {"id": "host:1", "atom": "host.confirmed", "text": "I won't be attending this meeting.", "gold": "no", "ref": null}
+        ]
+      }
+    ]
+  },
+  {
+    "policy": "wire 1 translation\nsource linguist names.correct numbers.correct\nsource proofreader names.correct numbers.correct\nsource editor editor.waiver\nsource support complaint.open\nrule compare text.checked <- names.correct & numbers.correct\nrule routine translation.ready <- text.checked\nrule exception translation.ready <- editor.waiver\nrule complaint !translation.ready <- complaint.open\nrule spelling !translation.ready <- !names.correct & !editor.waiver\n",
+    "goal": "translation.ready",
+    "questions": {
+      "names.correct": "Are all the names in the translation correct?",
+      "numbers.correct": "Are all the numbers in the translation correct?",
+      "editor.waiver": "Has the editor granted a waiver for this translation?",
+      "complaint.open": "Is there an unresolved complaint about this translation?"
+    },
+    "cases": [
+      {
+        "id": "r3165",
+        "expected": "supported",
+        "reports": [
+          {"id": "linguist:1", "atom": "names.correct", "text": "All the names are right in this version.", "gold": "yes", "ref": null},
+          {"id": "proofreader:1", "atom": "names.correct", "text": "The city name is incorrect.", "gold": "no", "ref": null},
+          {"id": "linguist:2", "atom": "numbers.correct", "text": "I haven't finished the numerical comparison.", "gold": "unclear", "ref": null},
+          {"id": "editor:1", "atom": "editor.waiver", "text": "This edition has my waiver.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r3374",
+        "expected": "conflict",
+        "reports": [
+          {"id": "linguist:1", "atom": "names.correct", "text": "I have no information about the spelling of the names.", "gold": "unclear", "ref": null},
+          {"id": "editor:1", "atom": "editor.waiver", "text": "I granted the requested waiver.", "gold": "yes", "ref": null},
+          {"id": "support:1", "atom": "complaint.open", "text": "The translation has one unresolved complaint.", "gold": "yes", "ref": null},
+          {"id": "support:2", "atom": "complaint.open", "text": "No complaint remains open for this translation.", "gold": "no", "ref": null},
+          {"id": "support:3", "atom": "complaint.open", "text": "Withdraw support:2. I had switched to another ticket.", "gold": "withdraw", "ref": "support:2"}
+        ]
+      },
+      {
+        "id": "r6258",
+        "expected": "refuted",
+        "reports": [
+          {"id": "linguist:1", "atom": "names.correct", "text": "One person's name is mistranslated.", "gold": "no", "ref": null},
+          {"id": "editor:1", "atom": "editor.waiver", "text": "No waiver has been granted.", "gold": "no", "ref": null},
+          {"id": "proofreader:1", "atom": "numbers.correct", "text": "Every number is accurate.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r8447",
+        "expected": "unknown",
+        "reports": [
+          {"id": "linguist:1", "atom": "names.correct", "text": "The names are correct in the new copy.", "gold": "yes", "ref": null},
+          {"id": "linguist:2", "atom": "names.correct", "text": "A name is misspelled in the new copy.", "gold": "no", "ref": null},
+          {"id": "linguist:3", "atom": "numbers.correct", "text": "All the numerical values are correct.", "gold": "yes", "ref": null},
+          {"id": "support:1", "atom": "complaint.open", "text": "I have not checked the complaint queue.", "gold": "unclear", "ref": null}
+        ]
+      },
+      {
+        "id": "r3842",
+        "expected": "conflict",
+        "reports": [
+          {"id": "proofreader:1", "atom": "names.correct", "text": "A contributor's name is wrong.", "gold": "no", "ref": null},
+          {"id": "proofreader:2", "atom": "names.correct", "text": "All contributors' names are correct.", "gold": "yes", "ref": null},
+          {"id": "proofreader:3", "atom": "names.correct", "text": "Disregard proofreader:1. I withdraw that report on the names.", "gold": "withdraw", "ref": "proofreader:1"},
+          {"id": "linguist:1", "atom": "numbers.correct", "text": "I verified every number and all are correct.", "gold": "yes", "ref": null},
+          {"id": "support:1", "atom": "complaint.open", "text": "The complaint is awaiting a response and is still open.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r1110",
+        "expected": "supported",
+        "reports": [
+          {"id": "linguist:1", "atom": "names.correct", "text": "All names are accurate.", "gold": "yes", "ref": null},
+          {"id": "proofreader:1", "atom": "numbers.correct", "text": "The translated quantities are wrong.", "gold": "no", "ref": null},
+          {"id": "proofreader:2", "atom": "numbers.correct", "text": "Each quantity matches the source text.", "gold": "yes", "ref": null},
+          {"id": "proofreader:3", "atom": "numbers.correct", "text": "Retract proofreader:1. That was a check of a discarded draft.", "gold": "withdraw", "ref": "proofreader:1"}
+        ]
+      },
+      {
+        "id": "r2213",
+        "expected": "supported",
+        "reports": [
+          {"id": "proofreader:1", "atom": "names.correct", "text": "The translator misspelled one of the surnames.", "gold": "no", "ref": null},
+          {"id": "editor:1", "atom": "editor.waiver", "text": "I have issued an editorial waiver for this translation.", "gold": "yes", "ref": null},
+          {"id": "support:1", "atom": "complaint.open", "text": "There are no unresolved complaints.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r1871",
+        "expected": "conflict",
+        "reports": [
+          {"id": "linguist:1", "atom": "names.correct", "text": "The name list matches the source exactly.", "gold": "yes", "ref": null},
+          {"id": "linguist:2", "atom": "numbers.correct", "text": "Every numerical entry is correct.", "gold": "yes", "ref": null},
+          {"id": "support:1", "atom": "complaint.open", "text": "An open complaint concerns this translation.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r1987",
+        "expected": "unknown",
+        "reports": [
+          {"id": "linguist:1", "atom": "names.correct", "text": "A district name was transcribed incorrectly.", "gold": "no", "ref": null},
+          {"id": "editor:1", "atom": "editor.waiver", "text": "The editor has not decided about the waiver yet.", "gold": "unclear", "ref": null},
+          {"id": "support:1", "atom": "complaint.open", "text": "There is no active complaint about this translation.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r9759",
+        "expected": "supported",
+        "reports": [
+          {"id": "support:1", "atom": "complaint.open", "text": "The ticket system is unavailable. I cannot verify the complaint status.", "gold": "unclear", "ref": null},
+          {"id": "proofreader:1", "atom": "numbers.correct", "text": "I found no discrepancies in any figure.", "gold": "yes", "ref": null},
+          {"id": "proofreader:2", "atom": "names.correct", "text": "I checked every name against the glossary. They are all correct.", "gold": "yes", "ref": null},
+          {"id": "editor:1", "atom": "editor.waiver", "text": "I have denied the waiver request.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r5531",
+        "expected": "refuted",
+        "reports": [
+          {"id": "support:1", "atom": "complaint.open", "text": "The reader's complaint is still open.", "gold": "yes", "ref": null},
+          {"id": "linguist:1", "atom": "numbers.correct", "text": "I'm waiting for the source tables before I can check the numbers.", "gold": "unclear", "ref": null}
+        ]
+      },
+      {
+        "id": "r7209",
+        "expected": "unknown",
+        "reports": [
+          {"id": "proofreader:1", "atom": "names.correct", "text": "The list of names is entirely correct.", "gold": "yes", "ref": null},
+          {"id": "linguist:1", "atom": "numbers.correct", "text": "The translated numbers are accurate.", "gold": "yes", "ref": null},
+          {"id": "proofreader:2", "atom": "numbers.correct", "text": "I found a wrong number in a footnote.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r5967",
+        "expected": "refuted",
+        "reports": [
+          {"id": "editor:1", "atom": "editor.waiver", "text": "I granted this translation a waiver.", "gold": "yes", "ref": null},
+          {"id": "editor:2", "atom": "editor.waiver", "text": "I did not grant this translation a waiver.", "gold": "no", "ref": null},
+          {"id": "editor:3", "atom": "editor.waiver", "text": "I withdraw editor:1. It was about the French version.", "gold": "withdraw", "ref": "editor:1"},
+          {"id": "proofreader:1", "atom": "names.correct", "text": "Two names are wrong in this edition.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r3764",
+        "expected": "refuted",
+        "reports": [
+          {"id": "linguist:1", "atom": "names.correct", "text": "The name of the organization contains a typo.", "gold": "no", "ref": null},
+          {"id": "proofreader:1", "atom": "names.correct", "text": "The organization and personal names are all correct.", "gold": "yes", "ref": null},
+          {"id": "editor:1", "atom": "editor.waiver", "text": "This translation does not have a waiver.", "gold": "no", "ref": null},
+          {"id": "support:1", "atom": "complaint.open", "text": "We have an outstanding complaint about this text.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r9350",
+        "expected": "conflict",
+        "reports": [
+          {"id": "editor:1", "atom": "editor.waiver", "text": "I approved an exception and issued the waiver.", "gold": "yes", "ref": null},
+          {"id": "support:1", "atom": "complaint.open", "text": "The complaint about this edition is pending resolution.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r2199",
+        "expected": "refuted",
+        "reports": [
+          {"id": "support:1", "atom": "complaint.open", "text": "An unresolved complaint remains on the support desk.", "gold": "yes", "ref": null},
+          {"id": "support:2", "atom": "complaint.open", "text": "My follow-up confirms support:1. That complaint is still unresolved.", "gold": "yes", "ref": "support:1"},
+          {"id": "proofreader:1", "atom": "names.correct", "text": "The names all look correct after checking the approved list.", "gold": "yes", "ref": null},
+          {"id": "proofreader:2", "atom": "numbers.correct", "text": "The year on page seven is incorrect.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r4348",
+        "expected": "supported",
+        "reports": [
+          {"id": "linguist:1", "atom": "names.correct", "text": "Every name is spelled correctly in the translated edition.", "gold": "yes", "ref": null},
+          {"id": "linguist:2", "atom": "numbers.correct", "text": "The numbers agree with the original throughout.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r3065",
+        "expected": "conflict",
+        "reports": [
+          {"id": "editor:1", "atom": "editor.waiver", "text": "An editorial waiver is in effect for this copy.", "gold": "yes", "ref": null},
+          {"id": "editor:2", "atom": "editor.waiver", "text": "The record still confirms editor:1. The waiver stands.", "gold": "yes", "ref": "editor:1"},
+          {"id": "proofreader:1", "atom": "numbers.correct", "text": "A decimal place is missing in the translation.", "gold": "no", "ref": null},
+          {"id": "support:1", "atom": "complaint.open", "text": "We still have an unresolved complaint on file.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r6956",
+        "expected": "unknown",
+        "reports": [
+          {"id": "editor:1", "atom": "editor.waiver", "text": "I cannot tell which translation received the waiver.", "gold": "unclear", "ref": null},
+          {"id": "editor:2", "atom": "editor.waiver", "text": "This translation has been granted a waiver.", "gold": "yes", "ref": null},
+          {"id": "editor:3", "atom": "editor.waiver", "text": "Withdraw editor:2. I attached the decision to the wrong edition.", "gold": "withdraw", "ref": "editor:2"},
+          {"id": "linguist:1", "atom": "names.correct", "text": "The names have not been reviewed yet.", "gold": "unclear", "ref": null}
+        ]
+      },
+      {
+        "id": "r2943",
+        "expected": "unknown",
+        "reports": [
+          {"id": "linguist:1", "atom": "names.correct", "text": "Every personal and place name matches the approved list.", "gold": "yes", "ref": null},
+          {"id": "linguist:2", "atom": "numbers.correct", "text": "The translated table has an incorrect value.", "gold": "no", "ref": null},
+          {"id": "editor:1", "atom": "editor.waiver", "text": "I declined to grant a waiver.", "gold": "no", "ref": null},
+          {"id": "support:1", "atom": "complaint.open", "text": "All complaints have been closed.", "gold": "no", "ref": null}
+        ]
+      }
+    ]
+  },
+  {
+    "policy": "wire 1 repair\nsource inventory shelf.stock lot.held\nsource depot shelf.stock\nsource driver van.stock\nsource scheduler tech.assigned visit.cancelled\nsource customer visit.cancelled\nrule stores part.available <- shelf.stock\nrule mobile part.available <- van.stock\nrule hold !part.available <- lot.held\nrule schedule visit.ready <- part.available & tech.assigned\nrule blocked !visit.ready <- !part.available\nrule uncovered !visit.ready <- !tech.assigned\nrule cancelled !visit.ready <- visit.cancelled\n",
+    "goal": "visit.ready",
+    "questions": {
+      "shelf.stock": "Is the requested part on the depot shelf?",
+      "van.stock": "Is the requested part in the service van?",
+      "lot.held": "Is the requested part's lot on a stock hold?",
+      "tech.assigned": "Has a technician been assigned to this visit?",
+      "visit.cancelled": "Has this visit been cancelled?"
+    },
+    "cases": [
+      {
+        "id": "r6919",
+        "expected": "supported",
+        "reports": [
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "No technician is assigned.", "gold": "no", "ref": null},
+          {"id": "scheduler:2", "atom": "tech.assigned", "text": "The work order lists an assigned technician.", "gold": "yes", "ref": null},
+          {"id": "scheduler:3", "atom": "tech.assigned", "text": "Withdraw scheduler:1. I read another work order.", "gold": "withdraw", "ref": "scheduler:1"},
+          {"id": "inventory:1", "atom": "shelf.stock", "text": "This part is in stock on the depot shelf.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r3189",
+        "expected": "conflict",
+        "reports": [
+          {"id": "inventory:1", "atom": "shelf.stock", "text": "We have not inventoried the shelf for this item yet.", "gold": "unclear", "ref": null},
+          {"id": "driver:1", "atom": "van.stock", "text": "I checked the van and the part is there.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "A technician is assigned for the call.", "gold": "yes", "ref": null},
+          {"id": "scheduler:2", "atom": "tech.assigned", "text": "The roster confirms scheduler:1. The technician is still assigned.", "gold": "yes", "ref": "scheduler:1"},
+          {"id": "customer:1", "atom": "visit.cancelled", "text": "I have cancelled the visit.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r2012",
+        "expected": "unknown",
+        "reports": [
+          {"id": "inventory:1", "atom": "shelf.stock", "text": "That part has no shelf stock.", "gold": "no", "ref": null},
+          {"id": "depot:1", "atom": "shelf.stock", "text": "There are two units of that part on the depot shelf.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "The visit has an assigned technician.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r5390",
+        "expected": "conflict",
+        "reports": [
+          {"id": "depot:1", "atom": "shelf.stock", "text": "The part is in the depot's shelf stock.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "A technician has been scheduled for the visit.", "gold": "yes", "ref": null},
+          {"id": "customer:1", "atom": "visit.cancelled", "text": "This appointment was not cancelled.", "gold": "no", "ref": null},
+          {"id": "customer:2", "atom": "visit.cancelled", "text": "The visit was cancelled.", "gold": "yes", "ref": null},
+          {"id": "customer:3", "atom": "visit.cancelled", "text": "I withdraw customer:1. I mixed it up with my other appointment.", "gold": "withdraw", "ref": "customer:1"}
+        ]
+      },
+      {
+        "id": "r4964",
+        "expected": "unknown",
+        "reports": [
+          {"id": "driver:1", "atom": "van.stock", "text": "The service van holds a spare unit.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "I'm waiting for the roster before I can say who, if anyone, is assigned.", "gold": "unclear", "ref": null}
+        ]
+      },
+      {
+        "id": "r2822",
+        "expected": "supported",
+        "reports": [
+          {"id": "depot:1", "atom": "shelf.stock", "text": "We have none of that part on the depot shelf.", "gold": "no", "ref": null},
+          {"id": "driver:1", "atom": "van.stock", "text": "I have a spare of the requested part in the van.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "Jo has been assigned as the technician.", "gold": "yes", "ref": null},
+          {"id": "customer:1", "atom": "visit.cancelled", "text": "The visit has not been cancelled.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r2912",
+        "expected": "refuted",
+        "reports": [
+          {"id": "inventory:1", "atom": "shelf.stock", "text": "The requested part is on our depot shelf.", "gold": "yes", "ref": null},
+          {"id": "inventory:2", "atom": "shelf.stock", "text": "There is no stock on the shelf for that item.", "gold": "no", "ref": null},
+          {"id": "inventory:3", "atom": "shelf.stock", "text": "Retract inventory:1. That shelf count belongs to a different model.", "gold": "withdraw", "ref": "inventory:1"},
+          {"id": "inventory:4", "atom": "lot.held", "text": "This lot is on a stock hold.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "We assigned a technician for the visit.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r7138",
+        "expected": "unknown",
+        "reports": [
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "A service technician is assigned for that time.", "gold": "yes", "ref": null},
+          {"id": "inventory:1", "atom": "shelf.stock", "text": "One of those parts is on the depot shelf.", "gold": "yes", "ref": null},
+          {"id": "inventory:2", "atom": "lot.held", "text": "The lot containing that part is on hold.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r2794",
+        "expected": "refuted",
+        "reports": [
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "No technician has been allocated to this visit.", "gold": "no", "ref": null},
+          {"id": "driver:1", "atom": "van.stock", "text": "I am carrying this part in the service van.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r1864",
+        "expected": "refuted",
+        "reports": [
+          {"id": "customer:1", "atom": "visit.cancelled", "text": "I cancelled this visit.", "gold": "yes", "ref": null},
+          {"id": "customer:2", "atom": "visit.cancelled", "text": "I confirm customer:1. The visit is still cancelled.", "gold": "yes", "ref": "customer:1"},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "I can't tell whether a technician was assigned.", "gold": "unclear", "ref": null},
+          {"id": "inventory:1", "atom": "shelf.stock", "text": "The item is on the depot's shelf.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r6184",
+        "expected": "conflict",
+        "reports": [
+          {"id": "inventory:1", "atom": "lot.held", "text": "The lot is not under a stock hold.", "gold": "no", "ref": null},
+          {"id": "driver:1", "atom": "van.stock", "text": "The requested unit is aboard the van.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "We assigned a technician to this appointment.", "gold": "yes", "ref": null},
+          {"id": "scheduler:2", "atom": "visit.cancelled", "text": "The appointment is cancelled.", "gold": "yes", "ref": null},
+          {"id": "scheduler:3", "atom": "visit.cancelled", "text": "Disregard scheduler:2. I withdraw that cancellation report.", "gold": "withdraw", "ref": "scheduler:2"},
+          {"id": "customer:1", "atom": "visit.cancelled", "text": "I cancelled my appointment.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r1809",
+        "expected": "refuted",
+        "reports": [
+          {"id": "inventory:1", "atom": "lot.held", "text": "The requested lot is on hold in the stock system.", "gold": "yes", "ref": null},
+          {"id": "inventory:2", "atom": "shelf.stock", "text": "The depot has none of this part on its shelves.", "gold": "no", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "A technician is already allocated to the visit.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r3876",
+        "expected": "supported",
+        "reports": [
+          {"id": "inventory:1", "atom": "shelf.stock", "text": "The depot shelf is empty for this part.", "gold": "no", "ref": null},
+          {"id": "depot:1", "atom": "shelf.stock", "text": "I can see the part on the shelf.", "gold": "yes", "ref": null},
+          {"id": "driver:1", "atom": "van.stock", "text": "The service van has this part on board.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "The assignment to technician Lee is confirmed.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r7921",
+        "expected": "unknown",
+        "reports": [
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "The schedule is unavailable. Assignment status is unknown.", "gold": "unclear", "ref": null},
+          {"id": "scheduler:2", "atom": "tech.assigned", "text": "We put a technician on this visit.", "gold": "yes", "ref": null},
+          {"id": "scheduler:3", "atom": "tech.assigned", "text": "Withdraw scheduler:2. That assignment was for tomorrow's visit.", "gold": "withdraw", "ref": "scheduler:2"},
+          {"id": "depot:1", "atom": "shelf.stock", "text": "The spare part is on the depot shelf.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r9416",
+        "expected": "refuted",
+        "reports": [
+          {"id": "customer:1", "atom": "visit.cancelled", "text": "This appointment has been cancelled.", "gold": "yes", "ref": null},
+          {"id": "driver:1", "atom": "van.stock", "text": "The van manifest is not available to check.", "gold": "unclear", "ref": null}
+        ]
+      },
+      {
+        "id": "r7474",
+        "expected": "supported",
+        "reports": [
+          {"id": "driver:1", "atom": "van.stock", "text": "I haven't checked the van stock yet.", "gold": "unclear", "ref": null},
+          {"id": "inventory:1", "atom": "shelf.stock", "text": "There is one unit on the depot shelf.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "This appointment has a technician assigned.", "gold": "yes", "ref": null},
+          {"id": "customer:1", "atom": "visit.cancelled", "text": "The appointment has been cancelled.", "gold": "yes", "ref": null},
+          {"id": "scheduler:2", "atom": "visit.cancelled", "text": "The visit remains scheduled and has not been cancelled.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r6961",
+        "expected": "conflict",
+        "reports": [
+          {"id": "driver:1", "atom": "van.stock", "text": "I loaded the requested part into the service van.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "visit.cancelled", "text": "The appointment is marked cancelled.", "gold": "yes", "ref": null},
+          {"id": "scheduler:2", "atom": "tech.assigned", "text": "A technician is listed against that appointment.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r7375",
+        "expected": "unknown",
+        "reports": [
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "The technician assignment is complete.", "gold": "yes", "ref": null},
+          {"id": "depot:1", "atom": "shelf.stock", "text": "The requested part is missing from the shelf.", "gold": "no", "ref": null},
+          {"id": "driver:1", "atom": "van.stock", "text": "I don't have this part in the van.", "gold": "no", "ref": null},
+          {"id": "inventory:1", "atom": "lot.held", "text": "The lot is free of stock holds.", "gold": "no", "ref": null}
+        ]
+      },
+      {
+        "id": "r9214",
+        "expected": "supported",
+        "reports": [
+          {"id": "inventory:1", "atom": "shelf.stock", "text": "The part is on shelf B at the depot.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "A technician is assigned to the visit.", "gold": "yes", "ref": null}
+        ]
+      },
+      {
+        "id": "r3674",
+        "expected": "conflict",
+        "reports": [
+          {"id": "inventory:1", "atom": "shelf.stock", "text": "The part is present on the shelf.", "gold": "yes", "ref": null},
+          {"id": "scheduler:1", "atom": "tech.assigned", "text": "Our technician is assigned to this call.", "gold": "yes", "ref": null},
+          {"id": "customer:1", "atom": "visit.cancelled", "text": "This visit was cancelled yesterday.", "gold": "yes", "ref": null}
+        ]
+      }
+    ]
+  }
+]
