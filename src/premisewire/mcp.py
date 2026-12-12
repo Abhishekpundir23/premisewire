@@ -273,6 +273,7 @@ class _Trace:
     """A separate tool set with no source arguments or observation text."""
 
     def __init__(self, before: str, after: str, unavailable: Iterable[str]):
+        from .followup import PROPOSALS
         from .network import _pair, _trace, _unavailable
 
         self.old, self.new = _pair(before, after)
@@ -293,6 +294,14 @@ class _Trace:
                 "A null after means unavailable. No result grants approval.",
                 node={"type": "string", "enum": sorted(self.new.nodes)},
             ),
+            "check_followup": _tool(
+                "check_followup",
+                "Return a read-only review step for a previously supported recommendation. "
+                "Supply a proposal to check it. A disagreement returns matches=false. "
+                "This tool never changes evidence or authorizes an action.",
+                node={"type": "string", "enum": sorted(self.new.nodes)},
+                optional={"proposed": {"type": "string", "enum": list(PROPOSALS)}},
+            ),
         }
         self.examples: dict[str, Json] = {}
 
@@ -304,6 +313,15 @@ class _Trace:
             keys = ("review", "changed", "renew", "blocked", "current")
             return {**self.pins, **{k: self.report[k] for k in keys}}
         node = args["node"]
+        if name == "check_followup":
+            from .followup import _review_step
+
+            # The host constructed this report directly from both snapshots.
+            # Clients cannot substitute a report, a digest or an availability list.
+            step = _review_step(self.report, node, args.get("proposed"))
+            if len(_json(step)) > 8192:
+                raise WireError("follow-up exceeds 8 KiB")
+            return step
         change = self.report["nodes"][node]
         summary = {
             **self.pins,

@@ -77,6 +77,8 @@ A shared origin means the same named node appears through multiple paths. The in
 
 `review` includes the first three groups once per node. A row’s `via` lists affected immediate parents. `origins` identifies distinct nodes with relevant local changes or missing observations anywhere upstream, including the node itself. `missing` lists the unavailable subset. `local_changed` is null when the node itself was marked unavailable.
 
+For an earlier supported recommendation, the HTML table shows the suggested [review step](followup.md). It distinguishes a changed verdict that calls for withdrawal from one that needs a pause. The CLI, Python, Node.js and MCP can check a proposed step against that policy. Other baselines keep the general receipt state.
+
 A receipt follows all active observations on every path to the goal, including alternatives that did not fire. An unrelated event can change the history fingerprint without affecting a receipt. Adding and then withdrawing an assertion can restore an earlier receipt. Compare intermediate versions separately to investigate what another agent could have acted on between those moments.
 
 ### Unavailable and unknown

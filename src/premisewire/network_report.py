@@ -5,6 +5,16 @@ from html import escape
 from importlib.resources import files
 from string import Template
 
+from .followup import _review_step
+
+_STEPS = {
+    "withdraw": "Withdraw advice",
+    "pause": "Pause for review",
+    "refresh": "Refresh citation",
+    "keep": "Keep receipt",
+    "request": "Request evidence",
+}
+
 _LABELS = {
     "changed": "Verdict changed",
     "renew": "Renew receipt",
@@ -160,13 +170,16 @@ def _row(name: str, report: dict, refs: dict[str, str]) -> str:
     row = report["nodes"][name]
     earlier, later = (report[key]["nodes"][name] for key in ("before", "after"))
     state = row["state"]
+    label = _LABELS[state]
+    if earlier["status"] == "supported":
+        label = _STEPS[_review_step(report, name, None)["action"]]
     prefix = f'<span class="ref">{refs[name]}</span> ' if refs else ""
     now = "Unavailable" if later["status"] is None else escape(later["status"].capitalize())
     return (
         f'<tr><th scope="row">{prefix}{_code(name)}<small>{_code(later["goal"])}</small></th>'
         f'<td data-label="Before">{escape(earlier["status"].capitalize())}</td>'
         f'<td data-label="Now">{now}</td>'
-        f'<td data-label="Review"><span class="label {escape(state)}">{_LABELS[state]}</span></td>'
+        f'<td data-label="Review"><span class="label {escape(state)}">{label}</span></td>'
         f'<td data-label="Evidence"><span>{_reason(name, row, refs)}</span></td></tr>'
     )
 

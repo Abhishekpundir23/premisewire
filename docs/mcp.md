@@ -102,14 +102,17 @@ Launch a separate, read-only server with the two [network versions](network.md) 
 premisewire mcp-trace examples/network/before.pwn examples/network/after.pwn
 ```
 
-This mode exposes exactly two tools. Both report the same earlier and later network fingerprints. Requests cannot choose files, add observations or change availability. The examples below are tool arguments.
+This mode exposes three read-only tools. All report the same earlier and later network fingerprints. Requests cannot choose files, add observations or change availability. The examples below are tool arguments.
 
 | Tool | Arguments | Result in the example |
 | --- | --- | --- |
 | `list_decisions` | `{}` | Lists four decisions to review. Build, packaging and the coordinator changed verdicts. QA needs to renew its receipt. Docs and support remain current. |
 | `inspect_decision` | `{"node":"coordinator"}` | Returns the earlier and later verdicts, the two affected direct readers, one underlying origin and the smallest example `["build:checks.pass"]`. |
+| `check_followup` | `{"node":"qa","proposed":"keep"}` | Recommends `refresh` with `matches=false`. QA has support from another source and must update its citation. |
 
-For changed verdicts, `example` shows one complete group of original input changes. `total` counts all tied minimum groups. Beyond 16 relevant input changes the summary returns `minimum=false` with null `example` and `total`. For unchanged or blocked decisions all three fields are absent. A receipt renewal can therefore have nonempty `origins` with no example.
+Use [the follow-up policy](followup.md) for previously supported recommendations. The server derives the step from the trace it built from the host's histories. Omit `proposed` to request guidance only. A mismatch is a valid response with `isError=false`. An invalid proposal or a baseline without support returns a tool error. Check `isError` before interpreting `matches`. The server cannot perform the step.
+
+For changed verdicts, `inspect_decision` returns an `example` showing one complete group of original input changes. `total` counts all tied minimum groups. Beyond 16 relevant input changes the summary returns `minimum=false` with null `example` and `total`. For unchanged or blocked decisions all three fields are absent. A receipt renewal can therefore have nonempty `origins` with no example.
 
 Restart with `--unavailable qa` to mark QA unreachable. Both QA and the coordinator have `state="blocked"`, `after=null` and `missing=["qa"]`. The old answer still appears under `before`. Clients must check the state before using a verdict. Restart with fresh local histories to see new evidence.
 

@@ -51,6 +51,10 @@ The result names the node, both network fingerprints (`before_snapshot`, `after_
 
 An explicit `abstain` proposal always disagrees with the prescribed step. Omitting a proposal leaves both `proposed` and `matches` null. The CLI exits 0 when the proposal matches or none was provided, 1 on disagreement, and 2 on invalid inputs or failed verification. A disagreement still returns the checked action. An error yields no action.
 
+## Local agent tools
+
+An agent connected to [the read-only trace server](mcp.md#trace-a-correction-across-agents) can call `check_followup` with `{"node":"qa","proposed":"keep"}`. The server computes the response from the two histories its host selected at startup. The proposal is optional. Read the returned `action` directly in the client and handle any mismatch before showing the recommendation.
+
 ## Python
 
 Pass both trusted sources as strings and the received trace as a dictionary. For JSON received as bytes, `decode` rejects malformed input and duplicate fields.
@@ -71,3 +75,29 @@ assert result["action"] == "refresh" and result["matches"] is False
 ```
 
 Supply `unavailable=["qa"]` when verifying the example with the missing report. An invalid proposal, unsupported baseline, unknown node or inconsistent trace raises `WireError`. The host still has to authenticate writers, choose the right histories and check their freshness. Verification cannot detect a later observation that was never received.
+
+## Node.js
+
+A Node.js 22+ receiver can check a proposed step without receiving the evidence text. For this local example, generate the two fingerprints from the trusted bundled sources and use the same ordered pair to make the trace.
+
+```sh
+before=examples/network/before.pwn
+after=examples/network/after.pwn
+premisewire network "$before" > trusted-before.json
+premisewire network "$after" > trusted-after.json
+premisewire trace "$before" "$after" > trace.json
+node --input-type=module <<'JS'
+import { readFileSync } from 'node:fs';
+import { checkFollowup } from './integrations/node/check-followup.mjs';
+const pin = path => JSON.parse(readFileSync(path, 'utf8')).fingerprint;
+const result = checkFollowup(
+  readFileSync('trace.json'), pin('trusted-before.json'), pin('trusted-after.json'),
+  'qa', 'keep'
+);
+console.log(result.action, result.matches); // refresh false
+JS
+```
+
+Pass the original compact JSON as UTF-8 bytes or text with at most one final LF. Omit the last argument for guidance alone. An invalid trace, node, proposal or earlier verdict throws. The result has the same fields as Python.
+
+In an integration, obtain both fingerprints independently of the incoming trace from a trusted process that validated the ordered histories and latest availability. The [Node verifier](../integrations/node/README.md#verify-a-correction-across-agents) checks the receipt chain, routes and review lists. Only a receiver with the original sources can replay local rules and check that every earlier writer history was preserved. A matching proposal grants no permission to act.

@@ -32,6 +32,10 @@ For a rerun, use [attempt-specific captures](reruns.md) of the same workflow and
 
 For two observations of a single attempt, use [a network of decision records](network.md#connect-a-checks-document) to follow the checks into QA, packaging and a downstream recommendation. Compare the review list with the customer's own dependency map. Measure how many reviews confirmed a different answer, how many required fresh evidence for the same answer, and how many were blocked. If the team cares only about changed verdicts, record that separately. Cross-attempt comparisons stay in the rerun tool because a new attempt starts a different history.
 
+## Compare a proposed response with the evidence
+
+For each previously supported recommendation, record the step a reviewer or assistant proposed before seeing the replay. Use [the read-only checker](followup.md) to compare it with the prescribed step. Capture disagreements and time spent resolving them. If the proposal was based on an older record, record that separately even when the proposed step matches. Do not replace the reviewer's independent judgment with the checker as the reference answer. The [receiver experiment](../experiments/receiver/RESULTS.md) used structured synthetic evidence and a fixed policy. A team may prefer a different rule.
+
 ## Offer to test with a buyer
 
 Proposed fixed-price discovery pilot for **US$500** over two weeks, subject to buyer feedback. The price is an untested hypothesis. No customer commitments are implied.

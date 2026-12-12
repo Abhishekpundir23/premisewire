@@ -53,6 +53,8 @@ premisewire trace "$before" "$after" |
 
 This prints `"action":"refresh"` and `"matches":false`, then exits 1. Omitting the proposal returns the checked step directly. [Follow-up checks](docs/followup.md) can recommend keeping, refreshing, withdrawing, pausing or requesting evidence. They never execute the proposed action.
 
+[Python, Node.js and MCP examples](docs/followup.md) · [See how two local models handled corrections](experiments/receiver/RESULTS.md)
+
 ## Check what changed after a rerun
 
 A workflow reports success after a rerun. Two failures cleared, but the required Package job is missing from this attempt. Should a second agent trust the earlier package check? Generate an offline report and open it in your browser.
@@ -162,6 +164,12 @@ Run `python examples/relay.py` to see the correction path. A local receipt can r
 | Reproduce the model trial and byte counts | [Experiments and limitations](experiments/README.md) |
 
 ## Evidence and development
+
+In the [receiver study](experiments/receiver/RESULTS.md), Qwen3 1.7B chose the correct review step on 85 of 360 calls using compact JSON and 103 using the same information in prose. The verified receiver and a conventional reader both matched the prescribed step in all 60 cases. Inspect case `r4044` in the offline explorer to see why even a stable model answer can leave a stale citation in place.
+
+```sh
+PYTHONPATH=src python3 -m experiments.receiver.explorer > /tmp/premisewire-receiver.html
+```
 
 The [held-out transfer study](experiments/transfer/RESULTS.md) tested 60 new reviews across three policies with two local models. With identical extracted labels, a conventional Python checker and PremiseWire agreed in all 240 comparisons. Both inherited the same classification errors. In one run, 12 correct verdicts concealed incorrect report labels. Keep suggested readings separate from confirmed observations.
 

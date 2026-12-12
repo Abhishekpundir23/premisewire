@@ -2,7 +2,7 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
-The [receiver plan](receiver/PLAN.md) tests how the same local models interpret revised evidence across six answer orders. Two deterministic consumers check the required review step independently.
+The [receiver study](receiver/RESULTS.md) compares two local checkpoints on 60 downstream decisions, four inputs and six answer orders. Rebuild the offline explorer to inspect each input, the answer menu and the prescribed step. Both deterministic readers matched every authored label.
 
 The [five-agent comparison](../docs/network-results.md) tests 360 pairs of histories against independent replay. It tracks stale receipts separately from verdict changes and missing decisions.
 

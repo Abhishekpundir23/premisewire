@@ -62,6 +62,20 @@ class NetworkReportTest(unittest.TestCase):
         self.assertIn('data-label="Now">Supported<', html)
         self.assertNotIn("Unavailable", html)
 
+    def test_review_steps_only_for_earlier_positive_recommendations(self):
+        html = render_trace(trace_network(_BEFORE, _AFTER))
+        table = html.split("<tbody>")[1]
+        self.assertEqual(table.count("Keep receipt"), 2)
+        self.assertEqual(table.count("Refresh citation"), 1)
+        self.assertEqual(table.count("Withdraw advice"), 3)
+        missing = render_trace(trace_network(_BEFORE, _AFTER, unavailable=["build"]))
+        self.assertEqual(missing.count("Request evidence"), 4)
+        single = "network 1 sample\nnode desk ready\nwire 1 sample\nsource editor ready\n"
+        before = single + 'editor:1 + ready "Done"\n'
+        after = before + 'editor:2 + !ready "Disputed"\n'
+        self.assertIn("Pause for review", render_trace(trace_network(before, after)))
+        self.assertNotIn("Pause for review", render_trace(trace_network(single, after)))
+
     def test_replay_and_text_escaping(self):
         report = trace_network(_AFTER, _AFTER)
         label = '<i>"test" & $after</i>'

@@ -23,6 +23,11 @@ def check_followup(
     An abstention counts as a mismatch. Omitting a proposal returns guidance only.
     """
     checked = verify_trace(report, before=before, after=after, unavailable=unavailable)
+    return _review_step(checked, node, proposed)
+
+
+def _review_step(checked: dict, node: str, proposed: str | None) -> dict:
+    """Use only after local trace construction or full recipient verification."""
     if not isinstance(node, str) or node not in checked["nodes"]:
         raise WireError("expected a declared target node")
     if proposed is not None and (not isinstance(proposed, str) or proposed not in PROPOSALS):
@@ -51,8 +56,8 @@ def check_followup(
         "before": earlier["status"],
         "after": later["status"],
         "receipt_current": current,
-        "origins": change["origins"],
-        "missing": change["missing"],
+        "origins": list(change["origins"]),
+        "missing": list(change["missing"]),
         "action": action,
         "proposed": proposed,
         "matches": None if proposed is None else proposed == action,

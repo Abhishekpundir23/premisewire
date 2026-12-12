@@ -6,7 +6,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from premisewire import canonical, trace_network
+from premisewire import WireError, canonical, check_followup, trace_network
 from premisewire.mcp import _Trace
 
 _EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "network"
@@ -108,7 +108,8 @@ class TraceCommands(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            {t["name"] for t in listing["tools"]}, {"list_decisions", "inspect_decision"}
+            {t["name"] for t in listing["tools"]},
+            {"list_decisions", "inspect_decision", "check_followup"},
         )
         for tool in listing["tools"]:
             self.assertTrue(tool["annotations"]["readOnlyHint"])
@@ -121,6 +122,55 @@ class TraceCommands(unittest.TestCase):
         self.assertEqual(outcome["after_snapshot"], summary["structuredContent"]["after_snapshot"])
         self.assertEqual(qa["structuredContent"]["state"], "renew")
         self.assertNotIn("example", qa["structuredContent"])
+
+    def test_check_step_without_exposing_sources_or_executing_proposals(self):
+        listing, first, next_step, abstain, no_proposal, again, *bad = self.exchange(
+            [],
+            [
+                {"method": "tools/list"},
+                _call("check_followup", node="qa", proposed="keep"),
+                _call("check_followup", node="qa", proposed="refresh"),
+                _call("check_followup", node="qa", proposed="abstain"),
+                _call("check_followup", node="coordinator"),
+                _call("check_followup", node="qa", proposed="keep"),
+                _call("check_followup", node="qa", proposed="approve"),
+                _call("check_followup", node="qa", proposed=None),
+                _call("check_followup", node="qa", report={}),
+                _call("check_followup", node="qa", unavailable=[]),
+                _call("check_followup", proposed="refresh"),
+                _call("check_followup", node="missing"),
+            ],
+        )
+        tool = next(t for t in listing["tools"] if t["name"] == "check_followup")
+        schema = tool["inputSchema"]
+        self.assertEqual(schema["required"], ["node"])
+        self.assertEqual(
+            schema["properties"]["proposed"]["enum"],
+            ["keep", "refresh", "withdraw", "pause", "request", "abstain"],
+        )
+        pair = {"before": _A.read_text(), "after": _B.read_text()}
+        expected = check_followup(trace_network(**pair), "qa", proposed="keep", **pair)
+        self.assertEqual(first["structuredContent"], expected)
+        self.assertFalse(first["isError"])
+        self.assertFalse(first["structuredContent"]["matches"])
+        self.assertTrue(next_step["structuredContent"]["matches"])
+        self.assertFalse(abstain["structuredContent"]["matches"])
+        self.assertEqual(no_proposal["structuredContent"]["action"], "withdraw")
+        self.assertIsNone(no_proposal["structuredContent"]["matches"])
+        self.assertEqual(first, again)
+        self.assertTrue(all(item["isError"] and "structuredContent" not in item for item in bad))
+
+    def test_followup_requires_prior_support_and_reports_blocking_sources(self):
+        result = self.exchange(
+            ["--unavailable", "qa"],
+            [_call("check_followup", node="coordinator", proposed="request")],
+        )[0]["structuredContent"]
+        self.assertEqual(result["missing"], ["qa"])
+        self.assertIsNone(result["after"])
+        self.assertTrue(result["matches"])
+        endpoint = _Trace(_B.read_text(), _B.read_text(), ())
+        with self.assertRaisesRegex(WireError, "previously supported"):
+            endpoint.call("check_followup", {"node": "coordinator"})
 
     def test_outage_does_not_return_a_stale_verdict(self):
         result = self.exchange(["--unavailable", "build"], [_call("inspect_decision", node="qa")])[

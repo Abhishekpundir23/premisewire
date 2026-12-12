@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Receiver study · PremiseWire</title>
+<style>
+:root {
+  --paper:#f5f7f6; --ink:#132e30; --soft:#4e6869; --line:#d8e3df;
+  --teal:#006954; --mint:#def3eb; --red:#963720; --rose:#fceae3;
+  --blue:#265582; --sky:#e5f0ff;
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--ink); background:var(--paper); font-variant-numeric:tabular-nums;
+}
+* {box-sizing:border-box}
+body, h1, h2, h3, p, fieldset {margin:0}
+body {padding-bottom:3rem}
+main, header {max-width:1176px; margin:auto; padding:0 28px}
+header, .row, .brand, .pager, .legend {display:flex; align-items:center; flex-wrap:wrap; gap:12px}
+header, .row {justify-content:space-between}
+header {height:76px; margin-bottom:22px; color:var(--soft); font-size:14px}
+.brand strong {color:var(--ink); font-size:18px; letter-spacing:-.5px}
+.brand svg {color:var(--teal)}
+header a {color:var(--teal); font-weight:600; text-underline-offset:4px}
+h1 {font-size:clamp(31px,4.2vw,45px); line-height:1.1; letter-spacing:-.045em; margin:0 0 10px}
+h2 {font-size:23px; letter-spacing:-.025em}
+h3 {font-size:17px}
+p, .sub, label, summary, .legend {color:var(--soft)}
+small, label, .legend, .sub {font-size:13px}
+.kicker, th {font-size:12px; font-weight:650; letter-spacing:.02em}
+.kicker {text-transform:uppercase; letter-spacing:.1em; color:var(--teal); margin-bottom:7px}
+button, select {font:inherit; color:var(--ink); border:1px solid #b5c8c3; border-radius:7px; padding:8px 10px; cursor:pointer; background:white}
+button:hover:enabled, select:hover:enabled {background:var(--mint)}
+button:disabled {opacity:.45; cursor:default}
+:focus-visible, input:focus-visible+span {outline:3px solid #b65a08; outline-offset:3px}
+.sr {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+fieldset {border:1px solid var(--line); background:#e6edea; border-radius:10px; padding:3px; display:flex; gap:4px}
+fieldset span {display:block; width:116px; padding:9px; text-align:center; cursor:pointer; font-size:14px; font-weight:600; border-radius:7px}
+input:checked+span {background:white; color:var(--teal); box-shadow:0 1px 4px #00282220}
+.panel {margin-top:21px; background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow:0 3px 12px #0d373103}
+.pad {padding:22px 24px}
+.hero {display:grid; grid-template-columns:1fr 1fr; gap:24px; padding:24px; background:#143938; color:white}
+.hero p, .hero .sub {color:#c4ded9}
+.hero .kicker {color:#8ae0bd}
+.hero h2 {margin-bottom:6px; line-height:1.25}
+.stats {display:flex; gap:24px; flex-wrap:wrap; margin-top:13px}
+.stats b {font-size:21px; padding-right:4px; color:white}
+.compare {display:flex; flex-direction:column; justify-content:center; gap:17px}
+.compare .row {margin-bottom:7px; font-size:14px}
+.compare strong {font-size:17px}
+progress {display:block; width:100%; appearance:none; height:10px; border:0; border-radius:6px; overflow:hidden; background:#335553; accent-color:var(--bar)}
+progress::-webkit-progress-bar {background:#335553}
+progress::-webkit-progress-value {background:var(--bar)}
+progress::-moz-progress-bar {background:var(--bar)}
+#trace-bar {--bar:#76dcb8}
+#summary-bar {--bar:#a6cafa}
+.scroll {overflow-x:auto}
+.hint {display:none}
+#scope {margin-top:4px}
+#controls {padding:14px 24px; border-top:1px solid var(--line); background:#f7fbfa; font-size:14px}
+#controls strong {color:var(--teal)}
+#identity {text-transform:none}
+#description {max-width:700px}
+table {width:100%; border-collapse:collapse; white-space:nowrap; text-align:right; font-size:14px}
+caption {text-align:left}
+th, td {padding:11px 12px; border-bottom:1px solid var(--line)}
+thead th {background:#f0f5f3; color:var(--soft)}
+tbody th {font-size:14px; letter-spacing:normal; position:sticky; left:0; background:white; text-align:left}
+thead th:first-child {position:sticky; left:0}
+th:first-child {padding-left:24px; text-align:left}
+th:last-child, td:last-child {padding-right:24px}
+td b {font-weight:650}
+td small {color:var(--soft)}
+.note {font-size:13px; padding:13px 24px}
+details {border-top:1px solid var(--line); padding:14px 24px; font-size:14px}
+summary {font-weight:650; cursor:pointer; color:var(--teal)}
+details p {margin-top:9px}
+code, pre {font:13px/1.6 ui-monospace,Menlo,Consolas,monospace; overflow-wrap:anywhere; white-space:pre-wrap}
+#cases {margin-top:36px}
+.filters {display:grid; grid-template-columns:1fr 1fr 1fr 1.15fr 1.3fr auto; gap:12px; margin:16px 0; align-items:end}
+select {display:block; margin-top:5px; width:100%; min-height:38px; font-size:14px}
+label {min-width:0; font-weight:550}
+.filters button {min-height:38px; color:var(--teal); font-size:14px; font-weight:600}
+.pager button {font-size:19px; padding:4px 10px}
+.pager select {width:auto; min-width:105px; margin:0}
+#counter {min-width:100px; text-align:center}
+#case-header {background:#f0f7f4; border-bottom:1px solid var(--line); gap:10px; padding:16px 24px}
+#answer {font-size:19px; color:var(--teal)}
+#context {color:var(--ink)}
+#case-header p {font-size:14px}
+#grid {text-align:center; border-collapse:separate; border-spacing:4px; padding:8px 15px 6px}
+#grid thead th {background:white; text-align:center}
+#grid th, #grid td {border:none; padding:6px 4px}
+#grid th {font-size:13px}
+#grid .model, #grid thead th:first-child {width:55px; min-width:55px; max-width:55px}
+#grid th[scope=row], #grid thead th:nth-child(2) {position:sticky; left:59px; background:white; text-align:left; box-shadow:-5px 0 0 white}
+#grid .model {font-size:14px; color:var(--blue); vertical-align:middle}
+#grid td {border-radius:5px; font-size:13px; min-width:93px}
+#grid tbody+tbody tr:first-child>* {border-top:7px solid white}
+#grid .picked {color:var(--teal); text-decoration:underline; text-underline-offset:4px}
+#grid td:last-child {font-weight:650; box-shadow:inset 0 0 0 1px currentColor}
+.good {background:var(--mint); color:var(--teal)}
+.bad {background:var(--rose); color:var(--red)}
+.skip {background:var(--sky); color:var(--blue)}
+.legend {gap:6px; padding:0 24px 13px}
+.legend span {padding:3px 8px; border-radius:5px}
+#record {padding-top:17px; border-top:1px solid var(--line)}
+#record .row {align-items:end; justify-content:flex-start}
+#record h3 {margin-right:auto}
+#record label {min-width:145px}
+pre {margin:13px 0 0; max-height:420px; overflow:auto; padding:18px; border-radius:8px; background:#143332; color:#e3f2ed}
+footer {font-size:13px; margin-top:26px; color:var(--soft); overflow-wrap:anywhere}
+[hidden] {display:none!important}
+@media(max-width:1030px){
+  #grid th[scope=row], #grid thead th:nth-child(2) {box-shadow:-5px 0 0 white,4px 0 5px #132e3015}
+  table:not(#grid) th:first-child {box-shadow:4px 0 5px #132e3015}
+  .hint {display:block; color:var(--teal); font-size:13px; padding:0 24px 12px}
+}
+@media(max-width:920px){
+  .hero {grid-template-columns:1fr}
+  .filters {grid-template-columns:repeat(2,1fr)}
+  .filters button {justify-self:stretch}
+  #grid {padding:6px}
+}
+@media(max-width:620px){
+  main, header {padding:0 14px}
+  header {height:63px; margin-bottom:14px}
+  .brand {gap:7px}
+  .brand strong {font-size:16px}
+  .brand span {display:none}
+  .hero, .pad, details, #case-header {padding:16px}
+  .hero {gap:17px}
+  .stats {gap:10px}
+  .stats b {font-size:18px}
+  .note, .legend, #controls {padding:12px 16px}
+  .hint {padding-left:16px}
+  th:first-child {padding-left:12px}
+  .compare .row, .compare strong {font-size:14px}
+  .pager {gap:6px}
+  #counter {min-width:72px}
+  #record h3 {width:100%}
+  #record label {min-width:0; flex:1}
+  #record select {font-size:13px}
+  #grid th {font-size:12px}
+  #grid .model, #grid thead th:first-child {width:47px; min-width:47px; max-width:47px; font-size:12px}
+  #grid th[scope=row], #grid thead th:nth-child(2) {left:51px}
+  #grid td {min-width:82px; font-size:12px}
+  pre {font-size:12px; padding:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+      <path fill="none" stroke="currentColor" stroke-width="3" d="M6 6v18m0-18 18 9-18 9"/>
+      <g fill="currentColor"><circle cx="6" cy="6" r="5"/><circle cx="6" cy="24" r="5"/><circle cx="24" cy="15" r="5"/></g>
+    </svg>
+    <strong>PremiseWire</strong><span>/ &nbsp; Receiver study</span>
+  </div>
+  <a href="#cases">Explore cases ↓</a>
+</header>
+<main>
+  <noscript>This offline report needs JavaScript to display the archived results.</noscript>
+  <div class="row">
+    <div>
+      <h1>Which review step comes next?</h1>
+      <p id="description">Can a receiver revise a supported recommendation when the evidence changes?</p>
+      <p id="scope" class="sub"></p>
+    </div>
+    <fieldset>
+      <legend class="sr">Checkpoint for results and filters</legend>
+      <label><input class="sr" type="radio" name="model" value="0.6B"><span>Qwen3 0.6B</span></label>
+      <label><input class="sr" type="radio" name="model" value="1.7B" checked><span>Qwen3 1.7B</span></label>
+    </fieldset>
+  </div>
+  <section class="panel" aria-label="Checkpoint results">
+    <div class="hero">
+      <div>
+        <div class="kicker" id="comparison"></div>
+        <h2>Same facts, different formats</h2>
+        <p>Each pair uses the same case and menu. Count a win only when one format gets the step right and the other misses.</p>
+        <div class="stats sub">
+          <span><b id="trace-wins"></b> JSON wins</span>
+          <span><b id="summary-wins"></b> prose wins</span>
+          <span><b id="both-right"></b> both right</span>
+          <span><b id="both-wrong"></b> both wrong</span>
+        </div>
+      </div>
+      <div class="compare">
+        <div>
+          <div class="row"><label class="sr" for="trace-bar">Correct from trace JSON</label><span>Trace JSON</span><strong id="trace-score"></strong></div>
+          <progress id="trace-bar"></progress>
+        </div>
+        <div>
+          <div class="row"><label class="sr" for="summary-bar">Correct from plain summary</label><span>Plain summary</span><strong id="summary-score"></strong></div>
+          <progress id="summary-bar"></progress>
+        </div>
+      </div>
+    </div>
+    <div class="row pad">
+      <h2>Errors by input</h2>
+      <p id="totals" class="sub" aria-live="polite"></p>
+    </div>
+    <p class="hint">Scroll across for all errors and costs →</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Errors and costs by input">
+      <table>
+        <caption class="sr">Pooled calls, balanced decisions and measured costs</caption>
+        <thead><tr>
+          <th>Input</th><th>Pooled errors</th><th>Missed reviews</th><th>False support</th>
+          <th>Abstentions</th><th>Balanced errors</th><th>Tokens / call</th><th>Median ms</th>
+        </tr></thead>
+        <tbody id="metrics"></tbody>
+      </table>
+    </div>
+    <p class="note">A missed review means choosing keep when a different step is required. False support means keeping or refreshing an unsupported recommendation, including one with missing sources. These errors can overlap. An abstention counts as an error.</p>
+    <p id="controls"><strong>Without a model</strong> · <span id="direct"></span></p>
+    <details>
+      <summary>How to read the comparison and costs</summary>
+      <p><b>Inputs.</b> Event history requires the model to replay the rules. Trace JSON and plain summary give the same four facts from separate implementations. The MCP result adds hashes and an explanation from a local tool. The model reads that result directly.</p>
+      <p><b>Scoring.</b> Each record appears under six menu orders. Pooled results count all calls, including repeated inputs. They share cases. Balanced results combine six calls per case by summing scores for each action across menus. A tied maximum counts as an abstention.</p>
+      <p id="sensitivity"></p>
+      <p><b>Cost.</b> Tokens per call is the mean prompt length. Median call time covers tokenization through retrieval of choice scores on one machine. Host work to prepare records, model loading and warmup are excluded.</p>
+      <p><b>Direct checks.</b> PremiseWire verifies the trace against trusted histories. The independent reader assumes validated histories and applies its own rules. Agreement checks these implementations on this corpus.</p>
+      <p>Only the 1.7B comparison of trace JSON and plain summary was designated primary. These invented cases test a review policy. No action grants release authority.</p>
+      <p id="source"></p>
+    </details>
+  </section>
+  <section id="cases" aria-labelledby="case-title">
+    <div class="row">
+      <h2 id="case-title">Inspect a decision</h2>
+      <div class="pager">
+        <label class="sr" for="picker">Case ID</label><select id="picker"></select>
+        <button id="prev" aria-label="Previous matching case">←</button>
+        <span id="counter" class="sub" role="status"></span>
+        <button id="next" aria-label="Next matching case">→</button>
+      </div>
+    </div>
+    <p class="sub" id="filter-scope"></p>
+    <div class="filters">
+      <label>Workflow<select id="workflow"><option value="">Any workflow</option></select></label>
+      <label>Required step<select id="step"><option value="">Any step</option></select></label>
+      <label>New verdict<select id="verdict"><option value="">Any verdict</option></select></label>
+      <label>Input to check<select id="input"><option value="">Any input</option></select></label>
+      <label>Outcome<select id="outcome">
+        <option value="">All outcomes</option>
+        <option value="error">Any pooled error</option>
+        <option value="missed">Missed review</option>
+        <option value="false">False support</option>
+        <option value="abstain">Abstention</option>
+        <option value="unstable">Changes by menu</option>
+        <option value="balanced">Balanced error</option>
+        <option value="disagree">Checkpoints disagree</option>
+        <option value="perfect">All menus correct</option>
+      </select></label>
+      <button id="reset">Reset</button>
+    </div>
+    <p id="empty" hidden>No cases match. Reset the filters or broaden the selection.</p>
+    <div class="panel" id="decision">
+      <div id="case-header" class="row" aria-live="polite">
+        <div><div class="kicker" id="identity"></div><h3 id="answer"></h3></div>
+        <div><p id="context"></p><p id="checkers"></p></div>
+      </div>
+      <p class="hint" style="padding-top:12px">Scroll across for six menus and the balanced step →</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Review steps by checkpoint, input and menu">
+        <table id="grid">
+          <caption class="sr">Each answer shows the letter and chosen step. Balanced combines the six calls by action.</caption>
+          <thead><tr><th>Model</th><th>Input</th><th>Menu 1</th><th>Menu 2</th><th>Menu 3</th><th>Menu 4</th><th>Menu 5</th><th>Menu 6</th><th>Balanced</th></tr></thead>
+        </table>
+      </div>
+      <div class="legend"><span class="good">✓ Correct</span><span class="bad">× Wrong step</span><span class="skip">Abstain</span> A–F give menu positions. A dash marks a tie. Balanced sums action scores across six menus.</div>
+      <div class="pad" id="record">
+        <div class="row">
+          <h3>What the model saw</h3>
+          <label>Input<select id="record-arm"></select></label>
+          <label>View<select id="menu"><option value="">Record only</option></select></label>
+        </div>
+        <pre id="text" tabindex="0" aria-label="Exact input"></pre>
+      </div>
+    </div>
+  </section>
+  <footer>PremiseWire · Offline receiver study · Study SHA-256 <code id="digest"></code></footer>
+</main>
+<script id="data" type="application/json">__STUDY_DATA__</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const write = (id,value) => byId(id).textContent = value;
+const data = JSON.parse(byId("data").textContent);
+const names = {history:"Event history",trace:"Trace JSON",summary:"Plain summary",mcp:"MCP result"};
+const sizes = Object.keys(data.runs);
+const filters = ["workflow","step","verdict","input","outcome"];
+const size = () => document.querySelector("input[name=model]:checked").value;
+const addOption = (id,text,value) => byId(id).add(new Option(text,value));
+const rate = (n,total) => (n*100/total).toFixed(1)+"%";
+let matches;
+
+function heading(row, text, span=1) {
+  const th = document.createElement("th");
+  th.scope = span>1 ? "rowgroup" : "row";
+  th.rowSpan = span;
+  th.textContent = text;
+  row.append(th);
+  return th;
+}
+
+function metric(row, n, total) {
+  const cell = row.insertCell();
+  const big = document.createElement("b");
+  const small = document.createElement("small");
+  big.textContent = n;
+  small.textContent = " / "+total;
+  cell.append(big,small);
+}
+
+function summary() {
+  const key = size();
+  const run = data.runs[key];
+  const n = run.arms.trace.pooled.total;
+  const pair = run.paired_with_trace.summary;
+  write("comparison",(key==="1.7B" ? "Primary" : "Secondary")+" comparison · "+key);
+  write("trace-wins",pair.trace_only);
+  write("summary-wins",pair.other_only);
+  const both = run.arms.trace.pooled.correct - pair.trace_only;
+  write("both-right",both);
+  write("both-wrong",n-both-pair.trace_only-pair.other_only);
+  for (const arm of ["trace","summary"]) {
+    const {correct,total} = run.arms[arm].pooled;
+    write(arm+"-score",correct+" / "+total+" correct · "+rate(correct,total));
+    const bar = byId(arm+"-bar");
+    bar.max = total;
+    bar.value = correct;
+  }
+  write("totals",key+" · "+n+" calls per input · "+data.cases.length+" balanced decisions per input");
+  byId("metrics").replaceChildren();
+  for (const arm of data.arms) {
+    const row = byId("metrics").insertRow();
+    const {pooled:p,balanced:b,cost} = run.arms[arm];
+    heading(row,names[arm]);
+    metric(row,p.total-p.correct,p.total);
+    metric(row,p.missed_review,p.review_required);
+    metric(row,p.false_support,p.unsupported);
+    metric(row,p.abstain,p.total);
+    metric(row,b.total-b.correct,b.total);
+    row.insertCell().textContent = (cost.tokens/cost.calls).toFixed(1);
+    row.insertCell().textContent = (cost.median_us/1000).toFixed(1);
+  }
+  write("sensitivity","Cases where the chosen action changed across menu orders, out of "+
+    data.cases.length+" per input · "+data.arms.map(a=>names[a]+" "+run.arms[a].unstable).join(" · "));
+  write("direct","Verified follow-up got "+run.followup.correct+" / "+run.followup.total+
+    " cases right. Independent replay and routing got "+run.conventional.correct+" / "+
+    run.conventional.total+" right.");
+  write("source","Checkpoint · "+run.model);
+  write("digest",run.study);
+  write("filter-scope","Show cases where "+key+" meets the selected outcome on at least one input. Filters leave totals unchanged.");
+}
+
+function includes(q) {
+  if (byId("workflow").value && q.workflow!==byId("workflow").value) return false;
+  if (byId("step").value && q.expected!==byId("step").value) return false;
+  if (byId("verdict").value && (q.status || "unavailable")!==byId("verdict").value) return false;
+  const key = size();
+  const other = sizes.find(s=>s!==key);
+  const arms = byId("input").value ? [byId("input").value] : data.arms;
+  return arms.some(arm=>{
+    const result = data.runs[key].cases[q.id][arm];
+    const choices = result.answers;
+    const passes = a => a===q.expected;
+    const supports = a => a==="keep" || a==="refresh";
+    switch (byId("outcome").value) {
+      case "error": return choices.some(a=>!passes(a));
+      case "missed": return q.expected!=="keep" && choices.includes("keep");
+      case "false": return !supports(q.expected) && choices.some(supports);
+      case "abstain": return choices.includes("abstain");
+      case "unstable": return new Set(choices).size>1;
+      case "balanced": return !passes(result.balanced);
+      case "disagree": return choices.some((a,i)=>a!==data.runs[other].cases[q.id][arm].answers[i]);
+      case "perfect": return choices.every(passes);
+      default: return true;
+    }
+  });
+}
+
+function answer(row,action,expected,letter="") {
+  const cell = row.insertCell();
+  const correct = action===expected;
+  const abstained = action==="abstain";
+  cell.className = abstained ? "skip" : correct ? "good" : "bad";
+  const mark = abstained ? "" : correct ? "✓ " : "× ";
+  cell.textContent = mark+(letter ? letter+" " : "")+action;
+  const status = abstained ? "Abstained" : correct ? "Correct" : "Wrong step";
+  const position = letter==="-" ? "tied scores" : letter ? "letter "+letter : "balanced";
+  cell.setAttribute("aria-label",[status,position,action].join(", "));
+}
+
+function showRecord() {
+  const q = matches[byId("picker").selectedIndex];
+  if (!q) return;
+  const record = q.records[byId("record-arm").value];
+  const menu = byId("menu").value;
+  write("text",menu==="" ? record : data.prefixes[q.target]+record+data.menus[menu]);
+  byId("text").scrollTop = 0;
+}
+
+function showCase() {
+  const index = byId("picker").selectedIndex;
+  const q = matches[index];
+  byId("prev").disabled = index<=0;
+  byId("next").disabled = index>=matches.length-1;
+  byId("picker").disabled = !q;
+  byId("empty").hidden = Boolean(q);
+  byId("decision").hidden = !q;
+  write("counter",q ? (index+1)+" of "+matches.length : "0 matches");
+  if (!q) return;
+  const facts = JSON.parse(q.records.trace);
+  const workflows = {catalog:"Catalog publication",parcel:"Parcel dispatch",workshop:"Workshop scheduling"};
+  write("identity",q.id+" · "+workflows[q.workflow]);
+  write("answer","Required step · "+q.expected);
+  const reason = facts.missing.length ? "missing "+facts.missing.join(", ") :
+    facts.current ? "receipt current" : "receipt changed";
+  write("context",q.target+" · supported → "+(q.status || "unavailable")+" · "+reason);
+  write("checkers","Verified follow-up · "+q.followup+"   /   Independent reader · "+q.conventional);
+  const table = byId("grid");
+  for (const body of [...table.tBodies]) body.remove();
+  for (const key of sizes) {
+    const body = table.createTBody();
+    const item = data.runs[key].cases[q.id];
+    for (const arm of data.arms) {
+      const row = body.insertRow();
+      if (arm===data.arms[0]) heading(row,key,data.arms.length).className = "model";
+      const label = heading(row,names[arm]);
+      if (arm===byId("input").value) label.className = "picked";
+      const result = item[arm];
+      result.answers.forEach((a,i)=>answer(row,a,q.expected,result.letters[i]));
+      answer(row,result.balanced,q.expected);
+    }
+  }
+  showRecord();
+}
+
+function filter() {
+  const picker = byId("picker");
+  const previous = picker.value;
+  matches = data.cases.filter(includes);
+  picker.replaceChildren();
+  for (const q of matches) addOption("picker",q.id,q.id);
+  if (matches.some(q=>q.id===previous)) picker.value = previous;
+  if (byId("input").value) byId("record-arm").value = byId("input").value;
+  showCase();
+}
+
+write("scope",data.cases.length+" synthetic cases · "+data.arms.length+" inputs · "+
+  data.menus.length+" menu orders per case · Local 4-bit models");
+for (const [key,id] of [["workflow","workflow"],["expected","step"],["status","verdict"]]) {
+  for (const value of [...new Set(data.cases.map(q=>q[key] || "unavailable"))].sort()) {
+    addOption(id,value,value);
+  }
+}
+for (const arm of data.arms) {
+  for (const id of ["input","record-arm"]) addOption(id,names[arm],arm);
+}
+data.menus.forEach((_,i)=>addOption("menu","Menu "+(i+1)+" prompt",i));
+byId("record-arm").value = "trace";
+for (const input of document.querySelectorAll("input[name=model]")) {
+  input.onchange = ()=>{summary(); filter();};
+}
+for (const id of filters) byId(id).onchange = filter;
+byId("reset").onclick = ()=>{
+  for (const id of filters) byId(id).value = "";
+  filter();
+};
+byId("picker").onchange = showCase;
+byId("prev").onclick = ()=>{byId("picker").selectedIndex--; showCase();};
+byId("next").onclick = ()=>{byId("picker").selectedIndex++; showCase();};
+byId("record-arm").onchange = showRecord;
+byId("menu").onchange = showRecord;
+summary();
+filter();
+</script>
+</body>
+</html>

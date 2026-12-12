@@ -101,3 +101,7 @@ The build, release and coordinator verdicts change. QA needs a new receipt for t
 Use Node.js 22+ with the original compact UTF-8 JSON as bytes or text, allowing one trailing LF. The verifier checks the two pins, network bindings, receipt hashes, unavailable dependencies, correction routes and review lists. A mismatch throws. Senders cannot supply their own trusted pins. Obtain both fingerprints independently, in order, from a trusted process that validated the paired histories.
 
 The captures contain verdicts and hashes. They omit event text and rules, so Node cannot replay local decisions or prove that a writer preserved its earlier history. For that check, use `premisewire verify-trace trace.json --before examples/network/before.pwn --after examples/network/after.pwn` with the trusted sources and matching availability flags.
+
+## Check a proposed review step
+
+Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.
