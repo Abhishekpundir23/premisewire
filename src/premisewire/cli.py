@@ -249,6 +249,9 @@ def _parser():
     _network_commands(commands)
     _inbox_commands(commands)
     _archive_commands(commands)
+    from .pilot_cli import commands as pilot_commands
+
+    pilot_commands(commands)
     for action, help_text in (
         ("from-github", "convert a gh run view export to an evidence document"),
         ("capture-github", "capture required checks from a specific GitHub run attempt"),
@@ -625,6 +628,10 @@ def run(args):
             )
         )
         return 0
+    if action == "pilot":
+        from .pilot_cli import run as pilot_run
+
+        return pilot_run(args, _read_bytes)
     if action == "archive":
         return _archive_run(args)
     if action == "inbox":

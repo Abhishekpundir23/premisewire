@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.15.0
+## What works in 0.16.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -18,7 +18,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - The [time-aware reader](docs/temporal.md) checks archived reliance separately from a current publication, including changed citations, restored evidence and unanswered checks. Python, Node.js and the CLI agree on the study histories.
 - A [decision brief](docs/brief.md) binds the proposed answer comparison to an independent check of the accepted record and latest publication. The reader can render a checked claim and a deterministic explanation even when the proposal is invalid. Python and Node.js agree on the wire fields. A host can serve a fixed check over MCP.
 - The [model control](experiments/paired.md) found no verdict advantage over a hand-written release checker. The [transport study](docs/transport-results.md) shows where compact messages help and where cursor traffic overwhelms the gains.
-- The [pilot](docs/pilot.md) is a proposed experiment. No buyer data or revenue is represented in these results.
+- The [offline pilot](docs/pilot-replay.md) freezes a run-grouped sample, generates independent review worksheets, compares saved answers and replays individual cases. The [paid trial](docs/pilot.md) remains a proposal.
 
 ## Completed experiments
 
@@ -82,12 +82,16 @@ The [paired study](experiments/temporal/RESULTS.md) recorded 2,880 choices on 48
 
 The [brief study](docs/brief-results.md) replayed 1,440 recorded choices and 324 controlled changes. The unchecked model choices would have shown 717 wrong decisions, including 125 obsolete approvals. Requiring an exact match would have withheld 756 answers. Direct rendering, a fixed application with fallback and the brief each showed all correct claims. The fixed application was faster on prevalidated data. None of these readers can see a later correction without a new publication. A claim comparison cannot verify arbitrary prose.
 
-## Next engineering experiments
-
 ### 15. Make a read-only release pilot reproducible
 
-Use the [pilot protocol](docs/pilot.md) to run a complete retrospective from saved GitHub Actions captures. Let an operator freeze the required jobs, protected workflow identity, case groupings and holdout split before revealing reference labels. Keep an independent reviewer’s answers and timing observations separate from computed results. Compare a job-by-job application with PremiseWire and export a local report with denominators, exceptions, missing data, mismatched identities and a reproducible replay for each disagreement. Test with synthetic records and authorized project CI captures. Preserve ties between cases from the same run when splitting and report when a sample is too small. Never fabricate human timing data.
+Across [18 eligible synthetic comparisons](docs/pilot-results.md) from nine runs, the job-by-job application and PremiseWire both matched the fixture key. Reusing the earlier decision missed 14 outdated citations. The report flagged every one of 34 incorrect fields supplied by two shortcuts. Two identity mismatches were excluded. The six held-out pairs had no refutations. Replaying 27 pairs from ten successful project CI runs found 15 outdated citations with an unchanged verdict. Node.js verified all 27 comparisons. Neither exercise measured reviewer time or willingness to pay.
 
-### 16. Validate a paid pilot
+## Next engineering experiments
+
+### 16. Measure review work fairly
+
+Before collecting buyer data, test whether a reviewer can use either method on the same frozen sample without seeing the other method’s answers. Prepare separate tasks for the job-by-job and assisted views. Counterbalance which method comes first across run groups and reviewers, keep the reference labels separate, and record incomplete reviews and corrections. Verify the assignment and scoring on scripted cases, including missing pairs and conflicting reviewers. Show timing coverage and errors by method. Require real observations before estimating a time saving.
+
+### 17. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

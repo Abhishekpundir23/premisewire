@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__SCRIPT_HASH__'; style-src '__STYLE_HASH__'; base-uri 'none'; form-action 'none'">
+<title>Pilot worksheet · PremiseWire</title>
+<style>
+:root {
+  --ink: #10261c; --green: #084c29; --muted: #51645c; --line: #c9d6d1; --soft: #f1f7f4;
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink); background: #fff;
+}
+* { box-sizing: border-box; }
+body { margin: auto; max-width: 1080px; padding: 0 clamp(14px, 4vw, 44px) 28px; overflow-wrap: anywhere; }
+h1, h2, p, fieldset { margin: 0; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.2; letter-spacing: -.035em; }
+h2 { font-size: 1.2rem; letter-spacing: -.02em; }
+small, footer, .meta, #notice, #empty { color: var(--muted); font-size: .9rem; }
+code { font: .92em/1.45 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+header, .brand, .actions, .heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+header, .heading { justify-content: space-between; }
+header { position: sticky; top: 0; z-index: 1; background: white; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.brand { color: var(--green); font-size: 1.28rem; letter-spacing: -.035em; gap: 8px; }
+svg { width: 40px; fill: none; stroke: #138045; stroke-width: 2.8; }
+.actions { gap: 8px; }
+button, select, input {
+  background: white; color: inherit; border: 1px solid #81978c; border-radius: 6px;
+  font: inherit; padding: 8px 10px; min-height: 44px;
+}
+button { padding-inline: 16px; font-size: .95rem; font-weight: 600; cursor: pointer; }
+button:hover { background: var(--soft); }
+#download { background: var(--green); border-color: var(--green); color: white; }
+#download:hover { background: #12623b; }
+:focus-visible { outline: 3px solid #1374a9; outline-offset: 2px; }
+:disabled { opacity: .55; cursor: default; }
+.kicker { margin: 26px 0 6px; font-size: .8rem; letter-spacing: .11em; text-transform: uppercase; color: var(--green); font-weight: 700; }
+.meta { margin-top: 6px; }
+.guide { display: grid; grid-template-columns: 1fr 1fr; margin: 22px 0 14px; background: var(--soft); padding: 18px 20px; gap: 24px; }
+.guide p { font-size: .94rem; }
+.guide strong { display: block; margin-bottom: 4px; color: var(--green); }
+#notice { max-width: 82ch; }
+#empty { margin: 24px 0; }
+article { margin: 32px 0; padding-top: 16px; border-top: 2px solid var(--green); }
+.heading p { color: var(--muted); font-size: .9rem; }
+table { margin: 16px 0; border-collapse: collapse; width: 100%; table-layout: fixed; text-align: left; }
+td, th { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { background: var(--soft); font-weight: 600; font-size: .9rem; }
+tbody th { font-weight: 550; }
+bdi { white-space: pre-wrap; }
+td small { display: block; margin-top: 2px; font-size: .82rem; }
+fieldset { padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 8px; font-weight: 650; }
+.fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+label { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; font-size: .9rem; font-weight: 500; }
+select, input { width: 100%; font-size: 1rem; font-weight: 400; scroll-margin-block: 160px 24px; }
+input[aria-invalid="true"] { border: 2px solid #b22e2e; }
+.error { color: #982828; font-size: .9rem; font-weight: 550; margin-top: 8px; }
+.error:empty { display: none; }
+footer { border-top: 1px solid var(--line); padding-top: 14px; }
+@media screen and (max-width: 780px) {
+  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide { grid-template-columns: 1fr; gap: 14px; padding: 14px 16px; }
+}
+@media screen and (max-width: 580px) {
+  header { padding-block: 10px; }
+  .brand { font-size: 1.08rem; }
+  svg { width: 32px; }
+  button { padding-inline: 12px; }
+  table, tbody, tr, th, td { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody th { background: var(--soft); padding: 8px; }
+  td { display: grid; grid-template-columns: 36% minmax(0, 1fr); gap: 0 8px; padding: 8px; }
+  td::before { content: attr(data-stage); grid-row: 1 / span 2; font-size: .85rem; color: var(--muted); }
+  td small { grid-column: 2; }
+}
+@media screen and (max-width: 400px) {
+  .fields { grid-template-columns: 1fr; gap: 10px; }
+  .actions { width: 100%; }
+  #download { flex: 1; }
+}
+@page { margin: 12mm; }
+@media print {
+  :root { font-size: 10pt; }
+  body { padding: 0; }
+  header { position: static; padding: 0 0 8px; }
+  .actions, .screen { display: none; }
+  .guide { padding: 0; margin: 12px 0; }
+  article { margin-block: 18px; padding-top: 10px; }
+  article, tr, fieldset { break-inside: avoid; }
+  .heading, .meta, thead { break-after: avoid; }
+  td, th { padding: 5px 6px; }
+  table { margin: 10px 0; }
+  input, select { appearance: none; border-radius: 0; padding: 4px; min-height: 24px; }
+  select:has(option[value=""]:checked) { color: transparent; }
+  .fields { gap: 8px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 46 34" aria-hidden="true"><path d="m8 24 15-5 6-12M23 19l15 5"/>
+      <circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/></svg>
+    <b>PremiseWire</b>
+  </div>
+  <div class="actions">
+    <button id="print" disabled>Print</button>
+    <button id="download" disabled>Download JSON</button>
+  </div>
+</header>
+<main>
+  <noscript>Enable JavaScript to display the cases and download your responses. This worksheet works offline.</noscript>
+  <p class="kicker" id="scope"></p>
+  <h1>Independent checks review</h1>
+  <p class="meta"><bdi id="repo"></bdi> · Workflow <code id="workflow"></code></p>
+  <section class="guide" aria-label="Review instructions">
+    <p><strong>Did the required jobs pass?</strong>
+      Judge <code>checks.pass</code> using only the After column. All required jobs must succeed for
+      Supported. Any failure or timeout means Refuted. Otherwise choose Unknown. Ignore the workflow conclusion.</p>
+    <p><strong>Is the earlier citation current?</strong>
+      Choose Current only if the attempt and all completed successes, failures and timeouts match,
+      including job IDs. Otherwise choose Stale. Other job states supply no evidence.</p>
+  </section>
+  <p id="notice">Review independently before seeing calculated results. Enter only times you measured
+    for the same task with your usual process (Baseline) and with PremiseWire. Use whole milliseconds
+    from 1 to 86,400,000. Every field is optional. <span class="screen">This offline page does not
+    autosave. Download your responses before closing.</span></p>
+  <p id="empty" hidden>No cases in this selection. The download contains an empty review list.</p>
+  <div id="cases"></div>
+</main>
+<footer>Pilot fingerprint · <code id="pilot"></code></footer>
+<template id="case">
+  <article>
+    <div class="heading"><h2></h2><p>Run <code class="run"></code></p></div>
+    <p class="meta">Commit <code class="commit"></code></p>
+    <table>
+      <thead><tr><th scope="col">Required job</th><th scope="col"></th><th scope="col"></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <fieldset>
+      <legend></legend>
+      <div class="fields">
+        <label>After verdict
+          <select class="verdict" autocomplete="off">
+            <option value="">Unanswered</option>
+            <option value="supported">Supported</option>
+            <option value="refuted">Refuted</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </label>
+        <label>Earlier citation
+          <select class="citation" autocomplete="off">
+            <option value="">Unanswered</option>
+            <option value="current">Current</option>
+            <option value="stale">Stale</option>
+          </select>
+        </label>
+        <label>Baseline (ms)
+          <input type="text" class="baseline" inputmode="numeric" autocomplete="off">
+        </label>
+        <label>PremiseWire (ms)
+          <input type="text" class="premisewire" inputmode="numeric" autocomplete="off">
+        </label>
+      </div>
+      <p class="error" role="alert"></p>
+    </fieldset>
+  </article>
+</template>
+<script type="application/json" id="sheet">__SHEET_DATA__</script>
+<script>
+'use strict';
+const find = id => document.getElementById(id);
+const sheet = JSON.parse(find('sheet').textContent);
+const total = sheet.cases.length;
+find('scope').textContent = sheet.scope + ' · ' + total + (total === 1 ? ' case' : ' cases');
+find('repo').textContent = sheet.repository;
+find('workflow').textContent = sheet.workflow_id;
+find('pilot').textContent = sheet.pilot;
+find('empty').hidden = total !== 0;
+
+function append(parent, tag, text) {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  parent.append(item);
+  return item;
+}
+
+function checkTimes(article) {
+  const warning = article.querySelector('.error');
+  let invalid = null;
+  for (const input of article.querySelectorAll('input')) {
+    const text = input.value;
+    const valid = text === '' || (/^[0-9]+$/.test(text) && Number(text) >= 1 && Number(text) <= 86400000);
+    input.setAttribute('aria-invalid', String(!valid));
+    if (!valid && !invalid) invalid = input;
+  }
+  warning.textContent = invalid ? 'Use whole milliseconds from 1 to 86,400,000 or leave the time blank.' : '';
+  return invalid;
+}
+
+function renderCase(item, index) {
+  const article = find('case').content.firstElementChild.cloneNode(true);
+  const label = 'Case ' + (index + 1);
+  const title = article.querySelector('h2');
+  title.id = 'title-' + index;
+  title.textContent = label + ' · ' + item.id;
+  article.setAttribute('aria-labelledby', title.id);
+  article.querySelector('.run').textContent = item.run_id;
+  article.querySelector('.commit').textContent = item.sha;
+  article.querySelector('legend').textContent = 'Your review for ' + label;
+  article.querySelector('table').setAttribute('aria-labelledby', title.id);
+  const stages = [
+    ['Before · Attempt ' + item.before.attempt, item.before.jobs],
+    ['After · Attempt ' + item.after.attempt, item.after.jobs]
+  ];
+  const headers = article.querySelectorAll('thead th');
+  stages.forEach(([heading], i) => { headers[i + 1].textContent = heading; });
+  const rows = article.querySelector('tbody');
+  for (const name of sheet.required) {
+    const row = rows.insertRow();
+    const job = append(row, 'th', '');
+    job.scope = 'row';
+    append(job, 'bdi', name);
+    for (const [heading, jobs] of stages) {
+      const cell = row.insertCell();
+      cell.dataset.stage = heading;
+      const {id, status, conclusion} = jobs[name];
+      append(cell, 'span', conclusion === null ? status : status + ' · ' + conclusion);
+      if (id !== null) append(cell, 'small', 'Job ' + id);
+    }
+  }
+  const error = article.querySelector('.error');
+  error.id = 'error-' + index;
+  for (const input of article.querySelectorAll('input')) {
+    input.setAttribute('aria-describedby', error.id);
+    input.addEventListener('input', () => checkTimes(article));
+  }
+  find('cases').append(article);
+  return article;
+}
+
+const articles = sheet.cases.map(renderCase);
+function download() {
+  const reviews = [];
+  for (const [index, article] of articles.entries()) {
+    const invalid = checkTimes(article);
+    if (invalid) {
+      invalid.focus();
+      invalid.scrollIntoView({block: 'center'});
+      return;
+    }
+    const value = selector => article.querySelector(selector).value;
+    const citation = value('.citation');
+    reviews.push({
+      id: sheet.cases[index].id,
+      status: value('.verdict') || null,
+      receipt_current: citation === '' ? null : citation === 'current',
+      baseline_ms: value('.baseline') === '' ? null : Number(value('.baseline')),
+      premisewire_ms: value('.premisewire') === '' ? null : Number(value('.premisewire'))
+    });
+  }
+  const data = {format: 'premisewire/pilot-reviews/1', pilot: sheet.pilot, reviews};
+  const blob = new Blob([JSON.stringify(data) + '\n'], {type: 'application/json'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'pilot-reviews-' + sheet.scope + '-' + sheet.pilot.slice(0, 12) + '.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+find('print').addEventListener('click', () => window.print());
+find('download').addEventListener('click', download);
+find('print').disabled = find('download').disabled = false;
+</script>
+</body>
+</html>

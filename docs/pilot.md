@@ -4,6 +4,8 @@
 
 Start with teams that can show a specific incident and its historical job records. Ask for one release that had a late correction, the timeline, how much time went into reconciliation, and who would pay to prevent a repeat. If the current CI dashboard already answers the question cheaply, move on.
 
+The [offline review kit](pilot-replay.md) is ready to try with synthetic data or authorized captures. See the [comparison and limitations](pilot-results.md) before proposing a trial.
+
 ## Produce the first case
 
 The importer consumes a trusted [GitHub CLI run export](https://cli.github.com/manual/gh_run_view) offline. The operator chooses the repository, workflow, run and expected commit. The program never changes a workflow, check, release, review or branch. The following uses this repository's verification workflow. Run it from a checkout at the revision being evaluated after selecting its run.
@@ -58,7 +60,7 @@ Proposed fixed-price discovery pilot for **US$500** over two weeks, subject to b
 
 - One repository, one workflow, up to 30 historical decisions. No production writes or automatic releases.
 - During onboarding, the customer identifies required jobs and defines what counts as a stale recommendation. Both parties agree on data handling and retention before any export.
-- Compare their existing evidence review with a replay report using the same cases. Hold back a third of the cases until the rules are frozen. Have the customer label outcomes independently.
+- Compare their existing evidence review with a replay report using the same cases. Hold back a third of eligible runs, rounded up, until the rules are frozen. Keep every comparison from a run together. Have the customer label outcomes independently.
 - Deliver corrections traced to source IDs, unresolved conflicts, exclusions and a timing comparison. Include a reproducible case for every disagreement.
 - Proposed go/no-go criteria are zero incorrect positive verdicts in the sample, at least 30% less median review time, and a buyer willing to fund continuation. Report sample sizes and every exception. Passing would justify a larger trial only.
 

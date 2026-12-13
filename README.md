@@ -143,6 +143,19 @@ Under a policy requiring fresh passes, the result is **unknown**. Four jobs have
 
 In [1,152 synthetic pairs](docs/rerun-results.md), a simple reader keyed by job name and PremiseWire agreed on every verdict. In 492 pairs the verdict stayed the same while the evidence behind it went stale.
 
+## Review a batch of saved decisions
+
+[Run a release review offline](docs/pilot-replay.md) with up to 30 pairs of GitHub Actions captures. Freeze the sample first. Give a reviewer a worksheet with the job observations. Open the report separately to see where an agent should refresh its evidence, where the reviewer disagrees and which cases were excluded.
+
+```sh
+premisewire pilot demo | premisewire pilot freeze - > frozen.json
+pin=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])' < frozen.json)
+premisewire pilot sheet frozen.json --expect "$pin" --format html > worksheet.html
+premisewire pilot report frozen.json --expect "$pin" --format html > report.html
+```
+
+This demo defaults to the 12 development cases. Keep the original digest separately. In the [full synthetic study](docs/pilot-results.md), both a job-by-job checker and PremiseWire caught all 14 outdated citations. Four of those decisions still had the same verdict.
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -261,7 +274,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.15.0
+## Scope of v0.16.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
