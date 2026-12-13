@@ -76,6 +76,40 @@ def pack_challenge(record: dict) -> bytes:
     return header + b"".join(_pack_row(row) for row in rows)
 
 
+def _read_rows(data, count):
+    pos = 0
+
+    def take(size):
+        nonlocal pos
+        if pos + size > len(data):
+            raise WireError("truncated packed job observation")
+        pos += size
+        return data[pos - size : pos]
+
+    rows = []
+    for _ in range(count):
+        tag = take(1)[0]
+        if tag == 0:
+            rows.append([None, "missing", None])
+            continue
+        if tag > 72:
+            raise WireError("unknown packed job tag")
+        job = _JOB.unpack(take(_JOB.size))[0]
+        if tag <= 5:
+            rows.append([job, _INCOMPLETE[tag - 1], None])
+        elif tag <= 8:
+            rows.append([job, "completed", _DECISIVE[tag - 6]])
+        else:
+            try:
+                outcome = take(tag - 8).decode("ascii")
+            except UnicodeError as exc:
+                raise WireError("expected ASCII job conclusion") from exc
+            rows.append([job, "completed", outcome])
+    if pos != len(data):
+        raise WireError("trailing packed job bytes")
+    return rows
+
+
 def unpack_challenge(data: bytes) -> dict:
     """Reject truncated, overlong and alternative representations before replay."""
     if not isinstance(data, bytes) or len(data) > _MAX_WIRE:
@@ -106,34 +140,7 @@ def unpack_challenge(data: bytes) -> dict:
         raise WireError("expected a complete PWQ1 or PWW1 header")
     _, key, pin, attempt, mask, count = _ANSWER.unpack_from(data)
     _counts(mask, count)
-    pos = _ANSWER.size
-
-    def take(size):
-        nonlocal pos
-        if pos + size > len(data):
-            raise WireError("truncated PWW1 job observation")
-        pos += size
-        return data[pos - size : pos]
-
-    rows = []
-    for _ in range(count):
-        tag = take(1)[0]
-        if tag == 0:
-            rows.append([None, "missing", None])
-            continue
-        if tag > 72:
-            raise WireError("unknown PWW1 job tag")
-        job = _JOB.unpack(take(_JOB.size))[0]
-        if tag <= 5:
-            rows.append([job, _INCOMPLETE[tag - 1], None])
-        elif tag <= 8:
-            rows.append([job, "completed", _DECISIVE[tag - 6]])
-        else:
-            try:
-                outcome = take(tag - 8).decode("ascii")
-            except UnicodeError as exc:
-                raise WireError("expected ASCII job conclusion") from exc
-            rows.append([job, "completed", outcome])
+    rows = _read_rows(data[_ANSWER.size :], count)
     result = dict(
         format=_WITNESS,
         request=key.hex(),

@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [refresh study](../docs/refresh-results.md) checks 137 three-capture sequences and compares reusing evidence with a restart and two pinned updates. It measures disclosure, transfer size and simulated review routing when evidence changes again.
+
 The [challenge study](../docs/challenge-results.md) measures which observations settle disputed release claims. It checks 146 synthetic comparisons, two encodings and a conventional update that rebuilds the entire capture. A separate aggregate reports replay on this project's own CI history.
 
 The [paired trial](../docs/trial-results.md) tests two reviewer assignments, incomplete answers, correction histories and missing timings. A separate calculation checks workload balance across 28,628 run-size combinations.

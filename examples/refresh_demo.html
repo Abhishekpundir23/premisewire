@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__SCRIPT_HASH__'; style-src '__STYLE_HASH__'; form-action 'none'; base-uri 'none'">
+<title>Recheck a late reply · PremiseWire</title>
+<style>
+:root {
+  --ink:#102e2e; --soft:#486460; --teal:#006453; --deep:#143e3b; --mint:#e4f5ef;
+  --line:#d5e2dd; --blue:#28528b; --sky:#ebf3ff;
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums; background:#f5f8f6; color:var(--ink)
+}
+* {box-sizing:border-box}
+body {margin:auto; max-width:1160px; padding:0 clamp(12px,3vw,28px) 24px; overflow-wrap:anywhere}
+h1,h2,p,pre,ol,dl,dd {margin:0}
+h1 {margin:21px 0 7px; font-size:clamp(30px,4.2vw,42px); letter-spacing:-.046em; line-height:1.12}
+h2 {font-size:20px; line-height:1.2; letter-spacing:-.025em}
+p,footer,small {color:var(--soft)}
+footer,small,.fine {font-size:13px}
+code,pre {font:13px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace}
+header,.brand,.row,.steps li,.bars,.counts div,.modes {display:flex; align-items:center; gap:9px}
+header,.row,.bars,.counts div {justify-content:space-between}
+header {min-height:60px; border-bottom:1px solid var(--line)}
+.brand {font-size:19px; color:var(--ink); letter-spacing:-.04em}
+.brand svg {color:var(--teal)}
+.row {flex-wrap:wrap}
+.intro {font-size:16px; max-width:850px}
+.choices {display:grid; grid-template-columns:1.35fr 1fr 1fr 1.18fr; gap:12px; margin:16px 0}
+label {font-size:14px; color:var(--ink); font-weight:600; min-width:0}
+select,button {font:inherit; font-size:15px; border:1px solid #afc3be; border-radius:8px;
+  cursor:pointer; background:white; color:var(--ink); padding:8px 10px}
+select {display:block; width:100%; margin-top:5px; min-height:42px; font-weight:450}
+select:hover,button:hover {background:#e9f4ef}
+:focus-visible {outline:3px solid #2e6cb1; outline-offset:3px}
+.panel {border:1px solid var(--line); border-radius:14px; background:white}
+.steps {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:14px 0; list-style:none}
+.steps li {padding:0 18px; gap:11px}
+.steps li+li {border-left:1px solid var(--line)}
+.steps b {border-radius:50%; height:34px; width:34px; display:grid; place-items:center; flex-shrink:0;
+  background:#edf3f0; color:var(--soft)}
+.steps li:nth-child(2) b {background:#fff0db; color:#874505}
+.steps li:last-child b {background:var(--mint); color:var(--teal)}
+.steps strong {display:block; font-size:15px}
+.status {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.55fr); align-items:center;
+  gap:18px; background:var(--deep); color:white; padding:17px 21px}
+#outcome {font-size:27px; letter-spacing:-.035em}
+#reason {font-size:14px; color:#d9efea; margin-top:6px; max-width:45ch}
+table {width:100%; border-collapse:collapse; table-layout:fixed; text-align:left; font-size:14px}
+td,th {padding:8px; vertical-align:top}
+th {font-weight:550}
+thead {color:var(--soft); background:#eef5f2; font-size:13px}
+.status thead {color:#c4e4db; background:inherit}
+.status tbody tr {border-top:1px solid #4b7169}
+.status td:last-child {font-weight:650; color:#9bf4d6}
+.status td.changed {color:#ffcd8c}
+.status td.muted {color:#c0d7d1; font-weight:400}
+.diffs {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); background:#e9f4ef;
+  border-radius:0 0 13px 13px; padding:11px 20px; gap:12px; font-size:14px}
+.diffs span {display:inline-block; font-weight:650; color:var(--ink)}
+.panels {display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:14px; margin:14px 0}
+.panels section {padding:16px 18px}
+.modes {gap:3px; background:#edf3f0; padding:3px; border-radius:9px}
+button {font-size:13px; padding:5px 11px; border-color:transparent; background:none;
+  border-radius:7px; color:var(--soft); font-weight:550}
+button[aria-pressed="true"] {background:white; color:var(--teal); border-color:#c6d8d2}
+#run {margin:7px 0 11px; font-size:14px}
+#jobs td,#jobs th {padding:7px}
+#jobs thead th:first-child {width:24%}
+#jobs tbody tr+tr {border-top:1px solid var(--line)}
+#jobs small {display:block; font-size:12px}
+#jobs .reused {color:var(--teal); background:var(--mint)}
+#jobs .new {color:var(--blue); background:var(--sky)}
+#jobs .new small,#jobs .reused small {font-weight:600; color:inherit}
+#jobs .muted {color:var(--soft)}
+#note {color:var(--ink); font-size:14px; border-top:1px solid var(--line); padding-top:10px; margin-top:9px}
+#transfer h2 {margin-bottom:14px}
+.bars {font-size:14px; font-weight:550}
+.bars strong {font-size:17px; letter-spacing:-.02em}
+meter {display:block; width:100%; height:15px; background:transparent; margin:2px 0 10px}
+meter::-webkit-meter-bar {background:#e5eeea; border:0; border-radius:4px}
+meter::-webkit-meter-optimum-value {background:#0b7b68; border-radius:4px}
+meter::-moz-meter-bar {background:#0b7b68; border-radius:4px}
+#restart-bar::-webkit-meter-optimum-value {background:#627874}
+#restart-bar::-moz-meter-bar {background:#627874}
+.counts {font-size:14px; margin:10px 0}
+.counts div {border-top:1px solid var(--line); padding:6px 0}
+.counts dt {color:var(--soft)}
+.counts dd {font-weight:600}
+#held {font-size:14px; margin-bottom:11px}
+#details {padding:0 18px}
+details {padding:12px 0}
+summary {cursor:pointer; width:fit-content; color:var(--teal); font-weight:600}
+details+details {border-top:1px solid var(--line)}
+details p {font-size:14px; margin-top:7px}
+pre {white-space:pre-wrap; max-height:355px; margin-top:9px; overflow:auto;
+  color:#e8faf4; padding:14px; background:var(--deep); border-radius:9px}
+footer {margin-top:13px}
+[hidden] {display:none!important}
+@media (max-width:945px) {
+  .choices,.panels {gap:9px}
+  .steps li {padding-inline:12px; gap:8px}
+  .steps strong {font-size:14px}
+  .status {padding:15px; gap:11px}
+  .diffs {padding-inline:15px}
+  select {padding-inline:6px; font-size:14px}
+  .panels section {padding:14px}
+  #jobs th,#jobs td,.status td,.status th {padding-inline:5px}
+}
+@media (max-width:790px) {
+  .choices,.diffs {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panels,.status {grid-template-columns:1fr; gap:10px}
+  .steps li {padding-inline:9px}
+  .steps li>div {min-width:0}
+  .steps b {width:25px; height:25px}
+  .steps small {font-size:12px}
+  .status td,.status th {padding:6px 5px}
+  #reason {max-width:none}
+  #outcome {font-size:24px}
+  h2 {font-size:18px}
+  .intro {font-size:15px}
+  select {font-size:16px}
+}
+@media (max-width:585px) {
+  header {min-height:51px}
+  header small {font-size:12px}
+  .brand svg {width:26px}
+  .brand {font-size:16px; gap:5px}
+  h1 {font-size:clamp(25px,6.8vw,31px); margin:14px 0 7px}
+  .choices {grid-template-columns:1fr; margin:12px 0; gap:7px}
+  label {display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:13px}
+  select {width:65%; margin-top:0}
+  .steps {display:block; padding:10px 0}
+  .steps li+li {border:0; padding-top:7px}
+  .steps li>div {display:flex; flex-wrap:wrap; gap:2px 7px; align-items:baseline}
+  .status {padding:13px 10px 8px}
+  .status td,.status th {padding:6px 3px; font-size:13px}
+  .status thead th {font-size:12px}
+  .diffs {display:block; padding:10px 13px; font-size:13px}
+  .diffs p+p {margin-top:4px}
+  .panels {margin:10px 0}
+  .panels section {padding:12px 10px}
+  button {padding:7px}
+  #jobs,#jobs tbody,#jobs tr,#jobs th {display:block}
+  #jobs thead {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+  #jobs tbody th {background:#eef5f2; padding:6px}
+  #jobs tr {padding:3px 0}
+  #jobs td {display:grid; grid-template-columns:82px minmax(0,1fr) auto; gap:6px;
+    align-items:baseline; font-size:13px; padding:4px 6px}
+  #jobs td::before {content:attr(data-label); color:var(--soft)}
+  #jobs small {grid-column:3}
+  .status th:first-child {width:22%}
+  #details {padding-inline:12px}
+}
+@media (max-width:370px) {
+  body {padding-inline:9px}
+  .brand {font-size:15px}
+  header small {font-size:11px}
+  select {font-size:14px; padding-inline:4px}
+  label {font-size:12px}
+  .status td,.status th,.status thead th {font-size:12px; padding-inline:2px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="34" height="28" viewBox="0 0 46 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+      <path d="m8 24 15-5 6-12M23 19l15 5"/><circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/>
+    </svg>
+    <b>PremiseWire</b>
+  </div>
+  <small>Synthetic run · Offline demo</small>
+</header>
+<main>
+  <h1>Can a late reply still help?</h1>
+  <p class="intro">An agent checked a claim at B. By the time its reply arrived, C had replaced B.
+    Recheck the same claim against C and see which job results the agent can reuse.</p>
+  <noscript>Enable JavaScript to explore this offline replay.</noscript>
+  <div class="choices">
+    <label>Run history<select id="scene"></select></label>
+    <label>Agent verdict
+      <select id="status">
+        <option value="supported">Supported</option>
+        <option value="refuted">Refuted</option>
+        <option value="unknown">Unknown</option>
+        <option value="">Omit verdict</option>
+      </select>
+    </label>
+    <label>A’s citation
+      <select id="receipt">
+        <option value="true">Still current</option>
+        <option value="false">Stale</option>
+        <option value="">Omit citation</option>
+      </select>
+    </label>
+    <label>During recheck
+      <select id="latest">
+        <option value="current">C stays latest</option>
+        <option value="newer">D arrives</option>
+        <option value="offline">Lost contact at end</option>
+        <option value="missing">No read at start</option>
+      </select>
+    </label>
+  </div>
+  <section class="panel" aria-label="Capture sequence and recheck">
+    <ol class="steps">
+      <li><b>A</b><div><small>Original evidence</small><strong id="event-a"></strong></div></li>
+      <li><b>B</b><div><small>Late reply</small><strong id="event-b"></strong></div></li>
+      <li><b>C</b><div><small>Recheck</small><strong id="event-c"></strong></div></li>
+    </ol>
+    <div aria-live="polite" aria-atomic="true">
+      <div class="status">
+        <div><h2 id="outcome"></h2><p id="reason"></p></div>
+        <table aria-label="Agent proposal and results relative to A">
+          <thead><tr><th scope="col">Field</th><th scope="col">Proposal</th><th scope="col">At B</th><th scope="col">Now</th></tr></thead>
+          <tbody id="answers"></tbody>
+        </table>
+      </div>
+      <div class="diffs">
+        <p>Changed since B · <span id="changed"></span></p>
+        <p>Differs from proposal · <span id="different"></span></p>
+      </div>
+    </div>
+  </section>
+  <div class="panels">
+    <section class="panel" aria-labelledby="evidence-title">
+      <div class="row">
+        <h2 id="evidence-title">Job evidence</h2>
+        <div class="modes" id="modes" role="group" aria-label="Compare delivery methods">
+          <button type="button" id="refresh" aria-pressed="true">Refresh</button>
+          <button type="button" id="restart" aria-pressed="false">Start over</button>
+        </div>
+      </div>
+      <p id="run"></p>
+      <table id="jobs" aria-label="Job results held at A and disclosed for B and C">
+        <thead><tr><th scope="col">Job</th><th scope="col">Held at A</th><th scope="col">Reply B</th><th scope="col">Recheck C</th></tr></thead>
+        <tbody id="evidence"></tbody>
+      </table>
+      <p id="note" role="status"></p>
+    </section>
+    <section class="panel" id="transfer" aria-labelledby="cost-title">
+      <h2 id="cost-title">Additional transfer</h2>
+      <div id="sizes">
+        <div class="bars">Refresh packet <strong id="refresh-size"></strong></div>
+        <meter id="refresh-bar" aria-label="Packed refresh size in bytes"></meter>
+        <div class="bars">New request and reply <strong id="restart-size"></strong></div>
+        <meter id="restart-bar" aria-label="Packed new challenge size in bytes"></meter>
+        <dl class="counts">
+          <div><dt>Rows reused from B</dt><dd id="reused"></dd></div>
+          <div><dt>Rows sent for C</dt><dd id="sent"></dd></div>
+        </dl>
+      </div>
+      <p id="held" hidden>No verified exchange for C. Wait for a successful recheck before counting reusable rows.</p>
+      <p class="fine">Packed binary messages for this case only. Both paths start with A. Refresh also needs B’s original exchange. Counts exclude the trusted channel and transport overhead.</p>
+    </section>
+  </div>
+  <div class="panel" id="details">
+    <details>
+      <summary>How the checks work</summary>
+      <p>Every required job must pass for support. A failure or timeout refutes the verdict. Otherwise the result is unknown. A’s citation expires on a new attempt or a change to decisive job evidence.</p>
+      <p>A trusted observer sees all three captures and computes a fresh seal. A job can be reused only if its exact row was in B’s reply and the new seal covers it. The verifier checks the current fingerprint before and after validation.</p>
+      <p>Changed since B compares the answers at B and C. Differs from proposal compares the answer at C with what the agent claimed. Both check only the selected fields relative to A.</p>
+    </details>
+    <details>
+      <summary>Original exchange and late delivery</summary>
+      <p>The earlier answer describes B only. Delivery after C arrives withholds it.</p>
+      <pre id="original" tabindex="0"></pre>
+    </details>
+    <details>
+      <summary>Refresh packet and trusted inputs</summary>
+      <p>Job indices start at zero in sorted name order. A null row asks to reuse that indexed observation from B. The observer supplies both seals independently.</p>
+      <pre id="packet" tabindex="0"></pre>
+    </details>
+    <details>
+      <summary>Verifier output</summary>
+      <p>A successful check returns the equivalent new exchange. A missing or changed fingerprint leaves the answer and exchange empty.</p>
+      <pre id="resolution" tabindex="0"></pre>
+    </details>
+  </div>
+</main>
+<footer>Python generated this offline replay from synthetic GitHub Actions captures. A trusted observer is simulated.
+  The verifier cannot see later updates until they are reported. This exercise cannot authorize a release.</footer>
+<script id="records" type="application/json">__REFRESH_DATA__</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const scenes = JSON.parse(get("records").textContent);
+const show = (id,value) => {get(id).textContent = value};
+const json = (id,value) => show(id,JSON.stringify(value,null,2));
+const label = text => text[0].toUpperCase()+text.slice(1).replaceAll("_"," ");
+const names = {status:"Verdict",receipt_current:"Citation"};
+const format = (key,value) => key==="status" ? label(value) : value ? "Current" : "Stale";
+const count = n => n+" row"+(n===1 ? "" : "s");
+const titles = {
+  correct:"Proposal corrected",
+  agree:"Proposal confirmed",
+  superseded:"C is already outdated",
+  unavailable:"No current answer"
+};
+function node(tag,text) {
+  const el = document.createElement(tag);
+  if (text!==undefined) el.textContent = text;
+  return el;
+}
+function heading(name) {
+  const th = node("th",name);
+  th.scope = "row";
+  return th;
+}
+function decision(scene,exchange,reading) {
+  const {result} = reading;
+  const {claim} = exchange.request;
+  const reasons = {
+    agree:"Both trusted reads match C. The selected fields agree with the proposal.",
+    correct:"Both trusted reads match C. Use the checked answer for the fields shown.",
+    unavailable:reading.opened===null ? "The first trusted read was missing. A later read alone cannot establish freshness."
+      : "Contact was lost before the final read. Wait for a new check.",
+    superseded:"D replaced C during verification. Recheck against D before using an answer."
+  };
+  show("event-a",scene.events[0]);
+  show("event-b",scene.events[1]);
+  show("event-c",result.answer===null ? "Answer withheld" : scene.events[2]);
+  show("outcome",titles[result.outcome]);
+  show("reason",reasons[result.outcome]);
+  get("answers").replaceChildren();
+  for (const [key,name] of Object.entries(names)) {
+    const tr = node("tr");
+    tr.append(heading(name));
+    for (const answer of [claim,exchange.earlier.answer,result.answer]) {
+      const text = !(key in claim) ? "Omitted" : answer===null ? "Withheld" : format(key,answer[key]);
+      const td = node("td",text);
+      if (!(key in claim) || answer===null) td.className = "muted";
+      else if (answer===result.answer && result.differences.includes(key)) td.className = "changed";
+      tr.append(td);
+    }
+    get("answers").append(tr);
+  }
+  const fields = keys => result.answer===null ? "Withheld" :
+    keys.map(key => names[key]).join(" and ") || "None";
+  show("changed",fields(result.changed_fields));
+  show("different",fields(result.differences));
+}
+function jobCell(source,row,detail,style) {
+  const cell = node("td",row ? label(row[2] || row[1]) : detail);
+  cell.dataset.label = source;
+  cell.className = row ? style : "muted";
+  if (row && detail) cell.append(node("small",detail));
+  return cell;
+}
+const selected = (request,reply) => new Map(request.ask.map((n,i) => [n,reply.rows[i]]));
+let restarting = false;
+function evidence(scene,exchange,result) {
+  const [a,b,c] = scene.captures;
+  const old = selected(exchange.request,exchange.reply);
+  const current = result.exchange;
+  const fresh = current && selected(current.request,current.reply);
+  get("modes").hidden = !current;
+  get("restart").setAttribute("aria-pressed",String(restarting));
+  get("refresh").setAttribute("aria-pressed",String(!restarting));
+  const attempts = a.attempt===c.attempt ? "Within attempt "+a.attempt
+    : "Attempts "+[a,b,c].map(cap=>cap.attempt).join(" → ");
+  show("run",a.repository+" · Run "+a.run_id+" · "+attempts);
+  get("evidence").replaceChildren();
+  Object.entries(a.jobs).forEach(([name,job],i) => {
+    const tr = node("tr");
+    const reuse = !restarting && result.reused.includes(i);
+    const previous = old.get(i);
+    const next = fresh && fresh.get(i);
+    const note = !current ? "Withheld" : !next ? "Not asked" : reuse ? "Reused B" : "Sent now";
+    tr.append(heading(name),
+      jobCell("Held at A",[job.id,job.status,job.conclusion],job.id===null ? "" : "ID "+job.id,""),
+      jobCell("Reply B",previous,previous ? "ID "+previous[0] : "Not sent",""),
+      jobCell("Recheck C",next,note,reuse ? "reused" : "new"));
+    get("evidence").append(tr);
+  });
+  const reused = restarting ? 0 : result.reused.length;
+  const sent = fresh ? fresh.size-reused : 0;
+  show("reused",current ? reused : "Withheld");
+  show("sent",current ? sent : "Withheld");
+  const note = !current ? "B describes the past. A fresh answer is unavailable until both trusted reads match."
+    : !fresh.size ? "The attempt number settles the citation question. No job rows are needed."
+    : restarting ? "Starting over asks for "+count(sent)+" in a new challenge. The checked answer stays the same."
+    : reused ? "The new seal covers "+count(reused)+" from B’s reply. "+
+      (sent ? "The source sends "+count(sent)+" for C." : "No new job rows are needed.")
+    : "None of the required rows can be reused from B. The source sends "+count(sent)+".";
+  show("note",note);
+}
+function cost(sizes,result) {
+  const ready = result.exchange!==null;
+  get("sizes").hidden = !ready;
+  get("held").hidden = ready;
+  for (const mode of ["refresh","restart"]) {
+    const bar = get(mode+"-bar");
+    const text = ready ? sizes[mode]+" B" : "Withheld";
+    show(mode+"-size",text);
+    bar.max = Math.max(sizes.refresh,sizes.restart);
+    bar.value = ready ? sizes[mode] : 0;
+    bar.setAttribute("aria-valuetext",text);
+  }
+}
+function update() {
+  const scene = scenes[get("scene").selectedIndex];
+  const status = get("status").value;
+  const receipt = get("receipt").value;
+  get("status").querySelector('option[value=""]').disabled = !receipt;
+  get("receipt").querySelector('option[value=""]').disabled = !status;
+  const entry = scene.exchanges.find(({request:{claim}}) =>
+    (claim.status ?? "")===status && String(claim.receipt_current ?? "")===receipt);
+  const reading = entry.checks[get("latest").value];
+  decision(scene,entry,reading);
+  evidence(scene,entry,reading.result);
+  cost(entry.sizes,reading.result);
+  json("original",{request:entry.request,reply:entry.reply,at_b:entry.earlier,when_late:entry.late});
+  json("packet",{refresh:entry.packet,expected:entry.expected,renewal:entry.renewal,
+    opened:reading.opened,latest:reading.latest});
+  json("resolution",reading.result);
+}
+function choose() {
+  const {initial} = scenes[get("scene").selectedIndex];
+  get("status").value = initial.status ?? "";
+  get("receipt").value = initial.receipt_current ?? "";
+  restarting = false;
+  update();
+}
+for (const scene of scenes) get("scene").add(new Option(scene.title,scene.key));
+get("scene").onchange = choose;
+for (const id of ["status","receipt","latest"]) get(id).onchange = update;
+get("refresh").onclick = () => {restarting=false; update()};
+get("restart").onclick = () => {restarting=true; update()};
+choose();
+</script>
+</body>
+</html>

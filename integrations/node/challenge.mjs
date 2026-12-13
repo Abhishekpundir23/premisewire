@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 
 const REQUEST = 'premisewire/challenge/1';
 const WITNESS = 'premisewire/witness/1';
+const REFRESH = 'premisewire/refresh/1';
+const REFRESH_HEADER = 82;
 const LIMIT = 16 * 1024;
 const PHASE = new Map([
   ['requested', 0], ['pending', 0], ['waiting', 0], ['queued', 0],
@@ -200,9 +202,7 @@ function reveal(before, old, ask, witness) {
   });
 }
 
-function select(old, rows, rerun, scope) {
-  const changed = rows.map((_, i) => i).filter(i => different(old[i], rows[i]));
-  const mask = changed.reduce((bits, i) => bits | (1 << i), 0);
+function select(old, rows, rerun, scope, changed, mask) {
   let ask = [];
   if (scope.includes('status') && !old.some((r, i) => !changedAt(mask, i) && failed(r))) {
     const blocker = changed.find(i => failed(rows[i]));
@@ -213,31 +213,40 @@ function select(old, rows, rerun, scope) {
     const signal = changed.find(i => decisive(rows[i]));
     ask = signal === undefined ? changed : [signal];
   }
-  return { ask, changed, mask };
+  return ask;
 }
 
-function prepare(before, after, caseId, scope) {
-  const old = validate(before), current = validate(after);
+function transition(before, after, old, current) {
   for (const field of ['repository', 'workflow_id', 'run_id', 'sha']) {
     check(before[field] === after[field], 'Different ' + field);
   }
   check(encodeChallenge(old.names) === encodeChallenge(current.names), 'Different required jobs');
   const rerun = after.attempt !== before.attempt;
   check(rerun || PHASE.get(after.run_status) >= PHASE.get(before.run_status), 'Run regressed');
-  const { ask, mask, changed } = select(old.rows, current.rows, rerun, scope);
+  const changed = old.rows.map((_, i) => i).filter(i => different(old.rows[i], current.rows[i]));
+  const mask = changed.reduce((bits, i) => bits | (1 << i), 0);
   const header = { after: after.fingerprint, attempt: after.attempt, changed: mask };
-  const packet = indices => ({ ...header, rows: indices.map(i => current.rows[i]) });
-  reveal(before, old.rows, changed, packet(changed));
-  const witness = packet(ask);
+  reveal(before, old.rows, changed, { ...header, rows: changed.map(i => current.rows[i]) });
+  return { changed, header, rerun };
+}
+
+function prepare(before, after, caseId, scope, old = validate(before), current = validate(after)) {
+  const { changed, header, rerun } = transition(before, after, old, current);
+  const ask = select(old.rows, current.rows, rerun, scope, changed, header.changed);
+  const witness = { ...header, rows: ask.map(i => current.rows[i]) };
   return { ask, witness, pin: seal(before, caseId, scope, ask, witness) };
+}
+
+function checkedScope(caseId, fields) {
+  validateCase(caseId);
+  check(Array.isArray(fields) && fields.length && new Set(fields).size === fields.length &&
+    fields.every(k => k === 'status' || k === 'receipt_current'), 'Invalid challenge fields');
+  return [...fields].sort();
 }
 
 /** Compute the independent pin without seeing the disputed values. */
 export function challengeSeal(before, after, caseId, fields = ['status', 'receipt_current']) {
-  validateCase(caseId);
-  check(Array.isArray(fields) && fields.length && new Set(fields).size === fields.length &&
-    fields.every(k => k === 'status' || k === 'receipt_current'), 'Invalid challenge fields');
-  return prepare(before, after, caseId, [...fields].sort()).pin;
+  return prepare(before, after, caseId, checkedScope(caseId, fields)).pin;
 }
 
 export function planChallenge(before, after, caseId, proposed) {
@@ -246,15 +255,23 @@ export function planChallenge(before, after, caseId, proposed) {
   return { ask, case: caseId, claim, format: REQUEST, seal: pin };
 }
 
-export function answerChallenge(before, after, requestWire) {
-  const request = read(requestWire);
+function checkedRequest(wire) {
+  const request = read(wire);
   fields(request, ['ask', 'case', 'claim', 'format', 'seal']);
-  const claim = validateClaim(request.case, request.claim);
-  const { ask, pin, witness } = prepare(before, after, request.case, keys(claim));
+  validateClaim(request.case, request.claim);
+  return request;
+}
+
+function replyFor(request, { ask, pin, witness }) {
   check(request.format === REQUEST && request.seal === pin &&
     encodeChallenge(request.ask) === encodeChallenge(ask), 'Request differs from the plan');
-  const { after: later, attempt, changed, rows } = witness;
-  return { after: later, attempt, changed, format: WITNESS, request: hash(request), rows };
+  const { after, attempt, changed, rows } = witness;
+  return { after, attempt, changed, format: WITNESS, request: hash(request), rows };
+}
+
+export function answerChallenge(before, after, requestWire) {
+  const request = checkedRequest(requestWire);
+  return replyFor(request, prepare(before, after, request.case, keys(request.claim)));
 }
 
 // No negative inference from omission. A failure settles status, and a new
@@ -276,10 +293,7 @@ function infer(scope, rows, mask, rerun) {
   return answer;
 }
 
-/** latest is a trusted current capture fingerprint, or null for an unavailable source. */
-export function verifyChallenge(before, requestWire, replyWire, { caseId, claim, expected, latest }) {
-  const request = read(requestWire), witness = read(replyWire);
-  const old = validate(before).rows;
+function verifyRecords(before, old, request, witness, { caseId, claim, expected, latest }) {
   fields(request, ['ask', 'case', 'claim', 'format', 'seal']);
   fields(witness, ['after', 'attempt', 'changed', 'format', 'request', 'rows']);
   const proposed = validateClaim(caseId, claim);
@@ -302,8 +316,14 @@ export function verifyChallenge(before, requestWire, replyWire, { caseId, claim,
   const differences = current ? scope.filter(k => answer[k] !== proposed[k]) : [];
   const outcome = latest === null ? 'unavailable' : !current ? 'superseded' :
     differences.length ? 'correct' : 'agree';
-  return { answer: current ? answer : null, case: caseId, differences,
+  const result = { answer: current ? answer : null, case: caseId, differences,
     format: 'premisewire/resolution/1', outcome, request: witness.request };
+  return { result, rows };
+}
+
+/** latest is a trusted current capture fingerprint, or null for an unavailable source. */
+export function verifyChallenge(before, requestWire, replyWire, options) {
+  return verifyRecords(before, validate(before).rows, read(requestWire), read(replyWire), options).result;
 }
 
 // Binary envelopes preserve the canonical JSON commitments. Neither codec
@@ -329,19 +349,24 @@ function packRow(row) {
   return data;
 }
 
+function jobMask(ask) {
+  check(Array.isArray(ask) && ask.length <= 16, 'Expected up to 16 job indices');
+  let mask = 0, prev = -1;
+  for (const index of ask) {
+    check(Number.isInteger(index) && index > prev && index < 16, 'Invalid job order');
+    mask |= 1 << index;
+    prev = index;
+  }
+  return mask;
+}
+
 /** Pack one structured request or witness, without changing any hashes. */
 export function packChallenge(record) {
   if (record.format === REQUEST) {
     fields(record, ['ask', 'case', 'claim', 'format', 'seal']);
     const claim = validateClaim(record.case, record.claim);
-    check(digest(record.seal) && Array.isArray(record.ask) && record.ask.length <= 16,
-      'Invalid challenge header');
-    let mask = 0, prev = -1;
-    for (const index of record.ask) {
-      check(Number.isInteger(index) && index > prev && index < 16, 'Invalid job order');
-      mask |= 1 << index;
-      prev = index;
-    }
+    check(digest(record.seal), 'Invalid challenge header');
+    const mask = jobMask(record.ask);
     const data = Buffer.alloc(39 + record.case.length);
     data.write('PWQ1');
     data.write(record.seal, 4, 'hex');
@@ -366,11 +391,10 @@ export function packChallenge(record) {
   return Buffer.concat([data, ...Array.from(rows, packRow)]);
 }
 
-function unpackRows(data) {
+function unpackRows(data, offset, count) {
   const rows = [];
-  let offset = 79;
-  check(data.length >= offset && data[78] <= 16, 'Invalid witness length or count');
-  while (rows.length < data[78]) {
+  check(data.length >= offset && count <= 16, 'Invalid witness length or count');
+  while (rows.length < count) {
     const tag = data.readUInt8(offset++);
     check(tag <= 72, 'Invalid witness tag');
     if (tag === 0) {
@@ -406,12 +430,157 @@ export function unpackChallenge(bytes) {
       claim, format: REQUEST, seal: data.toString('hex', 4, 36) };
   } else {
     check(magic === 'PWW1', 'Unknown binary challenge format');
-    const rows = unpackRows(data);
+    const rows = unpackRows(data, 79, data[78]);
     packet = { after: data.toString('hex', 36, 68), attempt: Number(data.readBigUInt64BE(68)),
       changed: data.readUInt16BE(76), format: WITNESS, request: data.toString('hex', 4, 36), rows };
   }
   // Repacking enforces safe integers, ASCII syntax, valid flags and the
   // dedicated short forms for the three decisive outcomes.
   check(packChallenge(packet).equals(data), 'Expected a canonical binary challenge');
+  return packet;
+}
+
+// A refresh renews the original A → B question against C. Evidence is
+// reusable by job index, but only an independent observer can bind both seals.
+function renewalPin(previous, fresh) {
+  return hash(['premisewire/refresh-seal/1', previous, fresh]);
+}
+
+function prepareRefresh(a, b, c, caseId, scope) {
+  const base = validate(a), prior = validate(b), current = validate(c);
+  check(c.fingerprint !== a.fingerprint && c.fingerprint !== b.fingerprint,
+    'Expected a distinct new capture');
+  const old = prepare(a, b, caseId, scope, base, prior);
+  transition(b, c, prior, current);
+  const fresh = prepare(a, c, caseId, scope, base, current);
+  return { old, fresh };
+}
+
+export function refreshSeal(a, b, c, caseId, fields = ['receipt_current', 'status']) {
+  const { old, fresh } = prepareRefresh(a, b, c, caseId, checkedScope(caseId, fields));
+  return renewalPin(old.pin, fresh.pin);
+}
+
+export function refreshChallenge(a, b, c, requestWire) {
+  const question = checkedRequest(requestWire);
+  const { old, fresh } = prepareRefresh(a, b, c, question.case, keys(question.claim));
+  const previous = replyFor(question, old);
+  const { ask, witness } = fresh;
+  const rows = witness.rows.map((row, j) => {
+    const prior = previous.rows[question.ask.indexOf(ask[j])];
+    return prior && !different(prior, row) ? null : row;
+  });
+  return { after: witness.after, ask, attempt: witness.attempt, changed: witness.changed,
+    format: REFRESH, request: previous.request, rows };
+}
+
+function refreshMasks(packet) {
+  fields(packet, ['after', 'ask', 'attempt', 'changed', 'format', 'request', 'rows']);
+  const { after, ask, attempt, changed, format, request, rows } = packet;
+  const selected = jobMask(ask);
+  check(format === REFRESH && digest(request) && digest(after) && positive(attempt) &&
+    Number.isInteger(changed) && changed >= 0 && changed <= 65535 && !(selected & ~changed) &&
+    Array.isArray(rows) && rows.length === ask.length, 'Invalid refresh header');
+  let reused = 0;
+  for (const [j, row] of rows.entries()) {
+    if (row === null) reused |= 1 << ask[j];
+    else validateRow(row);
+  }
+  return { selected, reused };
+}
+
+// The receiver can check continuity of disclosed observations and unchanged
+// slots. The observer checked the full B → C transition, including hidden jobs.
+function checkProgress(base, b, prior, c, current) {
+  const same = b.attempt === c.attempt;
+  check(c.attempt >= b.attempt && c.after !== b.after, 'Invalid refresh order');
+  const owners = new Map();
+  prior.forEach((row, i) => {
+    if (row && row[0] !== null) owners.set(row[0], i);
+  });
+  current.forEach((row, i) => {
+    if (!row) return;
+    const old = prior[i];
+    if (same && changedAt(b.changed, i) && !changedAt(c.changed, i)) {
+      check(PHASE.get(base[i][1]) === 0, 'Job reverted during an attempt');
+    }
+    if (same && old && old[0] !== null) {
+      check(row[0] === old[0] && PHASE.get(row[1]) >= PHASE.get(old[1]) &&
+        (old[1] !== 'completed' || !different(old, row)), 'Inconsistent refreshed job');
+    }
+    if (owners.has(row[0])) {
+      check(same && owners.get(row[0]) === i, 'Reused a prior job ID');
+    }
+  });
+}
+
+/** Verify A → B, reconstruct A → C and recheck the head before publishing. */
+export function verifyRefresh(a, requestWire, replyWire, packetWire,
+  { caseId, claim, expected, renewal, opened, latest }) {
+  const base = validate(a).rows;
+  const question = read(requestWire), previous = read(replyWire), packet = read(packetWire);
+  const old = verifyRecords(a, base, question, previous,
+    { caseId, claim, expected, latest: previous.after });
+  const { reused } = refreshMasks(packet);
+  check(packet.request === previous.request && packet.after !== a.fingerprint,
+    'Refresh differs from the original question or repeats the baseline');
+  const { after, ask, attempt, changed } = packet;
+  const rows = packet.rows.map((row, j) => {
+    const prior = previous.rows[question.ask.indexOf(ask[j])];
+    if (row === null) {
+      check(prior, 'No prior disclosure for this reuse marker');
+      return prior;
+    }
+    check(!prior || different(prior, row), 'Redundant retransmission');
+    return row;
+  });
+  const scope = keys(question.claim);
+  const freshPin = seal(a, caseId, scope, ask, { after, attempt, changed, rows });
+  check(renewal === renewalPin(expected, freshPin), 'Incorrect refresh seal');
+  const request = { ask, case: caseId, claim: question.claim, format: REQUEST, seal: freshPin };
+  const reply = { after, attempt, changed, format: WITNESS, request: hash(request), rows };
+  const fresh = verifyRecords(a, base, request, reply, { caseId, claim, expected: freshPin, latest: after });
+  checkProgress(base, previous, old.rows, reply, fresh.rows);
+  check(opened === null || digest(opened), 'Expected an opening fingerprint or null');
+  const closing = typeof latest === 'function' ? latest() : latest;
+  check(closing === null || digest(closing), 'Expected a closing fingerprint or null');
+  const current = opened === after && closing === after;
+  const { answer, differences, outcome } = fresh.result;
+  const withheld = opened === null || closing === null ? 'unavailable' : 'superseded';
+  return { after, answer: current ? answer : null, case: caseId,
+    changed_fields: current ? scope.filter(k => old.result.answer[k] !== answer[k]) : [],
+    differences: current ? differences : [], exchange: current ? { reply, request } : null,
+    format: 'premisewire/recheck/1', outcome: current ? outcome : withheld,
+    request: previous.request, reused: current ? indices(reused) : [] };
+}
+
+/** Encode the changed, requested and reused job masks followed by new disclosures only. */
+export function packRefresh(packet) {
+  const { selected, reused } = refreshMasks(packet);
+  const data = Buffer.alloc(REFRESH_HEADER);
+  data.write('PWR1');
+  data.write(packet.request, 4, 'hex');
+  data.write(packet.after, 36, 'hex');
+  data.writeBigUInt64BE(BigInt(packet.attempt), 68);
+  data.writeUInt16BE(packet.changed, 76);
+  data.writeUInt16BE(selected, 78);
+  data.writeUInt16BE(reused, 80);
+  return Buffer.concat([data, ...packet.rows.filter(row => row !== null).map(packRow)]);
+}
+
+export function unpackRefresh(bytes) {
+  check(bytes instanceof Uint8Array && bytes.byteLength >= REFRESH_HEADER && bytes.byteLength <= LIMIT,
+    'Invalid refresh length');
+  const data = Buffer.from(bytes);
+  check(data.toString('latin1', 0, 4) === 'PWR1', 'Unknown refresh format');
+  const selected = data.readUInt16BE(78), reused = data.readUInt16BE(80);
+  check(!(reused & ~selected), 'Reuse mask exceeds selection');
+  const ask = indices(selected);
+  const rows = unpackRows(data, REFRESH_HEADER, indices(selected & ~reused).length);
+  let next = 0;
+  const packet = { after: data.toString('hex', 36, 68), ask,
+    attempt: Number(data.readBigUInt64BE(68)), changed: data.readUInt16BE(76), format: REFRESH,
+    request: data.toString('hex', 4, 36), rows: ask.map(i => changedAt(reused, i) ? null : rows[next++]) };
+  check(packRefresh(packet).equals(data), 'Expected a canonical binary refresh');
   return packet;
 }

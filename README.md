@@ -178,6 +178,18 @@ Open `challenge.html` and change the claim or arrival time. The observer and pla
 
 [Run a challenge](docs/challenge.md) · [Implement the wire format](docs/challenge-wire.md) · [Compare disclosure and bytes](docs/challenge-results.md)
 
+## Recheck an answer that arrived late
+
+An agent reports that a package is still queued. By delivery time the package has passed. The receiver can reuse the earlier contract test observation, check the new package result and learn exactly which part of the answer changed.
+
+```sh
+PYTHONPATH=src python3 -m examples.refresh_demo > refresh.html
+```
+
+Open `refresh.html` and try **Another clean run**. The tests still pass while the old receipt expires. Change the timing to see what happens when another update arrives during verification. Both Python and Node.js withhold the answer if either freshness check fails.
+
+[Run a refresh](docs/refresh.md) · [Compare with a restart and two ordinary updates](docs/refresh-results.md)
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -297,7 +309,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.18.0
+## Scope of v0.19.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

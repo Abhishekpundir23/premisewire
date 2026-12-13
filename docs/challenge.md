@@ -80,7 +80,7 @@ premisewire challenge verify "$before" "$work/question.pwq" "$work/witness.pww" 
 
 Use `--unavailable` instead of `--latest` when the current observation cannot be checked. Both withheld outcomes have a null answer and an empty difference list. Even then, a malformed witness is rejected. A fingerprint mismatch alone cannot establish the direction of a change. The caller is responsible for choosing the current trusted observation.
 
-**Agreement never grants permission to ship.** A correct claim can say that tests failed. A receipt-only answer never asserts a verdict. A valid exchange says nothing about events arriving after the latest check. Plan again for a newer capture, even if the text of the verdict stayed the same.
+**Agreement never grants permission to ship.** A correct claim can say that tests failed. A receipt-only answer never asserts a verdict. A valid exchange says nothing about events arriving after the latest check. For a newer capture, [refresh the verified exchange](refresh.md) or plan again, even if the verdict stayed the same.
 
 ## Use Python
 

@@ -16,6 +16,7 @@ from .challenge import (
 from .challenge_binary import pack_challenge, unpack_challenge
 from .model import WireError
 from .protocol import MAX_PACKET, canonical, decode
+from .refresh import pack_refresh, refresh_challenge, refresh_seal, unpack_refresh, verify_refresh
 
 
 class _Once(argparse.Action):
@@ -36,13 +37,16 @@ def commands(parsers):
         ("from-trial", "request only the fields disputed by both trial responses"),
         ("answer", "recompute a request and return its selected job observations"),
         ("verify", "resolve a proposal without loading the later capture"),
+        ("renewal", "pin a successor to a reviewed capture at the observer"),
+        ("refresh", "send a successor proof using previously disclosed job rows"),
+        ("recheck", "verify a refreshed exchange against two freshness observations"),
     ):
         cmd = ops.add_parser(op, help=help_text, allow_abbrev=False)
-        if op in ("plan", "from-trial", "answer"):
+        if op in ("plan", "from-trial", "answer", "refresh"):
             cmd.add_argument(
-                "--binary", action="store_true", help="emit a compact PWQ1 request or PWW1 reply"
+                "--binary", action="store_true", help="emit binary PWQ1, PWW1 or PWR1 as applicable"
             )
-        if op != "answer":
+        if op not in ("answer", "refresh"):
             cmd.add_argument("--case", action=_Once, required=True, metavar="ID")
         if op == "from-trial":
             cmd.add_argument("frozen")
@@ -58,15 +62,17 @@ def commands(parsers):
             )
             continue
         cmd.add_argument("before")
-        if op != "verify":
+        if op not in ("verify", "recheck"):
             cmd.add_argument("after")
-        if op == "seal":
+        if op in ("renewal", "refresh"):
+            cmd.add_argument("successor")
+        if op in ("seal", "renewal"):
             cmd.add_argument(
                 "--field", action="append", choices=_FIELDS, help="default to both fields"
             )
-        if op in ("answer", "verify"):
+        if op in ("answer", "verify", "refresh", "recheck"):
             cmd.add_argument("request")
-        if op in ("plan", "verify"):
+        if op in ("plan", "verify", "recheck"):
             cmd.add_argument("--status", action=_Once, choices=_STATUSES, help="proposed verdict")
             cmd.add_argument(
                 "--receipt",
@@ -74,10 +80,25 @@ def commands(parsers):
                 choices=("current", "stale"),
                 help="proposed citation judgment",
             )
-        if op == "verify":
+        if op in ("verify", "recheck"):
             cmd.add_argument("reply")
             cmd.add_argument("--expect", action=_Once, required=True, metavar="SEAL")
             group = cmd.add_mutually_exclusive_group(required=True)
+            if op == "recheck":
+                cmd.add_argument("packet")
+                cmd.add_argument("--renewal", action=_Once, required=True, metavar="REFRESH_SEAL")
+                cmd.add_argument(
+                    "--opened",
+                    action=_Once,
+                    metavar="FINGERPRINT",
+                    help="first recorded read, required with --latest",
+                )
+                group.add_argument(
+                    "--observe",
+                    action=_Once,
+                    metavar="FILE",
+                    help="read a trusted fingerprint file before and after checking",
+                )
             group.add_argument(
                 "--latest",
                 action=_Once,
@@ -87,6 +108,21 @@ def commands(parsers):
             group.add_argument(
                 "--unavailable", action="store_true", help="no current observation available"
             )
+
+
+def _observations(args, read):
+    if (args.opened is None) != (args.latest is None):
+        raise WireError("supply --opened and --latest together")
+    if args.observe is None:
+        return args.opened, args.latest
+    if args.observe == "-":
+        raise WireError("--observe requires a file that can be reopened")
+
+    def sample():
+        value = read(args.observe, 65).removesuffix(b"\n").decode("ascii")
+        return None if value == "unavailable" else value
+
+    return sample(), sample
 
 
 def _evaluate(args, read):
@@ -111,6 +147,18 @@ def _evaluate(args, read):
         return challenge_seal(
             before, decode(read(args.after)), case_id=args.case, fields=args.field or _FIELDS
         )
+    if op == "renewal":
+        return refresh_seal(
+            before,
+            decode(read(args.after)),
+            decode(read(args.successor)),
+            case_id=args.case,
+            fields=args.field or _FIELDS,
+        )
+    if op == "refresh":
+        return refresh_challenge(
+            before, decode(read(args.after)), decode(read(args.successor)), wire(args.request)
+        )
     if op == "answer":
         return answer_challenge(before, decode(read(args.after)), wire(args.request))
     claim = {}
@@ -120,6 +168,21 @@ def _evaluate(args, read):
         claim["receipt_current"] = args.receipt == "current"
     if op == "plan":
         return plan_challenge(before, decode(read(args.after)), case_id=args.case, claim=claim)
+    if op == "recheck":
+        opened, latest = _observations(args, read)
+        packet = read(args.packet, _MAX_WIRE)
+        return verify_refresh(
+            before,
+            wire(args.request),
+            wire(args.reply),
+            unpack_refresh(packet) if packet.startswith(b"PWR1") else packet,
+            case_id=args.case,
+            claim=claim,
+            expected=args.expect,
+            renewal=args.renewal,
+            opened=opened,
+            latest=latest,
+        )
     return verify_challenge(
         before,
         wire(args.request),
@@ -147,8 +210,9 @@ def run(args, read_bytes):
 
     result = _evaluate(args, read)
     if getattr(args, "binary", False):
-        sys.stdout.buffer.write(pack_challenge(result))
+        encode = pack_refresh if args.operation == "refresh" else pack_challenge
+        sys.stdout.buffer.write(encode(result))
         return 0
-    text = result if args.operation == "seal" else canonical(result)
+    text = result if args.operation in ("seal", "renewal") else canonical(result)
     sys.stdout.buffer.write((text + "\n").encode("utf-8"))
-    return int(args.operation == "verify" and result["outcome"] != "agree")
+    return int(args.operation in ("verify", "recheck") and result["outcome"] != "agree")

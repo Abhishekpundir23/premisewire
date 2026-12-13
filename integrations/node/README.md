@@ -298,3 +298,43 @@ assert.deepEqual(result.answer, { receipt_current: false });
 ```
 
 The receiver never reads `after`. Get `expected` through a trusted channel and pass an independently observed `latest` fingerprint or explicit `null`. A different fingerprint or unavailable observation withholds the answer. Both the seal and the latest fingerprint need external authentication. See [the operator guide](../../docs/challenge.md) and [wire examples](../../docs/challenge-wire.md#interoperability-example).
+
+## Recheck a late reply
+
+Run from the repository root with Node.js 22 or later. This example uses the installed `premisewire` CLI only to load the synthetic pilot. All proof and verification work runs in Node.js. A real receiver gets the original capture, the two original messages, the refresh, and its own proposal, seals and trusted reader.
+
+```js
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import {
+  challengeSeal, planChallenge, answerChallenge, encodeChallenge,
+  refreshSeal, refreshChallenge, packRefresh, unpackRefresh, verifyRefresh,
+} from './integrations/node/challenge.mjs';
+
+const { cases } = JSON.parse(execFileSync('premisewire', ['pilot', 'demo'], { encoding: 'utf8' }));
+const caseId = 'run-01-1';
+const { before: a, after: b } = cases.find(x => x.id === caseId);
+const { after: c } = cases.find(x => x.id === 'run-01-2');
+const claim = { status: 'unknown', receipt_current: true };
+const expected = challengeSeal(a, b, caseId, Object.keys(claim));
+const renewal = refreshSeal(a, b, c, caseId, Object.keys(claim));
+const request = encodeChallenge(planChallenge(a, b, caseId, claim));
+const reply = encodeChallenge(answerChallenge(a, b, request));
+const bytes = packRefresh(refreshChallenge(a, b, c, request));
+const packet = encodeChallenge(unpackRefresh(bytes));
+
+let head = c.fingerprint;
+const read = () => head;
+const options = { caseId, claim, expected, renewal, opened: read(), latest: read };
+const result = verifyRefresh(a, request, reply, packet, options);
+assert.deepEqual(result.changed_fields, ['status']);
+assert.deepEqual(result.differences, ['receipt_current']);
+assert.deepEqual(result.exchange.request, planChallenge(a, c, caseId, claim));
+
+head = null;
+const withheld = verifyRefresh(a, request, reply, packet, options);
+assert.equal(withheld.outcome, 'unavailable');
+assert.equal(withheld.exchange, null);
+```
+
+`latest` can be a synchronous callback or a recorded final fingerprint. The callback runs once after the proof checks. Use an explicit `null` when the source is unavailable. Never trust pins extracted from incoming messages. Only a verified `exchange` can become the basis for a later refresh. See [the operational limits](../../docs/refresh.md#observe-the-head-twice) and [wire example](../../docs/refresh-wire.md#test-vector).
