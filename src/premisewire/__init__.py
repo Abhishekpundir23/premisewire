@@ -3,6 +3,7 @@
 from .binary import pack
 from .followup import check_followup
 from .impact import impact
+from .inbox import ReplyInbox
 from .investigation import investigate
 from .model import Event, Policy, Rule, WireError
 from .network import capture_network, explain_network, trace_network, verify_trace
@@ -24,10 +25,11 @@ from .runtime import evaluate
 from .store import Replica
 from .transition import explain_transition
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 __all__ = [
     "Replica",
+    "ReplyInbox",
     "receipt",
     "verify",
     "Event",

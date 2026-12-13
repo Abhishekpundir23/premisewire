@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.9.0
+## What works in 0.10.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -11,6 +11,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
+- A [local inbox](docs/inbox.md) tracks pending reviews across restarts. Concurrent workers can record one checked result per request, replace an outstanding review and see which evidence was current at commit.
 - The [model control](experiments/paired.md) found no verdict advantage over a hand-written release checker. The [transport study](docs/transport-results.md) shows where compact messages help and where cursor traffic overwhelms the gains.
 - The [pilot](docs/pilot.md) is a proposed experiment. No buyer data or revenue is represented in these results.
 
@@ -52,12 +53,16 @@ Across [2,880 local model calls](experiments/receiver/RESULTS.md) on 60 syntheti
 
 In the [delayed reply study](docs/late-results.md), 240 of 450 older replies depended on superseded evidence. Matching only the action missed 93, while rejecting all changed network snapshots sent 185 current replies back for review. Both linked receipts and an independent active-ID queue classified every reply correctly. All methods caught the 58 positive recommendations that lost support. An additional 100 requests tested outages and recovery. A missing source blocked 50 decisions. Verification is read-only and ends at the selected checkpoint.
 
-## Next engineering experiments
-
 ### 9. Record a checked reply exactly once under concurrent updates
 
-Test a local inbox that remembers pending requests across restarts. Have two workers deliver the same response while a writer advances the trusted checkpoint. Require the recorded result and checkpoint to agree in the same transaction. Count duplicate completions, lost requests, stale records and unnecessary retries under interruptions and reordered messages. Compare full replay against retaining only the validated request context. Measure bytes retained, setup and verification time separately. Limit any guarantee to the local record. The host still owns downstream actions, writer authentication and checkpoint publication.
+In the [inbox study](docs/inbox-results.md), two workers competed with a checkpoint publisher across 1,000 simultaneous and 12 ordered trials. The write observer detected no duplicate completions, stale or blocked writes, lost requests or unnecessary retries. The compact checks matched full replay in 550 cases. Keeping validated context used more bytes on short histories and fewer on longer histories. A separate process test interrupted workers on both sides of commit. The guarantee ends at the local database.
 
-### 10. Validate a paid pilot
+## Next engineering experiments
+
+### 10. Recover the handoff after a local decision
+
+Test the gap between saving a decision and notifying a second service. Use two local test stores and a simulated, idempotent recipient. Interrupt the sender before transmission, after receipt and before acknowledgement. Advance the checkpoint while work waits. Count duplicate effects, missed notifications and superseded decisions sent after they lost support. Compare with direct delivery. Specify how long a recipient must remember an ID and what remains impossible without recipient cooperation. Keep the experiment offline.
+
+### 11. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

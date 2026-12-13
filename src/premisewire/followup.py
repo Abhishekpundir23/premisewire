@@ -38,16 +38,7 @@ def _review_step(checked: dict, node: str, proposed: str | None) -> dict:
         raise WireError("followup requires a previously supported recommendation")
     change = checked["nodes"][node]
     current = earlier["receipt"] == later["receipt"]
-    if change["missing"]:
-        action = "request"
-    elif later["status"] == "supported":
-        action = "keep" if current else "refresh"
-    elif later["status"] == "refuted":
-        action = "withdraw"
-    elif later["status"] in ("unknown", "conflict"):
-        action = "pause"
-    else:
-        raise WireError("unexpected decision status")
+    action = _action(later["status"], current, bool(change["missing"]))
 
     return {
         "node": node,
@@ -62,3 +53,16 @@ def _review_step(checked: dict, node: str, proposed: str | None) -> dict:
         "proposed": proposed,
         "matches": None if proposed is None else proposed == action,
     }
+
+
+def _action(status: str | None, current: bool, missing: bool) -> str:
+    """Select a step relative to the original supported recommendation."""
+    if missing:
+        return "request"
+    if status == "supported":
+        return "keep" if current else "refresh"
+    if status == "refuted":
+        return "withdraw"
+    if status in ("unknown", "conflict"):
+        return "pause"
+    raise WireError("unexpected decision status")

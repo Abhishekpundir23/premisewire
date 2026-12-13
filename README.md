@@ -67,6 +67,16 @@ Open `late-replies.html` to replay the two messages arriving out of order. Then 
 
 In [450 synthetic delayed replies](docs/late-results.md), comparing the suggested step alone missed 93 stale citations. Rechecking every changed snapshot flagged 185 current replies. PremiseWire and a conventional dependency queue both identified all 240 stale replies without unnecessary rechecks.
 
+## Can a reply count twice?
+
+Two workers pick up the same QA response. One crashes after saving the result. Another retries just as a new build arrives. The [local inbox](docs/inbox.md) checks the evidence and records a completion in one SQLite transaction. A retry shows the saved decision and how it holds up now. Registering a replacement can also close the original request atomically.
+
+```sh
+PYTHONPATH=src python3 -m examples.inbox_demo > inbox.html
+```
+
+Open `inbox.html` to move the build update or restart between workers. The [experiment](docs/inbox-results.md) compares full replay with the inbox and checks the actual writes during 1,000 simultaneous trials. The guarantee covers the local record in one database. External actions remain the host's responsibility.
+
 ## Check what changed after a rerun
 
 A workflow reports success after a rerun. Two failures cleared, but the required Package job is missing from this attempt. Should a second agent trust the earlier package check? Generate an offline report and open it in your browser.
@@ -193,7 +203,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.9.0
+## Scope of v0.10.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

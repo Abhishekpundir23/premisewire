@@ -109,6 +109,38 @@ def _network_commands(commands):
         )
 
 
+def _inbox_commands(commands):
+    inbox = commands.add_parser("inbox", help="record verified replies in a local SQLite file")
+    ops = inbox.add_subparsers(dest="operation", required=True)
+    for name, help_text in (
+        ("publish", "install a trusted checkpoint, starting at revision 0"),
+        ("checkpoint", "read the installed revision and fingerprint"),
+        ("register", "remember a pending request for the installed snapshot"),
+        ("deliver", "check a reply and complete a request once"),
+        ("status", "look up a request and its historical completion"),
+        ("pending", "recover outstanding request IDs and review fingerprints"),
+    ):
+        cmd = ops.add_parser(name, help=help_text)
+        cmd.add_argument("database", help="path to a local inbox database")
+        if name in ("publish", "deliver"):
+            cmd.add_argument(
+                "file", help="network document" if name == "publish" else "canonical reply JSON"
+            )
+            cmd.add_argument("--expect-revision", type=int, required=name == "publish")
+        if name == "register":
+            cmd.add_argument("before")
+            cmd.add_argument("reviewed")
+            cmd.add_argument("node")
+            cmd.add_argument("--replaces", metavar="ID", help="close a pending request atomically")
+        if name in ("publish", "register"):
+            cmd.add_argument("--unavailable", action="append", default=[], metavar="NODE")
+        if name in ("register", "deliver", "status"):
+            cmd.add_argument("--request", required=True, help="host-selected request ID")
+        if name == "pending":
+            cmd.add_argument("--after", metavar="ID")
+            cmd.add_argument("--limit", type=int, default=100)
+
+
 def _parser():
     parser = argparse.ArgumentParser(
         prog="premisewire", description="Share, query and replay agent evidence"
@@ -116,6 +148,7 @@ def _parser():
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="action", required=True)
     _network_commands(commands)
+    _inbox_commands(commands)
     for action, help_text in (
         ("from-github", "convert a gh run view export to an evidence document"),
         ("capture-github", "capture required checks from a specific GitHub run attempt"),
@@ -236,6 +269,43 @@ def _write_network_json(value):
     sys.stdout.buffer.write(canonical(value).encode("utf-8") + b"\n")
 
 
+def _inbox_run(args):
+    from .inbox import ReplyInbox
+    from .reply import MAX_REPLY
+
+    inbox = ReplyInbox(args.database)
+    op = args.operation
+    if op == "publish":
+        result = inbox.publish(
+            _read(args.file), expected_revision=args.expect_revision, unavailable=args.unavailable
+        )
+    elif op == "checkpoint":
+        result = inbox.checkpoint()
+    elif op == "register":
+        if args.before == args.reviewed == "-":
+            raise WireError("at most one registration input can use stdin")
+        result = inbox.register(
+            _read(args.before),
+            _read(args.reviewed),
+            args.node,
+            request=args.request,
+            unavailable=args.unavailable,
+            replaces=args.replaces,
+        )
+    elif op == "deliver":
+        result = inbox.deliver(
+            _read_bytes(args.file, MAX_REPLY),
+            request=args.request,
+            expected_revision=args.expect_revision,
+        )
+    elif op == "pending":
+        result = inbox.pending(after=args.after, limit=args.limit)
+    else:
+        result = inbox.status(args.request)
+    _write_network_json(result)
+    return int(op == "deliver" and result["outcome"] != "recorded")
+
+
 def _reply_run(args):
     from .reply import MAX_REPLY, issue_reply, verify_reply
 
@@ -327,6 +397,8 @@ def _network_run(args):
 
 def run(args):
     action = args.action
+    if action == "inbox":
+        return _inbox_run(args)
     if action in ("reply", "verify-reply"):
         return _reply_run(args)
     if action in ("network", "trace", "why-network", "verify-trace", "mcp-trace", "followup"):

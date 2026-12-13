@@ -107,25 +107,31 @@ def verify_reply(
     # two endpoints, including changes on paths with alternative support.
     step = _review_step(_compare_captures(start, end, new), node, None)
     change = _compare_captures(at_review, end, new)["nodes"][node]
-    receipt = end["nodes"][node]["receipt"]
-    current = issued["reviewed_receipt"] == receipt
+    return _delivery(issued, end, step["action"], change["origins"], change["missing"])
+
+
+def _delivery(issued: dict, end: dict, action: str, origins: list, missing: list) -> dict:
+    """Represent a recheck identically for full replay and the persistent inbox."""
+    node = issued["node"]
+    latest = end["nodes"][node]
+    current = issued["reviewed_receipt"] == latest["receipt"]
     return {
         "format": "premisewire/delivery/1",
-        "request": request,
+        "request": issued["request"],
         "node": node,
-        "before_snapshot": start["fingerprint"],
-        "reviewed_snapshot": at_review["fingerprint"],
+        "before_snapshot": issued["before_snapshot"],
+        "reviewed_snapshot": issued["reviewed_snapshot"],
         "latest_snapshot": end["fingerprint"],
         "reviewed_receipt": issued["reviewed_receipt"],
-        "latest_receipt": receipt,
+        "latest_receipt": latest["receipt"],
         "reviewed_status": issued["status"],
-        "latest_status": step["after"],
+        "latest_status": latest["status"],
         "issued_action": issued["action"],
-        "required_action": step["action"],
-        "same_snapshot": at_review["fingerprint"] == end["fingerprint"],
-        "same_action": issued["action"] == step["action"],
-        "state": "blocked" if change["missing"] else "current" if current else "stale",
+        "required_action": action,
+        "same_snapshot": issued["reviewed_snapshot"] == end["fingerprint"],
+        "same_action": issued["action"] == action,
+        "state": "blocked" if missing else "current" if current else "stale",
         "current": current,
-        "origins": change["origins"],
-        "missing": change["missing"],
+        "origins": origins,
+        "missing": missing,
     }

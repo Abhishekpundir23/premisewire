@@ -15,7 +15,7 @@ When an older answer arrives after a newer one, the two may suggest exactly the 
 
 All four policies detected all 58 cases in which a previously supported answer lost support. The 36 missed positive replies were still supported with **obsolete citations**. The remaining 57 action-only misses were 39 repeats of `pause` and 18 of `withdraw`. In four of those pauses the verdict changed between unknown and conflict. Overall, 115 stale replies preserved the same verdict.
 
-The newer replies were current in all 450 controls. Substituting the newer request ID while verifying the older reply failed all 450 times, even for matching snapshots. These are checks of expected request identity. The library does not maintain a queue or consume replies.
+The newer replies were current in all 450 controls. Substituting the newer request ID while verifying the older reply failed all 450 times, even for matching snapshots. These are checks of expected request identity. This experiment used the stateless verifier. The separate [local inbox experiment](inbox-results.md) tests recording a reply under concurrent updates.
 
 ## Missing sources and recovery
 

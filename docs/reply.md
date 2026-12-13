@@ -74,6 +74,6 @@ Use `expected_latest=pin` or `--expect-latest PIN` when an independent authority
 
 The [Node.js client](../integrations/node/README.md#verify-a-delayed-reply) accepts two verified traces with the same baseline and three independently trusted capture fingerprints. Its host must establish ordered writer histories. The [MCP trace server](mcp.md#return-a-reply-for-later-delivery) can expose a host-selected reply to an agent without letting it select the request or source files.
 
-This is a read-only check. The host authenticates senders, chooses authoritative snapshots, tracks pending requests and handles duplicate deliveries. A matching digest cannot establish identity or prove someone read the evidence. A successful check grants no approval and consumes no request. If the underlying state can change before recording a decision, compare the checkpoint again inside the host's write transaction.
+The `verify_reply` function is a read-only check. Use the [local inbox](inbox.md) when several workers need to record one result across retries or restarts. The host authenticates senders, chooses authoritative snapshots, tracks pending requests and handles duplicate deliveries. A matching digest cannot establish identity or prove someone read the evidence. A successful check grants no approval and consumes no request. If the underlying state can change before recording a decision, compare the checkpoint again inside the host's write transaction.
 
 [Inspect the comparison against action-only, whole-snapshot and dependency-aware checks](late-results.md).

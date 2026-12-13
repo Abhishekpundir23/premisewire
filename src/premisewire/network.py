@@ -135,14 +135,26 @@ def _pair(before: str, after: str) -> tuple[_Network, _Network]:
 
 def _check_extension(old: _Network, new: _Network) -> None:
     """Check every writer, including those outside the selected decision."""
-    if old.name != new.name or old.nodes.keys() != new.nodes.keys():
+    _check_prefixes(old.name, _prefixes(old), new)
+
+
+def _prefixes(network: _Network) -> dict:
+    """The information needed to validate a successor without storing evidence."""
+    return {
+        name: [node.goal, node.uses, node.log.pid, node.log.cursor()]
+        for name, node in network.nodes.items()
+    }
+
+
+def _check_prefixes(network_name: str, prefixes: dict, new: _Network) -> None:
+    if network_name != new.name or prefixes.keys() != new.nodes.keys():
         raise WireError("expected the same network and node names")
-    for name, a in old.nodes.items():
-        b = new.nodes[name]
-        if (a.goal, a.uses, a.log.pid) != (b.goal, b.uses, b.log.pid):
+    for name, (goal, uses, policy, cursor) in prefixes.items():
+        node = new.nodes[name]
+        if (goal, uses, policy) != (node.goal, node.uses, node.log.pid):
             raise WireError(f"node {name}: changed goal, links or policy")
         try:
-            b.log.check_prefix(a.log.cursor())
+            node.log.check_prefix(cursor)
         except WireError as exc:
             raise WireError(f"node {name}: earlier history is not a prefix: {exc}") from exc
 
@@ -296,13 +308,18 @@ def explain_network(
     }
 
 
-def _explain(old: _Network, new: _Network, target: str, absent: set[str]) -> dict:
-    if not isinstance(target, str) or target not in new.nodes:
-        raise WireError("expected a declared target node")
+def _scope(new: _Network, target: str) -> set[str]:
     needed = {target}
     for name, node in reversed(new.nodes.items()):
         if name in needed:
             needed.update(node.uses.values())
+    return needed
+
+
+def _explain(old: _Network, new: _Network, target: str, absent: set[str]) -> dict:
+    if not isinstance(target, str) or target not in new.nodes:
+        raise WireError("expected a declared target node")
+    needed = _scope(new, target)
     if missing := sorted(needed & absent):
         raise WireError("cannot explain a decision with unavailable nodes: " + ", ".join(missing))
 
