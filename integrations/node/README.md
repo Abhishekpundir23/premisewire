@@ -222,3 +222,28 @@ verifyAcceptanceAck(ackWire, ...trusted);
 Pass canonical UTF-8 text or bytes with at most one final LF. Both traces start at the same baseline. The host verifies that each writer’s log extends from baseline through review to acceptance and supplies the three independent fingerprints, expected route and positive safe integer revision from the authority’s transaction. Authenticate the authority and archive separately. The ID is reproducible from the trusted inputs.
 
 `verifyAcceptance` returns a delivery check only when the reply was current at that revision. `verifyAcceptanceAck` checks the same history and returns `true` for the matching archive acknowledgement. Both throw on a mismatch, stale receipt or unavailable dependency at acceptance. These checks are read-only. The archive must still persist the record and deduplicate retries before acknowledging. A matching message alone cannot establish that a transaction committed or that the decision remains current today.
+
+## Check whether an archived decision still applies
+
+Use `assessAcceptance` when a recipient needs both the historical answer and a fresh assessment. Reuse the `trusted` acceptance arguments above and add a trace from the **same baseline** to the latest publication, its trusted fingerprint and its revision.
+
+```js
+import { assessAcceptance } from './integrations/node/temporal.mjs';
+
+const report = assessAcceptance(recordWire, ...trusted, latestTraceWire, latestPin, latestRevision);
+console.log(report.at_acceptance.decision, report.now.decision);
+
+const offline = assessAcceptance(recordWire, ...trusted, null, null, null);
+console.log(offline.now.availability, offline.now.decision); // authority_unreachable wait
+```
+
+The host must authenticate the authority and verify **each writer’s ordered history** from baseline to review, review to acceptance and acceptance to latest. Three traces sharing a baseline cannot prove that the latest history extends the accepted one. The latest revision must be a safe integer at least as large as the acceptance revision. An equal revision requires the same fingerprint. Pass three explicit nulls only when the authority is unreachable. The reader still verifies the historical record in that case.
+
+| Current evidence | `now.decision` |
+| --- | --- |
+| Supported by the exact accepted evidence | `rely` |
+| Supported with different evidence | `refresh` |
+| Refuted, conflicting or unknown | `reject` |
+| A required source is missing or the authority is unreachable | `wait` |
+
+On missing inputs, `now.missing` names the unavailable dependencies. If the authority is unreachable, it is empty. Both cases return `same_evidence: null`. This read-only comparison covers the supplied publication. A later correction can still arrive before an external action.

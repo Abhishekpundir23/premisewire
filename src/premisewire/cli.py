@@ -116,17 +116,27 @@ def _archive_commands(commands):
     ops = archive.add_subparsers(dest="operation", required=True)
     for name, help_text in (
         ("verify", "replay an acceptance against trusted historical evidence"),
+        ("assess", "compare an archived review with a trusted current publication"),
         ("record", "verify and archive an authority decision once"),
         ("get", "look up the original archived decision"),
         ("ack", "recover an archive acknowledgement"),
     ):
         cmd = ops.add_parser(name, help=help_text)
-        if name != "verify":
+        if name not in ("verify", "assess"):
             cmd.add_argument("database", help="path to a separate acceptance log")
         cmd.add_argument("--authority", required=True)
         cmd.add_argument("--destination", required=True)
         cmd.add_argument("--request", required=True)
-        if name in ("record", "verify"):
+        if name == "assess":
+            live = cmd.add_mutually_exclusive_group(required=True)
+            live.add_argument("--latest", help="trusted current network from the same authority")
+            live.add_argument(
+                "--unreachable", action="store_true", help="no current authority read"
+            )
+            cmd.add_argument("--latest-revision", type=int, help="required with --latest")
+            cmd.add_argument("--latest-unavailable", action="append", default=[], metavar="NODE")
+            cmd.add_argument("--expect-latest", help="independent latest fingerprint")
+        if name in ("record", "verify", "assess"):
             cmd.add_argument("file", help="canonical acceptance JSON or -")
             cmd.add_argument("--node", required=True)
             cmd.add_argument(
@@ -366,7 +376,14 @@ def _archive_run(args):
         if result is None:
             return 1
     else:
-        if [args.file, args.before, args.reviewed, args.accepted].count("-") > 1:
+        inputs = [
+            args.file,
+            args.before,
+            args.reviewed,
+            args.accepted,
+            getattr(args, "latest", None),
+        ]
+        if inputs.count("-") > 1:
             raise WireError("at most one archive input can use stdin")
         wire = _read_bytes(args.file, MAX_ACCEPTANCE)
         trusted = dict(
@@ -379,7 +396,18 @@ def _archive_run(args):
             reviewed_unavailable=args.reviewed_unavailable,
             unavailable=args.unavailable,
         )
-        if args.operation == "verify":
+        if args.operation == "assess":
+            from .temporal import assess_acceptance
+
+            result = assess_acceptance(
+                wire,
+                **trusted,
+                latest=None if args.unreachable else _read(args.latest),
+                latest_revision=args.latest_revision,
+                latest_unavailable=args.latest_unavailable,
+                expected_latest=args.expect_latest,
+            )
+        elif args.operation == "verify":
             result = {
                 **route,
                 "revision": args.revision,

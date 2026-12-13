@@ -25,15 +25,17 @@ from .reply import issue_reply, verify_reply
 from .review import review
 from .runtime import evaluate
 from .store import Replica
+from .temporal import assess_acceptance
 from .transition import explain_transition
 
-__version__ = "0.13.0"
+__version__ = "0.14.0"
 
 __all__ = [
     "Replica",
     "ReplyInbox",
     "AcceptanceLog",
     "verify_acceptance",
+    "assess_acceptance",
     "receipt",
     "verify",
     "Event",
