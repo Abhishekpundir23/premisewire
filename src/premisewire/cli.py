@@ -15,6 +15,7 @@ from . import (
     explain_transition,
     impact,
     investigate,
+    issue_checkpoint,
     load_packet,
     pack,
     packet,
@@ -22,6 +23,7 @@ from . import (
     render,
     review,
 )
+from .checkpoint import MAX_CHECKPOINT, SCOPES
 from .followup import PROPOSALS
 from .protocol import MAX_BYTES, MAX_PACKET, decode
 from .receipt import receipt, verify
@@ -110,6 +112,14 @@ def _network_commands(commands):
 
 
 def _inbox_commands(commands):
+    authority = commands.add_parser(
+        "issue-checkpoint", help="read an independent authority checkpoint for a target"
+    )
+    authority.add_argument("file", help="trusted network document or -")
+    authority.add_argument("node", help="expected target node")
+    authority.add_argument("--scope", choices=SCOPES, default="dependencies")
+    authority.add_argument("--epoch", type=int, help="authority counter for ordered requests")
+    authority.add_argument("--unavailable", action="append", default=[], metavar="NODE")
     inbox = commands.add_parser("inbox", help="record verified replies in a local SQLite file")
     ops = inbox.add_subparsers(dest="operation", required=True)
     for name, help_text in (
@@ -135,6 +145,8 @@ def _inbox_commands(commands):
             )
         if name in ("publish", "deliver", "receive-notice"):
             cmd.add_argument("--expect-revision", type=int, required=name == "publish")
+        if name == "receive-notice":
+            cmd.add_argument("--checkpoint", help="canonical JSON from an independent authority")
         if name == "prepare-notice":
             cmd.add_argument("--wire", action="store_true", help="emit only a ready notice")
         if name == "register":
@@ -142,6 +154,12 @@ def _inbox_commands(commands):
             cmd.add_argument("reviewed")
             cmd.add_argument("node")
             cmd.add_argument("--replaces", metavar="ID", help="close a pending request atomically")
+            cmd.add_argument(
+                "--guard", choices=SCOPES, help="require this checkpoint scope on receipt"
+            )
+            cmd.add_argument(
+                "--ordered", action="store_true", help="remember the highest authority epoch seen"
+            )
             route = cmd.add_mutually_exclusive_group()
             route.add_argument(
                 "--notify", metavar="DESTINATION", help="queue a notice on completion"
@@ -308,14 +326,22 @@ def _inbox_run(args):
             replaces=args.replaces,
             notify=args.notify,
             receive=args.receive,
+            guard=args.guard,
+            ordered=args.ordered,
         )
     elif op in ("deliver", "receive-notice"):
-        receive = inbox.deliver if op == "deliver" else inbox.receive_notice
-        result = receive(
-            _read_bytes(args.file, MAX_REPLY),
-            request=args.request,
-            expected_revision=args.expect_revision,
-        )
+        if op == "receive-notice" and args.checkpoint == args.file == "-":
+            raise WireError("only one of notice and checkpoint can use stdin")
+        wire = _read_bytes(args.file, MAX_REPLY)
+        if op == "deliver":
+            result = inbox.deliver(
+                wire, request=args.request, expected_revision=args.expect_revision
+            )
+        else:
+            pin = None if args.checkpoint is None else _read_bytes(args.checkpoint, MAX_CHECKPOINT)
+            result = inbox.receive_notice(
+                wire, request=args.request, expected_revision=args.expect_revision, checkpoint=pin
+            )
         _write_network_json(result)
         return int(result["outcome"] != "recorded")
     elif op in ("pending", "outbox"):
@@ -436,6 +462,17 @@ def _network_run(args):
 
 def run(args):
     action = args.action
+    if action == "issue-checkpoint":
+        _write_network_json(
+            issue_checkpoint(
+                _read(args.file),
+                args.node,
+                scope=args.scope,
+                unavailable=args.unavailable,
+                epoch=args.epoch,
+            )
+        )
+        return 0
     if action == "inbox":
         return _inbox_run(args)
     if action in ("reply", "verify-reply"):

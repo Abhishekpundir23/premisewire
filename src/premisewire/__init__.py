@@ -1,6 +1,7 @@
 """A portable language for agent observations, rule evaluation and corrections."""
 
 from .binary import pack
+from .checkpoint import issue_checkpoint
 from .followup import check_followup
 from .impact import impact
 from .inbox import ReplyInbox
@@ -25,7 +26,7 @@ from .runtime import evaluate
 from .store import Replica
 from .transition import explain_transition
 
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 
 __all__ = [
     "Replica",
@@ -46,6 +47,7 @@ __all__ = [
     "explain_transition",
     "impact",
     "investigate",
+    "issue_checkpoint",
     "issue_reply",
     "load_packet",
     "make_event",

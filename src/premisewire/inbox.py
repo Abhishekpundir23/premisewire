@@ -7,6 +7,7 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from .checkpoint import GUARDED_APPLICATION, SCOPES, _enable_guard, _gate, _index, _parse_packet
 from .followup import _action
 from .handoff import (
     HANDOFF_APPLICATION,
@@ -84,7 +85,7 @@ class _Request:
             "state": "pending" if self.completion is None else "completed",
             "completion": self.completion,
         }
-        for key in ("notify", "receive", "replaces"):
+        for key in ("notify", "receive", "guard", "ordered", "replaces"):
             if key in self.context:
                 result[key] = self.context[key]
         if self.superseded_by is not None:
@@ -103,11 +104,13 @@ def _lookup(db: sqlite3.Connection, request: str) -> _Request:
     return _Request(json.loads(row[0]), None if row[1] is None else json.loads(row[1]), row[2])
 
 
-def _replace(db: sqlite3.Connection, previous: str, context: dict) -> None:
-    old = _lookup(db, previous)
+def _replace(db: sqlite3.Connection, old: _Request, context: dict) -> None:
+    previous = context["replaces"]
     issued = context["issued"]
     if any(old.context.get(k) != context.get(k) for k in ("notify", "receive")):
         raise WireError("replacement requires the same notification role and destination")
+    if any(old.context.get(k) != context.get(k) for k in ("guard", "ordered")):
+        raise WireError("replacement requires the same checkpoint scope and ordering")
     original = old.context["issued"]
     if any(issued[k] != original[k] for k in ("node", "before_snapshot")):
         raise WireError("replacement requires the same target and baseline")
@@ -139,7 +142,12 @@ def _check_page(after: str | None, limit: int) -> None:
         raise WireError("page size must be between 1 and 1000")
 
 
-def _record(db: sqlite3.Connection, saved: _Request, expected_revision: int | None) -> dict:
+def _record(
+    db: sqlite3.Connection,
+    saved: _Request,
+    expected_revision: int | None,
+    checkpoint: dict | None = None,
+) -> dict:
     """Only call after matching the complete incoming message under the writer lock."""
     context, completion = saved.context, saved.completion
     request = context["issued"]["request"]
@@ -147,14 +155,23 @@ def _record(db: sqlite3.Connection, saved: _Request, expected_revision: int | No
     if expected_revision is not None:
         _expect(expected_revision, revision)
     delivery = _recheck(context, head["capture"])
+    if ("guard" in context) != (checkpoint is not None):
+        raise WireError("checkpoint required exactly for guarded requests")
+    gate = _gate(db, context, head["capture"], checkpoint) if checkpoint is not None else None
     if saved.superseded_by is not None:
         outcome = "superseded"
     elif completion is not None:
         outcome = "duplicate"
+    elif gate is not None and gate["state"] != "ready":
+        outcome = "held"
     elif not delivery["current"]:
         outcome = delivery["state"]
     else:
         completion = {"revision": revision, "delivery": delivery}
+        if gate is not None:
+            completion["checkpoint"] = gate["checkpoint"]
+            if "epoch" in gate:
+                completion["epoch"] = gate["epoch"]
         changed = db.execute(
             """UPDATE requests SET completion=? WHERE request=?
                AND completion IS NULL AND superseded_by IS NULL""",
@@ -174,6 +191,8 @@ def _record(db: sqlite3.Connection, saved: _Request, expected_revision: int | No
         "delivery": delivery,
         "completion": completion,
     }
+    if gate is not None:
+        result["gate"] = gate
     if saved.superseded_by is not None:
         result["superseded_by"] = saved.superseded_by
     return result
@@ -202,7 +221,7 @@ class ReplyInbox:
                 db.execute("PRAGMA foreign_keys=ON")
                 db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
                 app = db.execute("PRAGMA application_id").fetchone()[0]
-                if app not in (_APPLICATION, HANDOFF_APPLICATION):
+                if app not in (_APPLICATION, HANDOFF_APPLICATION, GUARDED_APPLICATION):
                     if (
                         app
                         or not create
@@ -240,6 +259,8 @@ class ReplyInbox:
                     for name, node in prior["nodes"].items()
                 }
                 _check_prefixes(prior["name"], prefixes, network)
+            if db.execute("PRAGMA application_id").fetchone()[0] == GUARDED_APPLICATION:
+                _index(db, network)
             db.execute(
                 """INSERT INTO checkpoint VALUES (1, ?, ?)
                    ON CONFLICT(singleton) DO UPDATE SET
@@ -265,6 +286,8 @@ class ReplyInbox:
         replaces: str | None = None,
         notify: str | None = None,
         receive: str | None = None,
+        guard: str | None = None,
+        ordered: bool = False,
     ) -> dict:
         """Bind a new ID, optionally replacing a pending review in the same transaction."""
         old, middle = _pair(before, reviewed)
@@ -273,11 +296,26 @@ class ReplyInbox:
         issued = _issue(_compare_captures(start, at_review, middle), node, request)
         local = {name: at_review["nodes"][name]["local"] for name in _scope(middle, node)}
         context = {"issued": issued, "local": local, **_route(notify, receive)}
+        if type(ordered) is not bool or (ordered and guard is None):
+            raise WireError("ordered receipt requires a checkpoint scope")
+        if ordered:
+            context["ordered"] = True
+        if guard is not None:
+            if receive is None or not isinstance(guard, str) or guard not in SCOPES:
+                raise WireError("a valid checkpoint scope requires a receiving request")
+            context["guard"] = guard
         if replaces is not None:
             if not isinstance(replaces, str) or not NAME.fullmatch(replaces) or replaces == request:
                 raise WireError("expected a distinct request identifier to replace")
             context["replaces"] = replaces
         with self._transaction(write=True) as db:
+            previous = _lookup(db, replaces) if replaces is not None else None
+            if ordered:
+                # Even a late check on a retired ID can carry a newer authority
+                # observation. Share one counter across the replacement chain.
+                context["epoch_root"] = (
+                    previous.context.get("epoch_root", request) if previous else request
+                )
             if db.execute("SELECT 1 FROM requests WHERE request=?", (request,)).fetchone():
                 existing = _lookup(db, request)
                 if existing.context != context:
@@ -288,12 +326,14 @@ class ReplyInbox:
                 raise WireError("review differs from the published checkpoint")
             if notify is not None or receive is not None:
                 _enable(db)
+            if guard is not None:
+                _enable_guard(db, middle)
             db.execute(
                 "INSERT INTO requests (request, context) VALUES (?, ?)",
                 (request, canonical(context)),
             )
-            if replaces is not None:
-                _replace(db, replaces, context)
+            if previous is not None:
+                _replace(db, previous, context)
             return _Request(context).status()
 
     def status(self, request: str) -> dict:
@@ -366,15 +406,21 @@ class ReplyInbox:
             }
 
     def receive_notice(
-        self, notice: dict | str | bytes, *, request: str, expected_revision: int | None = None
+        self,
+        notice: dict | str | bytes,
+        *,
+        request: str,
+        expected_revision: int | None = None,
+        checkpoint: dict | str | bytes | None = None,
     ) -> dict:
-        """Record the recipient's local effect once, checking its own evidence."""
+        """Check the notice and a guarded request's independent authority checkpoint."""
+        pin = None if checkpoint is None else _parse_packet(checkpoint)
         with self._transaction(write=True) as db:
             saved = _lookup(db, request)
             expected = _notice(saved.context, "receive")
             if not _matches(notice, expected):
                 raise WireError("notice differs from the expected destination or review")
-            result = _record(db, saved, expected_revision)
+            result = _record(db, saved, expected_revision, pin)
             result["ack"] = _ack(expected) if result["completion"] is not None else None
             if saved.superseded_by is not None:
                 result["retirement"] = _retirement(expected)

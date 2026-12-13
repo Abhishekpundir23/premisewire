@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.11.0
+## What works in 0.12.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -13,6 +13,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
 - A [local inbox](docs/inbox.md) tracks pending reviews across restarts. Concurrent workers can record one checked result per request, replace an outstanding review and see which evidence was current at commit.
 - [Two-service handoffs](docs/handoff.md) save a notification with a local decision. A cooperating recipient checks it against its own current evidence and can answer a lost acknowledgement without repeating the effect. Node.js verifies the records independently.
+- A [guarded desk](docs/checkpoint.md) can require a minimum history from an independent authority. It can track only writers allowed to influence a decision and remember out-of-order answers across failures and replacement requests.
 - The [model control](experiments/paired.md) found no verdict advantage over a hand-written release checker. The [transport study](docs/transport-results.md) shows where compact messages help and where cursor traffic overwhelms the gains.
 - The [pilot](docs/pilot.md) is a proposed experiment. No buyer data or revenue is represented in these results.
 
@@ -62,12 +63,16 @@ In the [inbox study](docs/inbox-results.md), two workers competed with a checkpo
 
 In the [handoff experiment](docs/handoff-results.md), a conventional two-sided check and PremiseWire each saved all ten eligible decisions across 13 synchronized schedules with zero duplicate, stale or blocked writes. Both recovered an earlier acknowledgement without transmitting an obsolete decision. When a correction was visible only to the sender after transmission, all six methods recorded an outdated result at the recipient. The offline example uses two independent databases and a cooperative reader.
 
-## Next engineering experiments
-
 ### 11. Know when the recipient should wait
 
-A desk behind the authoritative history can accept a superseded recommendation. Compare its local view with an independently supplied minimum writer checkpoint, a whole-network fingerprint and a checkpoint limited to the target's dependencies. Advance relevant and unrelated writers during transit. Include forks, missing sources, already-ahead recipients, delayed publication and a correction after the authority is read. Count stale effects, unnecessary holds, missed work, extra bytes and time to resume against ordinary application checks. Establish exactly which ordering each method guarantees. Use offline simulations and saved build observations.
+In the [checkpoint study](docs/checkpoint-results.md), all 14 eligible decisions were recorded when the desk checked only writers whose permissions could affect the goal. A fixed application matched the result with fewer bytes. Remembering the largest authority counter prevented eight outdated writes on reordered retries. A correction after the authority read still escaped every method.
 
-### 12. Validate a paid pilot
+## Next engineering experiments
+
+### 12. Decide at the authority
+
+Test a cooperating authority that serializes corrections and acceptance in one local transaction. Compare with a second read before writing and a conventional database transaction. Give the recipient a recoverable, idempotent record of the authority's decision. Separate the time of acceptance from later delivery. Race relevant and unrelated changes, dropped replies, restarts, duplicate submissions, unavailable authorities and corrections after acceptance. Count invalid commits at the authority, lost or duplicated records, needless retries, extra round trips and recovery time. Keep this offline. A remote action outside the transaction has its own failure window.
+
+### 13. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

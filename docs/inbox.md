@@ -79,7 +79,7 @@ The CLI equivalent for registering the replacement is `premisewire inbox registe
 | `blocked` | 1 | The request remains pending. | Restore the sources in `delivery.missing`, publish and retry. |
 | Error | 2 | No successful delivery result was returned. | Check stderr. After an interruption, look up the ID or retry it. |
 
-`delivery` uses the same [fields as full replay](reply.md#read-the-result). `revision` identifies the latest checkpoint consulted **inside this transaction**. `completion` is either null or the original `{revision, delivery}` pair. A newer publication may commit before the caller sees a result. No check grants release permission.
+`delivery` uses the same [fields as full replay](reply.md#read-the-result). `revision` identifies the latest checkpoint consulted **inside this transaction**. `completion` is either null or the original `{revision, delivery}` pair. [Guarded receipts](checkpoint.md) also store the authority checkpoint digest and, for ordered requests, its epoch. A newer publication may commit before the caller sees a result. No check grants release permission.
 
 ## Operating rules
 
@@ -94,6 +94,6 @@ The CLI equivalent for registering the replacement is `premisewire inbox registe
 
 The SQLite file is trusted and private. It contains the latest evaluated network, writer cursors, the expected replies, relevant local evidence hashes and completion records. Raw observations stay with the host. Keep the underlying histories separately for audits. IDs, topology, verdicts and hashes can still be sensitive. Protect the directory, use a local filesystem with reliable SQLite locking and keep backups consistent. There is no automatic expiry. Deleting, forking or restoring an older file can lose deduplication history.
 
-The host authenticates participants and chooses checkpoints. Use the [optional handoff protocol](handoff.md) to queue a notice for a cooperating recipient when the local result commits. A routed replacement must keep the same role and destination. The inbox is a Python and CLI feature. MCP tools remain read-only. A local commit cannot make an arbitrary external action happen exactly once.
+The host authenticates participants and chooses checkpoints. Use the [optional handoff protocol](handoff.md) to queue a notice for a cooperating recipient when the local result commits. A routed replacement must keep the same role, destination and checkpoint settings. The inbox is a Python and CLI feature. MCP tools remain read-only. A local commit cannot make an arbitrary external action happen exactly once.
 
 [Read the concurrency checks and storage comparison](inbox-results.md).

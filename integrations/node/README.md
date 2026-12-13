@@ -161,3 +161,44 @@ if (expectedOutcome === 'acknowledged') {
 `verifyNotice` returns the same delivery check as `verifyReply`. An exact message can still be stale or blocked at the recipient. An acknowledgement states that the recipient committed the effect. A retirement states that the recipient replaced the pending request before it took effect. `verifyAcknowledgement` and `verifyRetirement` each return `true` only for the expected response bound to the original review, even after a later correction. They reject each other’s messages. All three checks throw on a mismatched message or pin.
 
 Authenticate the sender and recipient separately. Anyone with the review and destination can calculate the ID. The host supplies independent pins, verifies every writer’s history from baseline through review to the latest checkpoint, and determines availability. The recipient must check freshness and persist its local effect and deduplication record in one transaction. Keep the record for as long as retries can arrive. A sender should persist its obligation until it receives an authenticated acknowledgement or retirement. Keep these outcomes distinct in the sender’s records. The Node checks write nothing, issue no messages and cannot prove that another service committed an effect.
+
+## Check the recipient’s writer histories
+
+Before accepting a notice, compare two independently authenticated `premisewire/checkpoint/1` packets from Python’s `issue_checkpoint`. The authority supplies a minimum history. The recipient supplies its own current checkpoint for the same node and scope. The host chooses both sources, the registered target and the required scope. Pass canonical UTF-8 bytes or text up to 256 KiB per packet, with at most one trailing LF.
+
+```js
+import { checkCheckpoint } from './integrations/node/checkpoint.mjs';
+
+// localChains holds each writer’s ordered event hashes at the local checkpoint.
+const gate = checkCheckpoint(
+  authorityWire, localWire, 'qa', 'dependencies',
+  (name, writer, sequence) => localChains.get(name).get(writer)[sequence - 1]
+);
+console.log(gate.state, gate.behind, gate.fork, gate.unavailable);
+```
+
+| Scope | Required match |
+| --- | --- |
+| `inputs` | Writer prefixes for every writer permitted to affect the target or an upstream decision |
+| `dependencies` | All writer prefixes on the target and its upstream nodes |
+| `network` | All writer prefixes in the network |
+| `snapshot` | Exact network fingerprint, including availability |
+
+For a longer local history, `prefixAt(name, writer, sequence)` must synchronously return the recipient’s lowercase SHA-256 digest at that one-based writer position. Read it from the same trusted local history that produced `localWire`. A differing digest gives `fork`. A missing or malformed proof throws. Empty authority histories, equal positions and snapshot checks need no callback.
+
+The host must validate the network, policy and complete writer set used for the local packet. This reader can compare two sets but cannot detect shared omissions. A `ready` result covers only the supplied authority checkpoint. Later corrections can still arrive. Check the notice against the same local state and persist the verified effect once within a transaction. This comparator neither reads the underlying logs nor changes an inbox.
+
+### Remember ordered authority observations
+
+For an ordered request the trusted issuer supplies an integer `epoch` from 1 through `Number.MAX_SAFE_INTEGER` in the authority packet. Keep the local packet unnumbered. Choose the mode from the host’s registration. Call the ordinary comparator with five arguments, or pass a sixth argument for ordered checks. Use `null` only on the first observation.
+
+```js
+// Within the host's transaction, read the highest pair saved for the whole replacement chain.
+const highest = readHighest(originalRequest); // null or { epoch, checkpoint }
+const gate = checkCheckpoint(authorityWire, localWire, node, scope, prefixAt, highest);
+if (highest === null || gate.epoch > highest.epoch) {
+  saveHighest(originalRequest, { epoch: gate.epoch, checkpoint: gate.checkpoint });
+}
+```
+
+The host must serialize this check with receipt and persist a higher pair even when delivery is held. An older packet returns `state="older"` and keeps its comparison details. `minimum_epoch` reports the greatest epoch observed, while `checkpoint` always hashes the incoming authority packet, including its epoch. Keep the saved pair intact on older attempts. A different digest at the saved epoch throws. When replacing a pending ordered request, bind it to the same original request in the same transaction. A delayed check against a retired ID must still advance the shared pair. These checks prevent a return to an earlier observation and cannot reveal a correction the host has yet to receive.

@@ -2,6 +2,7 @@
 
 import sqlite3
 
+from .checkpoint import GUARDED_APPLICATION
 from .model import WireError
 from .protocol import NAME, _hash
 
@@ -27,7 +28,10 @@ def _route(notify: str | None, receive: str | None) -> dict:
 def _enable(db: sqlite3.Connection) -> None:
     # Opt in on the first routed registration. Older clients must refuse this
     # file rather than bypassing the receive check or forgetting to enqueue.
-    if db.execute("PRAGMA application_id").fetchone()[0] != HANDOFF_APPLICATION:
+    if db.execute("PRAGMA application_id").fetchone()[0] not in (
+        HANDOFF_APPLICATION,
+        GUARDED_APPLICATION,
+    ):
         db.execute("""CREATE TABLE outbox (
             request TEXT PRIMARY KEY NOT NULL REFERENCES requests(request),
             destination TEXT NOT NULL,
@@ -37,7 +41,10 @@ def _enable(db: sqlite3.Connection) -> None:
 
 
 def _outstanding(db: sqlite3.Connection, after: str, limit: int) -> list[dict]:
-    if db.execute("PRAGMA application_id").fetchone()[0] != HANDOFF_APPLICATION:
+    if db.execute("PRAGMA application_id").fetchone()[0] not in (
+        HANDOFF_APPLICATION,
+        GUARDED_APPLICATION,
+    ):
         return []
     rows = db.execute(
         """SELECT request, destination FROM outbox WHERE resolution IS NULL

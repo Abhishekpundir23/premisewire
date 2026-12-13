@@ -87,6 +87,16 @@ PYTHONPATH=src python3 -m examples.handoff_demo > handoff.html
 
 In `handoff.html`, move the correction into the delivery window and delay when the desk learns of it. A recipient can still accept an outdated message when the correction is invisible to it. The [six-way comparison](docs/handoff-results.md) shows where a conventional queue matches PremiseWire and why each side needs a current checkpoint.
 
+## Should the desk wait for a correction?
+
+A build has passed since QA reviewed a failure. The desk still sees the failed build. An [independent checkpoint](docs/checkpoint.md) lets the desk wait for the missing events, check its evidence again and reject the old citation. An ordered route remembers newer answers even across restarts and replacement requests.
+
+```sh
+PYTHONPATH=src python3 -m examples.checkpoint_demo > checkpoint.html
+```
+
+In `checkpoint.html`, try the delayed build, then an unrelated guide edit. In [21 simulated schedules](docs/checkpoint-results.md), checking writers permitted to affect the decision held two valid first attempts, compared with ten for a whole snapshot. The fixed application matched the writer check with smaller messages. Every method missed a correction made after the last authority read.
+
 ## Check what changed after a rerun
 
 A workflow reports success after a rerun. Two failures cleared, but the required Package job is missing from this attempt. Should a second agent trust the earlier package check? Generate an offline report and open it in your browser.
@@ -192,6 +202,7 @@ Run `python examples/relay.py` to see the correction path. A local receipt can r
 | Test a correction across persistent replicas | [Two writers and a reviewer in a local demo](examples/relay.py) |
 | Let a model query and simulate evidence | [Read-only MCP tools](docs/mcp.md) |
 | Connect decisions and follow a correction across agents | [Network language](docs/network.md) and [Node.js trace verifier](integrations/node/README.md#verify-a-correction-across-agents) |
+| Decide when to wait for missing evidence | [Guarded receipt](docs/checkpoint.md) and [Node.js checkpoint comparison](integrations/node/README.md#check-the-recipients-writer-histories) |
 | Track a recommendation across GitHub Actions attempts | [Offline comparison](docs/reruns.md) and [release review pilot](docs/pilot.md) |
 | Reproduce the model trial and byte counts | [Experiments and limitations](experiments/README.md) |
 
@@ -213,7 +224,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.11.0
+## Scope of v0.12.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
