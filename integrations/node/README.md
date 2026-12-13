@@ -105,3 +105,32 @@ The captures contain verdicts and hashes. They omit event text and rules, so Nod
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.
+
+## Verify a delayed reply
+
+An agent reviewed QA after a build failed. Another build passed while its answer was in transit. QA has an independent device pass, so the suggested step is still `refresh`. The receipt for the older advice is stale.
+
+Run this read-only example from the checkout with PremiseWire installed. Here a local process holds the three trusted histories. It checks both extensions in order and supplies independent pins to the Node client. Both handoff traces start at the same baseline.
+
+```sh
+node --input-type=module <<'JS'
+import { execFileSync } from 'node:child_process';
+import { issueReply, verifyReply } from './integrations/node/reply.mjs';
+const pw = (...args) => execFileSync('premisewire', args);
+const files = ['before', 'after', 'latest'].map(name => 'examples/network/' + name + '.pwn');
+const [baseline, reviewed, latest] = files;
+const reviewTrace = pw('trace', baseline, reviewed);
+pw('trace', reviewed, latest); // Check the intervening writer histories.
+const latestTrace = pw('trace', baseline, latest);
+const [a, b, c] = files.map(path => JSON.parse(pw('network', path)).fingerprint);
+
+const node = 'qa', request = 'review-42';
+const wire = JSON.stringify(issueReply(reviewTrace, a, b, node, request));
+const result = verifyReply(wire, reviewTrace, latestTrace, a, b, c, node, request);
+console.log(result.state, result.same_action, result.required_action); // stale true refresh
+JS
+```
+
+Use a distinct request ID matching `[a-z][a-z0-9_-]{0,47}`. The receiver supplies the expected ID, node and pins from its own records. Send the compact `JSON.stringify` output of `issueReply` as UTF-8 bytes or text, with at most one trailing LF. The client checks the complete reply and both traces. A mismatch throws. An unavailable target or dependency prevents issuance. At delivery, missing evidence gives `state="blocked"` and `required_action="request"`.
+
+Check `current` before relying on the reply. An unrelated update can change `same_snapshot` while leaving the target receipt current. The host must verify the ordered writer histories, authenticate the sender, determine availability and obtain a fresh delivery checkpoint. The pins alone cannot establish continuity or reveal unseen updates. Checking a reply neither consumes the request ID nor authorizes an action. [Review the reply format and delivery states](../../docs/reply.md).

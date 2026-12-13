@@ -36,6 +36,18 @@ For two observations of a single attempt, use [a network of decision records](ne
 
 For each previously supported recommendation, record the step a reviewer or assistant proposed before seeing the replay. Use [the read-only checker](followup.md) to compare it with the prescribed step. Capture disagreements and time spent resolving them. If the proposal was based on an older record, record that separately even when the proposed step matches. Do not replace the reviewer's independent judgment with the checker as the reference answer. The [receiver experiment](../experiments/receiver/RESULTS.md) used structured synthetic evidence and a fixed policy. A team may prefer a different rule.
 
+## Replay a delay within a workflow attempt
+
+Save [three trusted captures](reruns.md#capture-an-existing-githubcom-run) of one GitHub Actions attempt. Use `capture-github` with the same pinned commit and required jobs for each, retaining the first records, a partial result and the last update in order. Check the repository, workflow, run and attempt independently. The [offline example](../examples/ci_replies.py) consumes only the resulting selected-job captures.
+
+```sh
+PYTHONPATH=src python3 examples/ci_replies.py start.json review.json latest.json
+```
+
+The example connects those jobs to the five simulated readers from the [network example](network.md). It assumes QA has a separate passing device check. It delivers the later reply first, then verifies the earlier reply against the same latest snapshot. Check `reviewed_to_latest.new_evidence` to see which jobs supplied new evidence while the earlier response was delayed. A job moving from queued to running can change the capture without supplying a decisive observation.
+
+The example rejects regressions, incompatible captures and separate attempts. For separate attempts use `compare-github`. Python applications can use `premisewire.github.from_capture(record)` to validate a saved capture and recover the corresponding checks document. Protect captures as private data and replace the simulated readers with the team's actual policies before evaluating a pilot.
+
 ## Offer to test with a buyer
 
 Proposed fixed-price discovery pilot for **US$500** over two weeks, subject to buyer feedback. The price is an untested hypothesis. No customer commitments are implied.

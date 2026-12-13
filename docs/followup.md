@@ -35,6 +35,8 @@ premisewire trace "$before" "$after" --unavailable qa |
 
 Repeat `--unavailable` for additional sources. At most one file can be `-` for stdin. A missing report and a report that establishes no verdict call for different steps.
 
+If a response may wait in a queue, [bind it to this review and check it again at delivery](reply.md). A match on the suggested step alone can hide a superseded citation.
+
 ## Review policy
 
 The earlier verdict must be `supported`. Use [trace](network.md#decide-what-to-review) to inspect other transitions.

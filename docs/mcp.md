@@ -102,7 +102,7 @@ Launch a separate, read-only server with the two [network versions](network.md) 
 premisewire mcp-trace examples/network/before.pwn examples/network/after.pwn
 ```
 
-This mode exposes three read-only tools. All report the same earlier and later network fingerprints. Requests cannot choose files, add observations or change availability. The examples below are tool arguments.
+By default this mode exposes three read-only tools. All report the same earlier and later network fingerprints. Requests cannot choose files, add observations or change availability. The examples below are tool arguments.
 
 | Tool | Arguments | Result in the example |
 | --- | --- | --- |
@@ -117,6 +117,19 @@ For changed verdicts, `inspect_decision` returns an `example` showing one comple
 Restart with `--unavailable qa` to mark QA unreachable. Both QA and the coordinator have `state="blocked"`, `after=null` and `missing=["qa"]`. The old answer still appears under `before`. Clients must check the state before using a verdict. Restart with fresh local histories to see new evidence.
 
 Summaries omit observation text and stay within 8 KiB. Node names, goal names, input labels, dependency relationships and verdicts can still be sensitive. Share only with an authorized client. A verified local comparison describes a record and carries no release permission.
+
+### Return a reply for later delivery
+
+The host can bind one target and one request ID at startup. Here, the second file is the evidence available at review time.
+
+```sh
+premisewire mcp-trace examples/network/before.pwn examples/network/after.pwn \
+  --reply-for qa --request qa-29
+```
+
+This enables a fourth read-only tool, `get_reply`. Call it with `{}`. The response contains a checked `premisewire/reply/1` object and its canonical text. Forward the text block unchanged to the receiving application. The tool takes no paths, proposed actions, targets or request IDs from the model. Repeated calls yield the same record. A missing dependency of QA or a baseline without support prevents startup in this mode.
+
+The reply describes only the two snapshots selected by the host. [Check it again at delivery](reply.md) with the original request context and a fresh third snapshot. Have application code read `current` before presenting an earlier step as current.
 
 ## Interpret the result
 

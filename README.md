@@ -55,6 +55,18 @@ This prints `"action":"refresh"` and `"matches":false`, then exits 1. Omitting t
 
 [Python, Node.js and MCP examples](docs/followup.md) · [See how two local models handled corrections](experiments/receiver/RESULTS.md)
 
+## Catch a reply that arrives too late
+
+Build 29 fails. A reviewer recommends updating QA's citation. Build 30 passes before that response arrives. QA has independent support and still needs to update its citation. The proposed step is right, but the old reply points to a superseded result.
+
+```sh
+PYTHONPATH=src python3 examples/late_replies.py > late-replies.html
+```
+
+Open `late-replies.html` to replay the two messages arriving out of order. Then try an unrelated note and a missing writer. A receiver can check the exact request, decision and active evidence using [Python, the CLI or Node.js](docs/reply.md). A [local MCP tool](docs/mcp.md#return-a-reply-for-later-delivery) can produce the reply.
+
+In [450 synthetic delayed replies](docs/late-results.md), comparing the suggested step alone missed 93 stale citations. Rechecking every changed snapshot flagged 185 current replies. PremiseWire and a conventional dependency queue both identified all 240 stale replies without unnecessary rechecks.
+
 ## Check what changed after a rerun
 
 A workflow reports success after a rerun. Two failures cleared, but the required Package job is missing from this attempt. Should a second agent trust the earlier package check? Generate an offline report and open it in your browser.
@@ -181,7 +193,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.8.0
+## Scope of v0.9.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

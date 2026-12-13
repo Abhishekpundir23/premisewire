@@ -6,7 +6,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from premisewire import WireError, canonical, check_followup, trace_network
+from premisewire import WireError, canonical, check_followup, trace_network, verify_reply
 from premisewire.mcp import _Trace
 
 _EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "network"
@@ -171,6 +171,44 @@ class TraceCommands(unittest.TestCase):
         endpoint = _Trace(_B.read_text(), _B.read_text(), ())
         with self.assertRaisesRegex(WireError, "previously supported"):
             endpoint.call("check_followup", {"node": "coordinator"})
+
+    def test_host_selects_one_reply_and_client_cannot_replace_it(self):
+        flags = ["--reply-for", "qa", "--request", "review-42"]
+        listing, first, changed_node, changed_request, again = self.exchange(
+            flags,
+            [
+                {"method": "tools/list"},
+                _call("get_reply"),
+                _call("get_reply", node="docs"),
+                _call("get_reply", request="other"),
+                _call("get_reply"),
+            ],
+        )
+        tool = next(t for t in listing["tools"] if t["name"] == "get_reply")
+        self.assertEqual(tool["inputSchema"]["properties"], {})
+        self.assertTrue(tool["annotations"]["readOnlyHint"])
+        self.assertEqual(first, again)
+        self.assertTrue(changed_node["isError"] and changed_request["isError"])
+        text = first["content"][0]["text"]
+        self.assertEqual(text, canonical(first["structuredContent"]))
+        latest = (_EXAMPLE / "latest.pwn").read_text()
+        result = verify_reply(
+            text,
+            "qa",
+            request="review-42",
+            before=_A.read_text(),
+            reviewed=_B.read_text(),
+            latest=latest,
+        )
+        self.assertEqual(result["state"], "stale")
+        self.assertTrue(result["same_action"])
+        for bad in (
+            flags[:2],
+            flags[2:],
+            [*flags, "--unavailable", "qa"],
+            ["--reply-for", "missing", "--request", "review-42"],
+        ):
+            self.cli("mcp-trace", _A, _B, *bad, code=2)
 
     def test_outage_does_not_return_a_stale_verdict(self):
         result = self.exchange(["--unavailable", "build"], [_call("inspect_decision", node="qa")])[

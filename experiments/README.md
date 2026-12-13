@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [delayed reply study](../docs/late-results.md) delivers two replies in reverse order and measures stale citations, missed evidence changes and needless rechecks. A second panel tests missing sources and two kinds of recovery.
+
 The [receiver study](receiver/RESULTS.md) compares two local checkpoints on 60 downstream decisions, four inputs and six answer orders. Rebuild the offline explorer to inspect each input, the answer menu and the prescribed step. Both deterministic readers matched every authored label.
 
 The [five-agent comparison](../docs/network-results.md) tests 360 pairs of histories against independent replay. It tracks stale receipts separately from verdict changes and missing decisions.

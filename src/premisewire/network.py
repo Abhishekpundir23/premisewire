@@ -129,6 +129,12 @@ def _parse_network(text: str) -> _Network:
 
 def _pair(before: str, after: str) -> tuple[_Network, _Network]:
     old, new = _parse_network(before), _parse_network(after)
+    _check_extension(old, new)
+    return old, new
+
+
+def _check_extension(old: _Network, new: _Network) -> None:
+    """Check every writer, including those outside the selected decision."""
     if old.name != new.name or old.nodes.keys() != new.nodes.keys():
         raise WireError("expected the same network and node names")
     for name, a in old.nodes.items():
@@ -139,7 +145,6 @@ def _pair(before: str, after: str) -> tuple[_Network, _Network]:
             b.log.check_prefix(a.log.cursor())
         except WireError as exc:
             raise WireError(f"node {name}: earlier history is not a prefix: {exc}") from exc
-    return old, new
 
 
 def _unavailable(network: _Network, names: Iterable[str]) -> set[str]:
@@ -206,8 +211,12 @@ def trace_network(before: str, after: str, *, unavailable: Iterable[str] = ()) -
 
 
 def _trace(old: _Network, new: _Network, absent: set[str]) -> dict:
-    start = _capture(old, set())
-    end = _capture(new, absent)
+    return _compare_captures(_capture(old, set()), _capture(new, absent), new)
+
+
+def _compare_captures(start: dict, end: dict, new: _Network) -> dict:
+    """Use only locally evaluated captures from a validated history chain."""
+    absent = set(end["unavailable"])
     changes: dict[str, dict] = {}
     groups: dict[str, list[str]] = {s: [] for s in ("changed", "renew", "blocked", "current")}
     for name, node in new.nodes.items():

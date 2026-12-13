@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.8.0
+## What works in 0.9.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -10,6 +10,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - An agent can [explain a changed decision](docs/reruns.md) and pass a GitHub checks comparison to Python or Node.js for independent verification against trusted captures.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
+- [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
 - The [model control](experiments/paired.md) found no verdict advantage over a hand-written release checker. The [transport study](docs/transport-results.md) shows where compact messages help and where cursor traffic overwhelms the gains.
 - The [pilot](docs/pilot.md) is a proposed experiment. No buyer data or revenue is represented in these results.
 
@@ -47,12 +48,16 @@ The [five-agent experiment](docs/network-results.md) covered 840 decisions with 
 
 Across [2,880 local model calls](experiments/receiver/RESULTS.md) on 60 synthetic histories, the primary 1.7B comparison favored prose (103/360 correct) over compact JSON (85/360). With either rendering, the model missed every required withdrawal. Combining all six orders rarely helped. Verified follow-up and a short script over independent replay both matched all 60 authored steps. Return the step directly and keep language interpretation separate from the routing decision. No claim of performance on other models or customer cases follows from these results.
 
-## Next engineering experiments
-
 ### 8. Detect recommendations that arrive late
 
-A receiver can check a proposed step against two selected histories. The author might have reached the same step using different evidence. Bind a returned recommendation to the exact target and receipt it relied on. Test out-of-order replies, corrections during review, temporarily missing writers and evidence that changes twice while the verdict stays positive. Compare rejecting all old snapshots, checking just the action and checking only the relevant dependencies. Measure missed stale approvals and unnecessary rechecks separately. Keep invisible updates outside the claim unless the receiver has an independent, current checkpoint.
+In the [delayed reply study](docs/late-results.md), 240 of 450 older replies depended on superseded evidence. Matching only the action missed 93, while rejecting all changed network snapshots sent 185 current replies back for review. Both linked receipts and an independent active-ID queue classified every reply correctly. All methods caught the 58 positive recommendations that lost support. An additional 100 requests tested outages and recovery. A missing source blocked 50 decisions. Verification is read-only and ends at the selected checkpoint.
 
-### 9. Validate a paid pilot
+## Next engineering experiments
+
+### 9. Record a checked reply exactly once under concurrent updates
+
+Test a local inbox that remembers pending requests across restarts. Have two workers deliver the same response while a writer advances the trusted checkpoint. Require the recorded result and checkpoint to agree in the same transaction. Count duplicate completions, lost requests, stale records and unnecessary retries under interruptions and reordered messages. Compare full replay against retaining only the validated request context. Measure bytes retained, setup and verification time separately. Limit any guarantee to the local record. The host still owns downstream actions, writer authentication and checkpoint publication.
+
+### 10. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

@@ -71,11 +71,14 @@ def _compile(run: dict, sha: str, required: list[str]) -> _Case:
     return policy, tuple(log.by_id.values())
 
 
-def from_run(run: dict, sha: str, required: list[str]) -> str:
-    """Only exact named jobs from this commit count. Unknown outcomes abstain."""
-    case = _compile(run, sha, required)
+def _source(case: _Case, required: list[str]) -> str:
     names = "".join(f"# check.{i}.pass = {name}\n" for i, name in enumerate(sorted(required), 1))
     return names + render(*case)
+
+
+def from_run(run: dict, sha: str, required: list[str]) -> str:
+    """Only exact named jobs from this commit count. Unknown outcomes abstain."""
+    return _source(_compile(run, sha, required), required)
 
 
 def _number(value: int, label: str) -> int:
@@ -204,6 +207,12 @@ def _restore(record: dict) -> tuple[dict, _Case]:
         raise
     except (KeyError, TypeError, ValueError, RecursionError) as exc:
         raise WireError("malformed GitHub checks capture") from exc
+
+
+def from_capture(record: dict) -> str:
+    """Revalidate a saved GitHub checks capture and render its selected checks."""
+    rebuilt, case = _restore(record)
+    return _source(case, list(rebuilt["jobs"]))
 
 
 def _relation(old: dict, new: dict) -> str:

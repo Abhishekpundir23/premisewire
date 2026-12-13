@@ -51,10 +51,28 @@ def _network_commands(commands):
         ("why-network", "explain a changed decision using original inputs across agents"),
         ("verify-trace", "replay a trace against two trusted network sources"),
         ("followup", "check a review step for a previously supported recommendation"),
+        ("reply", "bind a checked follow-up to the evidence at review time"),
+        ("verify-reply", "recheck a delayed reply against the latest evidence"),
     ):
         cmd = commands.add_parser(action, help=help_text)
         if action == "network":
             cmd.add_argument("file", help=".pwn source or - for stdin")
+        elif action == "reply":
+            cmd.add_argument("before", help="trusted baseline .pwn source")
+            cmd.add_argument("reviewed", help="trusted .pwn source at review time")
+        elif action == "verify-reply":
+            cmd.add_argument("file", help="canonical reply JSON or - for stdin")
+            cmd.add_argument("--before", required=True, help="trusted baseline .pwn source")
+            cmd.add_argument("--reviewed", required=True, help="trusted .pwn source at review")
+            cmd.add_argument("--latest", required=True, help="trusted .pwn source at delivery")
+            cmd.add_argument("--expect-latest", help="independent latest network fingerprint")
+            cmd.add_argument(
+                "--reviewed-unavailable",
+                action="append",
+                default=[],
+                metavar="NODE",
+                help="source unavailable at review time, repeat as needed",
+            )
         elif action in ("verify-trace", "followup"):
             cmd.add_argument("file", help="trace JSON or - for stdin")
             cmd.add_argument("--before", required=True, help="trusted earlier .pwn source")
@@ -69,6 +87,12 @@ def _network_commands(commands):
                 action="store_true",
                 help="exit 1 when any earlier decision needs review",
             )
+        elif action == "mcp-trace":
+            cmd.add_argument("--reply-for", metavar="NODE", help="expose one host-selected reply")
+            cmd.add_argument("--request", help="request ID for --reply-for")
+        elif action in ("reply", "verify-reply"):
+            cmd.add_argument("node", help="expected decision being reviewed")
+            cmd.add_argument("--request", required=True, help="host-assigned request identifier")
         elif action == "followup":
             cmd.add_argument("node", help="previously supported decision to check")
             cmd.add_argument(
@@ -206,24 +230,66 @@ def _review_files(args):
     return proposal, decisions
 
 
+def _write_network_json(value):
+    # Readers compare canonical bytes. Avoid platform newline translation,
+    # byte order marks and terminal-specific text encodings on the wire.
+    sys.stdout.buffer.write(canonical(value).encode("utf-8") + b"\n")
+
+
+def _reply_run(args):
+    from .reply import MAX_REPLY, issue_reply, verify_reply
+
+    sources = [args.before, args.reviewed]
+    if args.action == "verify-reply":
+        sources.extend([args.file, args.latest])
+    if sources.count("-") > 1:
+        raise WireError("at most one reply input can use stdin")
+    before, reviewed = _read(args.before), _read(args.reviewed)
+    if args.action == "reply":
+        result = issue_reply(
+            before, reviewed, args.node, request=args.request, unavailable=args.unavailable
+        )
+        _write_network_json(result)
+        return 0
+    checked = verify_reply(
+        _read_bytes(args.file, MAX_REPLY),
+        args.node,
+        request=args.request,
+        before=before,
+        reviewed=reviewed,
+        latest=_read(args.latest),
+        reviewed_unavailable=args.reviewed_unavailable,
+        unavailable=args.unavailable,
+        expected_latest=args.expect_latest,
+    )
+    _write_network_json(checked)
+    return int(not checked["current"])
+
+
 def _network_run(args):
     from .network import capture_network, explain_network, trace_network, verify_trace
 
     if args.action == "network":
-        print(canonical(capture_network(_read(args.file), unavailable=args.unavailable)))
+        _write_network_json(capture_network(_read(args.file), unavailable=args.unavailable))
         return 0
     if args.action == "mcp-trace":
         from .mcp import serve_trace
 
         if "-" in (args.before, args.after):
             raise WireError("MCP reserves standard input, specify two local files")
-        serve_trace(_read(args.before), _read(args.after), unavailable=args.unavailable)
+        serve_trace(
+            _read(args.before),
+            _read(args.after),
+            unavailable=args.unavailable,
+            reply_for=args.reply_for,
+            request=args.request,
+        )
         return 0
     if (args.before, args.after, getattr(args, "file", None)).count("-") > 1:
         raise WireError("at most one network input can use stdin")
     before, after = _read(args.before), _read(args.after)
     if args.action == "why-network":
-        print(canonical(explain_network(before, after, args.node, unavailable=args.unavailable)))
+        _write_network_json(explain_network(before, after, args.node, unavailable=args.unavailable))
         return 0
     if args.action == "followup":
         step = check_followup(
@@ -234,21 +300,19 @@ def _network_run(args):
             unavailable=args.unavailable,
             proposed=args.proposed,
         )
-        print(canonical(step))
+        _write_network_json(step)
         return int(step["matches"] is False)
     if args.action == "verify-trace":
         checked = verify_trace(
             decode(_read(args.file)), before=before, after=after, unavailable=args.unavailable
         )
-        print(
-            canonical(
-                {
-                    "verified": True,
-                    "before": checked["before"]["fingerprint"],
-                    "after": checked["after"]["fingerprint"],
-                    "review": checked["review"],
-                }
-            )
+        _write_network_json(
+            {
+                "verified": True,
+                "before": checked["before"]["fingerprint"],
+                "after": checked["after"]["fingerprint"],
+                "review": checked["review"],
+            }
         )
         return 0
     report = trace_network(before, after, unavailable=args.unavailable)
@@ -257,12 +321,14 @@ def _network_run(args):
 
         print(render_trace(report), end="")
     else:
-        print(canonical(report))
+        _write_network_json(report)
     return int(args.fail_on_review and bool(report["review"]))
 
 
 def run(args):
     action = args.action
+    if action in ("reply", "verify-reply"):
+        return _reply_run(args)
     if action in ("network", "trace", "why-network", "verify-trace", "mcp-trace", "followup"):
         return _network_run(args)
     if action in ("from-github", "capture-github"):

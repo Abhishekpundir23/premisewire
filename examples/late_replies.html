@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Late replies · PremiseWire</title>
+<style>
+:root {
+  --ink:#122f30; --soft:#506b6b; --line:#d5e2dd; --teal:#006453; --mint:#e1f4ec;
+  font:15px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums; color:var(--ink); background:#f5f8f6
+}
+* {box-sizing:border-box}
+body {max-width:1120px; margin:auto; padding:0 28px 28px; overflow-wrap:anywhere}
+h1,h2,p,pre {margin:0}
+header,.brand,.tools,.nav,.outcome {display:flex; align-items:center; gap:12px}
+header,.tools,.nav {justify-content:space-between}
+header {height:70px; border-bottom:1px solid var(--line); font-size:14px}
+.brand {color:var(--teal); gap:9px}
+.brand b {color:var(--ink); font-size:19px; letter-spacing:-.04em}
+header span,p,footer {color:var(--soft)}
+code,pre {font:13px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace}
+.hero {display:grid; grid-template-columns:1.35fr 1fr; align-items:center; gap:36px; margin:28px 0}
+h1 {font-size:clamp(30px,3.8vw,43px); line-height:1.1; letter-spacing:-.045em; margin-bottom:12px}
+.hero p {max-width:535px; font-size:16px}
+.route {background:#133b39; border-radius:14px; padding:10px 18px}
+.route svg {display:block; width:100%; max-height:130px; margin:auto}
+.route text {font-weight:600; font-size:14px; fill:currentColor}
+.route .caps {font-size:11px; fill:#b3d2cc; letter-spacing:.12em}
+.route g {color:#b9cdc8}
+[data-reply="qa-29"] #earlier {color:#ffca87}
+[data-reply="qa-30"] #later {color:#84efd0}
+.route path {stroke:currentColor; fill:none; stroke-width:2}
+.route circle {fill:currentColor}
+.frame {background:white; border:1px solid var(--line); border-radius:16px; overflow:hidden}
+.layout {display:grid; grid-template-columns:280px minmax(0,1fr)}
+aside {padding:22px 16px; border-right:1px solid var(--line)}
+.tools {margin:0 7px 16px}
+h2 {font-size:18px; letter-spacing:-.025em}
+.tools span,footer {font-size:13px}
+button,select {font:inherit; color:inherit; background:white; cursor:pointer; border:1px solid #b8cdc7; padding:8px 14px; border-radius:8px; font-weight:600}
+:focus-visible {outline:3px solid #2167b4; outline-offset:3px}
+#choices button {width:100%; text-align:left; font-weight:500; display:flex; align-items:center; gap:11px; border-color:transparent; padding:10px; margin-bottom:5px}
+#choices span {font-size:13px; color:var(--soft)}
+button:hover:enabled {background:#f0f7f4}
+button:disabled {opacity:.45; cursor:default}
+#choices [aria-pressed="true"] {background:var(--mint); color:var(--teal); font-weight:650}
+#choices [aria-pressed="true"] span {color:inherit}
+.nav {gap:8px; margin:18px 4px 0}
+.nav button {flex:1; font-size:14px; white-space:nowrap}
+#next:enabled {background:var(--teal); color:white; border-color:var(--teal)}
+#next:hover:enabled {background:#004c40}
+select {display:none}
+section {padding:24px 28px; min-width:0}
+.outcome {flex-wrap:wrap; margin-bottom:10px}
+.outcome h2 {font-size:22px}
+.tag {display:inline-block; font-size:13px; font-weight:650; text-transform:capitalize; border-radius:6px; padding:4px 10px; color:var(--teal); background:var(--mint)}
+[data-state="stale"] .tag {background:#fff0d8; color:#854405}
+[data-state="blocked"] .tag {background:#ffe7e9; color:#9d1b35}
+#explanation {min-height:3em}
+table {border-collapse:collapse; width:100%; margin:18px 0; text-align:left; table-layout:fixed; font-size:14px}
+th,td {padding:9px 11px; border-bottom:1px solid var(--line); vertical-align:top}
+thead th {background:#f1f6f4; font-size:13px}
+tbody th {font-weight:500; color:var(--soft)}
+td {font-weight:550}
+tr.changed td {color:#834000; background:#fff9ef}
+[data-state="blocked"] tr.changed td {color:#8d1b30; background:#fff6f7}
+.help {font-size:13px}
+details {border-top:1px solid var(--line); padding:16px 24px}
+details .help {margin-top:10px}
+summary {cursor:pointer; font-weight:600; color:var(--teal)}
+pre {margin-top:12px; background:#133b39; color:#e4f7f2; padding:16px; border-radius:9px; white-space:pre-wrap; max-height:380px; overflow:auto}
+footer {margin:18px 0}
+@media(max-width:880px) {
+  .layout {grid-template-columns:240px minmax(0,1fr)}
+  body {padding-inline:16px}
+  section {padding:20px}
+  .hero {gap:18px}
+  .route {padding:8px}
+  th,td {padding-inline:6px}
+}
+@media(max-width:720px) {
+  header {height:55px; font-size:12px}
+  .brand b {font-size:17px}
+  .hero,.layout {display:block}
+  .hero {margin:20px 0 16px}
+  .hero p {font-size:15px}
+  .route {margin-top:15px}
+  .route svg {max-height:108px}
+  aside {padding:14px; border-right:none; border-bottom:1px solid var(--line)}
+  #choices {display:none}
+  select {display:block; width:100%; font-size:16px; padding-inline:8px}
+  .tools {margin:0 0 8px}
+  .nav {margin:10px 0 0}
+  section,details {padding:16px 13px}
+  .outcome {gap:8px}
+  .outcome h2 {font-size:19px}
+  th,td {padding:8px 4px; font-size:13px}
+  code {font-size:12px}
+  table {margin:14px 0}
+}
+@media(max-width:370px) {
+  body {padding-inline:10px}
+  .brand svg {width:24px}
+  header {gap:5px}
+  .brand {gap:4px}
+  th,td,thead th {font-size:12px}
+  code {font-size:11px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="34" height="28" viewBox="0 0 46 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+      <path d="m8 24 15-5 6-12M23 19l15 5"/><circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/>
+    </svg>
+    <b>PremiseWire</b>
+  </div>
+  <span>Late replies · Offline demo</span>
+</header>
+<main>
+  <div class="hero">
+    <div>
+      <h1>Which reply still holds?</h1>
+      <p>Build 29 failed. Build 30 passed. A separate device test kept QA’s verdict positive both times.
+      Both replies recommend refreshing QA’s citation from run 28. The newer reply arrives first.</p>
+    </div>
+    <div class="route">
+      <svg viewBox="0 0 360 116" role="img" aria-label="The reply for run 29 was issued first but arrived after the reply for run 30.">
+        <text class="caps" x="12" y="19">ISSUED</text><text class="caps" x="348" y="19" text-anchor="end">ARRIVED</text>
+        <g id="later">
+          <text x="12" y="96">Run 30</text><text x="348" y="52" text-anchor="end">Run 30</text>
+          <circle cx="80" cy="91" r="4"/><path d="M80 91 C190 91 170 47 280 47 m-7 -6 7 6 -7 6"/>
+        </g>
+        <g id="earlier">
+          <text x="12" y="52">Run 29</text><text x="348" y="96" text-anchor="end">Run 29</text>
+          <circle cx="80" cy="47" r="4"/><path stroke-dasharray="6 4" d="M80 47 C190 47 170 91 280 91"/>
+          <path d="M273 85l7 6 -7 6"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <noscript>Enable JavaScript to compare these precomputed, local checks.</noscript>
+  <div class="frame">
+    <div class="layout">
+      <aside aria-label="Event selection">
+        <div class="tools"><h2>Replay events</h2><span id="counter"></span></div>
+        <div id="choices"></div>
+        <select aria-label="Select event" id="picker"></select>
+        <div class="nav"><button id="back">← Back</button><button id="next">Next →</button></div>
+      </aside>
+      <section aria-live="polite" aria-atomic="true">
+        <div class="outcome"><span id="state" class="tag"></span><h2 id="heading"></h2></div>
+        <p id="explanation"></p>
+        <table aria-label="Evidence at review and at the latest check">
+          <thead><tr><th scope="col">QA decision</th><th scope="col">In the reply</th><th scope="col">At this check</th></tr></thead>
+          <tbody id="comparison"></tbody>
+        </table>
+        <p class="help">A receipt tracks the evidence behind QA’s verdict. A snapshot covers the entire network. Open the records below for the full identifiers.</p>
+      </section>
+    </div>
+    <details>
+      <summary>Inspect the reply and verification result</summary>
+      <p class="help">These records are formatted for reading. Send only the reply using the canonical JSON encoding.</p>
+      <pre tabindex="0" aria-label="Reply and check as JSON" id="payload"></pre>
+    </details>
+  </div>
+</main>
+<footer>These checks use synthetic, local histories. They cannot detect an update the receiver has never seen. No check authorizes a release.</footer>
+<script type="application/json" id="events">__EVENTS__</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const events = JSON.parse(get("events").textContent);
+const heading = {current:"The receipt still matches", stale:"The citation is out of date", blocked:"Ask for the build report"};
+let index = 1;
+
+function compare(label, a, b, digest=false) {
+  const row = get("comparison").insertRow();
+  const field = document.createElement("th");
+  field.scope = "row";
+  field.textContent = label;
+  row.append(field);
+  if (a !== b) row.className = "changed";
+  for (const value of [a,b]) {
+    const cell = row.insertCell();
+    if (value === null) cell.textContent = "Unavailable";
+    else if (digest) {
+      const code = document.createElement("code");
+      code.textContent = value.slice(0,8)+"…";
+      code.title = value;
+      cell.append(code);
+    } else cell.textContent = value;
+  }
+}
+
+function show(i) {
+  index = i;
+  const {message, reply, check} = events[i];
+  document.body.dataset.reply = reply.request;
+  document.body.dataset.state = check.state;
+  get("counter").textContent = (i+1)+" of "+events.length;
+  get("picker").selectedIndex = i;
+  Array.from(get("choices").children).forEach((button,j)=>button.setAttribute("aria-pressed", j===i));
+  get("back").disabled = i===0;
+  get("next").disabled = i===events.length-1;
+  get("state").textContent = check.state;
+  get("heading").textContent = heading[check.state];
+  get("explanation").textContent = message;
+  get("comparison").replaceChildren();
+  compare("Verdict", check.reviewed_status, check.latest_status);
+  compare("Review step", check.issued_action, check.required_action);
+  compare("Receipt", check.reviewed_receipt, check.latest_receipt, true);
+  compare("Snapshot", check.reviewed_snapshot, check.latest_snapshot, true);
+  get("payload").textContent = JSON.stringify({reply,check},null,2);
+  get("payload").scrollTop = 0;
+}
+
+events.forEach(({title}, i)=>{
+  const button = document.createElement("button");
+  const number = document.createElement("span");
+  number.textContent = String(i+1).padStart(2,"0");
+  button.append(number,title);
+  button.onclick = ()=>show(i);
+  get("choices").append(button);
+  get("picker").add(new Option(title));
+});
+get("back").onclick = ()=>show(index-1);
+get("next").onclick = ()=>show(index+1);
+get("picker").onchange = ()=>show(get("picker").selectedIndex);
+show(index);
+</script>
+</body>
+</html>

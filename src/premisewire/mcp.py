@@ -272,7 +272,15 @@ def _client_info(value: Any) -> bool:
 class _Trace:
     """A separate tool set with no source arguments or observation text."""
 
-    def __init__(self, before: str, after: str, unavailable: Iterable[str]):
+    def __init__(
+        self,
+        before: str,
+        after: str,
+        unavailable: Iterable[str],
+        *,
+        reply_for: str | None = None,
+        request: str | None = None,
+    ):
         from .followup import PROPOSALS
         from .network import _pair, _trace, _unavailable
 
@@ -303,12 +311,29 @@ class _Trace:
                 optional={"proposed": {"type": "string", "enum": list(PROPOSALS)}},
             ),
         }
+        if (reply_for is None) != (request is None):
+            raise WireError("supply both --reply-for and --request")
+        if reply_for is not None and request is not None:
+            from .reply import _issue
+
+            # Bind the request before discovery. Tool arguments cannot change
+            # its scope. Sorted ASCII fields give a canonical text block.
+            reply = _issue(self.report, reply_for, request)
+            self.reply = dict(sorted(reply.items()))
+            self.tools["get_reply"] = _tool(
+                "get_reply",
+                "Read the host-selected review reply for delivery. Forward the exact "
+                "text to the receiver for verification against the latest evidence. "
+                "The reply alone grants no authority.",
+            )
         self.examples: dict[str, Json] = {}
 
     def call(self, name: str, args: Json) -> Json:
         from .network import _explain
 
         _validate_args(self.tools[name]["inputSchema"], args)
+        if name == "get_reply":
+            return self.reply.copy()
         if name == "list_decisions":
             keys = ("review", "changed", "renew", "blocked", "current")
             return {**self.pins, **{k: self.report[k] for k in keys}}
@@ -462,9 +487,17 @@ def serve(source: str, *, proposal: Json | None = None, decisions: Json | None =
     _serve(_Server(_Snapshot(source, proposal=proposal, decisions=decisions)))
 
 
-def serve_trace(before: str, after: str, *, unavailable: Iterable[str] = ()) -> None:
-    """Validate both network versions and serve only their read-only comparison."""
-    _serve(_Server(_Trace(before, after, unavailable)))
+def serve_trace(
+    before: str,
+    after: str,
+    *,
+    unavailable: Iterable[str] = (),
+    reply_for: str | None = None,
+    request: str | None = None,
+) -> None:
+    """Serve a fixed comparison and an optional host-selected reply."""
+    trace = _Trace(before, after, unavailable, reply_for=reply_for, request=request)
+    _serve(_Server(trace))
 
 
 def _serve(server: _Server) -> None:

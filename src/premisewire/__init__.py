@@ -18,12 +18,13 @@ from .protocol import (
     render,
 )
 from .receipt import receipt, verify
+from .reply import issue_reply, verify_reply
 from .review import review
 from .runtime import evaluate
 from .store import Replica
 from .transition import explain_transition
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 __all__ = [
     "Replica",
@@ -43,6 +44,7 @@ __all__ = [
     "explain_transition",
     "impact",
     "investigate",
+    "issue_reply",
     "load_packet",
     "make_event",
     "pack",
@@ -52,5 +54,6 @@ __all__ = [
     "render",
     "review",
     "trace_network",
+    "verify_reply",
     "verify_trace",
 ]
