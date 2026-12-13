@@ -77,6 +77,16 @@ PYTHONPATH=src python3 -m examples.inbox_demo > inbox.html
 
 Open `inbox.html` to move the build update or restart between workers. The [experiment](docs/inbox-results.md) compares full replay with the inbox and checks the actual writes during 1,000 simultaneous trials. The guarantee covers the local record in one database. External actions remain the host's responsibility.
 
+## Did the other service record it?
+
+The release desk saves a withdrawal, but the connection drops before the sender sees the acknowledgement. Then a new build passes. Repeating the withdrawal would cite obsolete evidence. With a [durable outbox](docs/handoff.md), the sender can recover the receipt for the earlier decision without resending it. Both services can check their own evidence before recording anything.
+
+```sh
+PYTHONPATH=src python3 -m examples.handoff_demo > handoff.html
+```
+
+In `handoff.html`, move the correction into the delivery window and delay when the desk learns of it. A recipient can still accept an outdated message when the correction is invisible to it. The [six-way comparison](docs/handoff-results.md) shows where a conventional queue matches PremiseWire and why each side needs a current checkpoint.
+
 ## Check what changed after a rerun
 
 A workflow reports success after a rerun. Two failures cleared, but the required Package job is missing from this attempt. Should a second agent trust the earlier package check? Generate an offline report and open it in your browser.
@@ -203,7 +213,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.10.0
+## Scope of v0.11.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

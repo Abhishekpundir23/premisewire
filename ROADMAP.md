@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.10.0
+## What works in 0.11.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -12,6 +12,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
 - A [local inbox](docs/inbox.md) tracks pending reviews across restarts. Concurrent workers can record one checked result per request, replace an outstanding review and see which evidence was current at commit.
+- [Two-service handoffs](docs/handoff.md) save a notification with a local decision. A cooperating recipient checks it against its own current evidence and can answer a lost acknowledgement without repeating the effect. Node.js verifies the records independently.
 - The [model control](experiments/paired.md) found no verdict advantage over a hand-written release checker. The [transport study](docs/transport-results.md) shows where compact messages help and where cursor traffic overwhelms the gains.
 - The [pilot](docs/pilot.md) is a proposed experiment. No buyer data or revenue is represented in these results.
 
@@ -57,12 +58,16 @@ In the [delayed reply study](docs/late-results.md), 240 of 450 older replies dep
 
 In the [inbox study](docs/inbox-results.md), two workers competed with a checkpoint publisher across 1,000 simultaneous and 12 ordered trials. The write observer detected no duplicate completions, stale or blocked writes, lost requests or unnecessary retries. The compact checks matched full replay in 550 cases. Keeping validated context used more bytes on short histories and fewer on longer histories. A separate process test interrupted workers on both sides of commit. The guarantee ends at the local database.
 
-## Next engineering experiments
-
 ### 10. Recover the handoff after a local decision
 
-Test the gap between saving a decision and notifying a second service. Use two local test stores and a simulated, idempotent recipient. Interrupt the sender before transmission, after receipt and before acknowledgement. Advance the checkpoint while work waits. Count duplicate effects, missed notifications and superseded decisions sent after they lost support. Compare with direct delivery. Specify how long a recipient must remember an ID and what remains impossible without recipient cooperation. Keep the experiment offline.
+In the [handoff experiment](docs/handoff-results.md), a conventional two-sided check and PremiseWire each saved all ten eligible decisions across 13 synchronized schedules with zero duplicate, stale or blocked writes. Both recovered an earlier acknowledgement without transmitting an obsolete decision. When a correction was visible only to the sender after transmission, all six methods recorded an outdated result at the recipient. The offline example uses two independent databases and a cooperative reader.
 
-### 11. Validate a paid pilot
+## Next engineering experiments
+
+### 11. Know when the recipient should wait
+
+A desk behind the authoritative history can accept a superseded recommendation. Compare its local view with an independently supplied minimum writer checkpoint, a whole-network fingerprint and a checkpoint limited to the target's dependencies. Advance relevant and unrelated writers during transit. Include forks, missing sources, already-ahead recipients, delayed publication and a correction after the authority is read. Count stale effects, unnecessary holds, missed work, extra bytes and time to resume against ordinary application checks. Establish exactly which ordering each method guarantees. Use offline simulations and saved build observations.
+
+### 12. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

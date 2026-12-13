@@ -134,3 +134,30 @@ JS
 Use a distinct request ID matching `[a-z][a-z0-9_-]{0,47}`. The receiver supplies the expected ID, node and pins from its own records. Send the compact `JSON.stringify` output of `issueReply` as UTF-8 bytes or text, with at most one trailing LF. The client checks the complete reply and both traces. A mismatch throws. An unavailable target or dependency prevents issuance. At delivery, missing evidence gives `state="blocked"` and `required_action="request"`.
 
 Check `current` before relying on the reply. An unrelated update can change `same_snapshot` while leaving the target receipt current. The host must verify the ordered writer histories, authenticate the sender, determine availability and obtain a fresh delivery checkpoint. The pins alone cannot establish continuity or reveal unseen updates. Checking a reply neither consumes the request ID nor authorizes an action. [Review the reply format and delivery states](../../docs/reply.md).
+
+## Verify a handoff without changing either inbox
+
+Use `handoff.mjs` to inspect a Python sender’s `prepare_notice` message and a recipient’s saved `notice_ack` or `notice_retirement`. Pass the **inner notice and response**, each as canonical UTF-8 text or bytes with at most one trailing LF. Keep the request ID, destination and node in the host’s own record. Both traces start at the original baseline.
+
+```js
+import { verifyNotice, verifyAcknowledgement, verifyRetirement } from './integrations/node/handoff.mjs';
+
+const delivery = verifyNotice(
+  noticeWire, reviewTraceWire, latestTraceWire, beforePin, reviewedPin, latestPin,
+  node, request, destination
+);
+console.log(delivery.state, delivery.required_action);
+
+const pins = [reviewTraceWire, beforePin, reviewedPin, node, request, destination];
+if (expectedOutcome === 'acknowledged') {
+  verifyAcknowledgement(responseWire, ...pins);
+} else if (expectedOutcome === 'retired') {
+  verifyRetirement(responseWire, ...pins);
+} else {
+  throw new Error('Choose the expected terminal response');
+}
+```
+
+`verifyNotice` returns the same delivery check as `verifyReply`. An exact message can still be stale or blocked at the recipient. An acknowledgement states that the recipient committed the effect. A retirement states that the recipient replaced the pending request before it took effect. `verifyAcknowledgement` and `verifyRetirement` each return `true` only for the expected response bound to the original review, even after a later correction. They reject each other’s messages. All three checks throw on a mismatched message or pin.
+
+Authenticate the sender and recipient separately. Anyone with the review and destination can calculate the ID. The host supplies independent pins, verifies every writer’s history from baseline through review to the latest checkpoint, and determines availability. The recipient must check freshness and persist its local effect and deduplication record in one transaction. Keep the record for as long as retries can arrive. A sender should persist its obligation until it receives an authenticated acknowledgement or retirement. Keep these outcomes distinct in the sender’s records. The Node checks write nothing, issue no messages and cannot prove that another service committed an effect.

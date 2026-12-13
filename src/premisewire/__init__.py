@@ -25,7 +25,7 @@ from .runtime import evaluate
 from .store import Replica
 from .transition import explain_transition
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 
 __all__ = [
     "Replica",

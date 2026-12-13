@@ -119,24 +119,39 @@ def _inbox_commands(commands):
         ("deliver", "check a reply and complete a request once"),
         ("status", "look up a request and its historical completion"),
         ("pending", "recover outstanding request IDs and review fingerprints"),
+        ("outbox", "list completed reviews awaiting acknowledgement"),
+        ("prepare-notice", "recheck a queued review before transmission"),
+        ("receive-notice", "check and record a notification at its destination"),
+        ("notice-ack", "recover an acknowledgement without reprocessing a notice"),
+        ("acknowledge", "confirm an authenticated recipient's saved decision"),
+        ("notice-retirement", "look up a recipient's permanently superseded request"),
+        ("retire-notice", "stop retries after authenticated retirement by the recipient"),
     ):
         cmd = ops.add_parser(name, help=help_text)
         cmd.add_argument("database", help="path to a local inbox database")
-        if name in ("publish", "deliver"):
+        if name in ("publish", "deliver", "receive-notice", "acknowledge", "retire-notice"):
             cmd.add_argument(
-                "file", help="network document" if name == "publish" else "canonical reply JSON"
+                "file", help="network document" if name == "publish" else "canonical JSON or -"
             )
+        if name in ("publish", "deliver", "receive-notice"):
             cmd.add_argument("--expect-revision", type=int, required=name == "publish")
+        if name == "prepare-notice":
+            cmd.add_argument("--wire", action="store_true", help="emit only a ready notice")
         if name == "register":
             cmd.add_argument("before")
             cmd.add_argument("reviewed")
             cmd.add_argument("node")
             cmd.add_argument("--replaces", metavar="ID", help="close a pending request atomically")
+            route = cmd.add_mutually_exclusive_group()
+            route.add_argument(
+                "--notify", metavar="DESTINATION", help="queue a notice on completion"
+            )
+            route.add_argument("--receive", metavar="DESTINATION", help="require a matching notice")
         if name in ("publish", "register"):
             cmd.add_argument("--unavailable", action="append", default=[], metavar="NODE")
-        if name in ("register", "deliver", "status"):
+        if name not in ("publish", "checkpoint", "pending", "outbox"):
             cmd.add_argument("--request", required=True, help="host-selected request ID")
-        if name == "pending":
+        if name in ("pending", "outbox"):
             cmd.add_argument("--after", metavar="ID")
             cmd.add_argument("--limit", type=int, default=100)
 
@@ -291,19 +306,43 @@ def _inbox_run(args):
             request=args.request,
             unavailable=args.unavailable,
             replaces=args.replaces,
+            notify=args.notify,
+            receive=args.receive,
         )
-    elif op == "deliver":
-        result = inbox.deliver(
+    elif op in ("deliver", "receive-notice"):
+        receive = inbox.deliver if op == "deliver" else inbox.receive_notice
+        result = receive(
             _read_bytes(args.file, MAX_REPLY),
             request=args.request,
             expected_revision=args.expect_revision,
         )
-    elif op == "pending":
-        result = inbox.pending(after=args.after, limit=args.limit)
+        _write_network_json(result)
+        return int(result["outcome"] != "recorded")
+    elif op in ("pending", "outbox"):
+        page = inbox.pending if op == "pending" else inbox.outbox
+        result = page(after=args.after, limit=args.limit)
+    elif op == "prepare-notice":
+        result = inbox.prepare_notice(args.request)
+        if args.wire:
+            if result["notice"] is None:
+                print(f"premisewire: notice is {result['state']}", file=sys.stderr)
+                return 1
+            _write_network_json(result["notice"])
+        else:
+            _write_network_json(result)
+        return int(result["notice"] is None)
+    elif op in ("notice-ack", "notice-retirement"):
+        lookup = inbox.notice_ack if op == "notice-ack" else inbox.notice_retirement
+        result = lookup(args.request)
+        if result is None:
+            return 1
+    elif op in ("acknowledge", "retire-notice"):
+        resolve = inbox.acknowledge if op == "acknowledge" else inbox.retire_notice
+        result = resolve(_read_bytes(args.file, MAX_REPLY), request=args.request)
     else:
         result = inbox.status(args.request)
     _write_network_json(result)
-    return int(op == "deliver" and result["outcome"] != "recorded")
+    return 0
 
 
 def _reply_run(args):

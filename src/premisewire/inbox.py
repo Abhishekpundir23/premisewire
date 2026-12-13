@@ -8,6 +8,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .followup import _action
+from .handoff import (
+    HANDOFF_APPLICATION,
+    _ack,
+    _enable,
+    _notice,
+    _outstanding,
+    _resolution,
+    _retirement,
+    _route,
+)
 from .model import WireError
 from .network import (
     _capture,
@@ -74,8 +84,9 @@ class _Request:
             "state": "pending" if self.completion is None else "completed",
             "completion": self.completion,
         }
-        if "replaces" in self.context:
-            result["replaces"] = self.context["replaces"]
+        for key in ("notify", "receive", "replaces"):
+            if key in self.context:
+                result[key] = self.context[key]
         if self.superseded_by is not None:
             result.update(state="superseded", superseded_by=self.superseded_by)
         return result
@@ -92,8 +103,11 @@ def _lookup(db: sqlite3.Connection, request: str) -> _Request:
     return _Request(json.loads(row[0]), None if row[1] is None else json.loads(row[1]), row[2])
 
 
-def _replace(db: sqlite3.Connection, previous: str, issued: dict) -> None:
+def _replace(db: sqlite3.Connection, previous: str, context: dict) -> None:
     old = _lookup(db, previous)
+    issued = context["issued"]
+    if any(old.context.get(k) != context.get(k) for k in ("notify", "receive")):
+        raise WireError("replacement requires the same notification role and destination")
     original = old.context["issued"]
     if any(issued[k] != original[k] for k in ("node", "before_snapshot")):
         raise WireError("replacement requires the same target and baseline")
@@ -118,12 +132,59 @@ def _recheck(context: dict, capture: dict) -> dict:
     return _delivery(issued, capture, action, origins, missing)
 
 
+def _check_page(after: str | None, limit: int) -> None:
+    if after is not None and (not isinstance(after, str) or not NAME.fullmatch(after)):
+        raise WireError("expected a request identifier after which to resume")
+    if type(limit) is not int or not 1 <= limit <= 1000:
+        raise WireError("page size must be between 1 and 1000")
+
+
+def _record(db: sqlite3.Connection, saved: _Request, expected_revision: int | None) -> dict:
+    """Only call after matching the complete incoming message under the writer lock."""
+    context, completion = saved.context, saved.completion
+    request = context["issued"]["request"]
+    revision, head = _head(db)
+    if expected_revision is not None:
+        _expect(expected_revision, revision)
+    delivery = _recheck(context, head["capture"])
+    if saved.superseded_by is not None:
+        outcome = "superseded"
+    elif completion is not None:
+        outcome = "duplicate"
+    elif not delivery["current"]:
+        outcome = delivery["state"]
+    else:
+        completion = {"revision": revision, "delivery": delivery}
+        changed = db.execute(
+            """UPDATE requests SET completion=? WHERE request=?
+               AND completion IS NULL AND superseded_by IS NULL""",
+            (canonical(completion), request),
+        )
+        if changed.rowcount != 1:
+            raise WireError("could not record a unique completion")
+        if "notify" in context:
+            db.execute(
+                "INSERT INTO outbox(request, destination) VALUES (?, ?)",
+                (request, context["notify"]),
+            )
+        outcome = "recorded"
+    result = {
+        "outcome": outcome,
+        "revision": revision,
+        "delivery": delivery,
+        "completion": completion,
+    }
+    if saved.superseded_by is not None:
+        result["superseded_by"] = saved.superseded_by
+    return result
+
+
 class ReplyInbox:
     """Advance a trusted checkpoint and record at most one local result per request.
 
-    The host controls this file and publishes trusted network histories. Only
-    the reply argument to deliver() may come from the remote reviewer. Each
-    operation opens its own connection, also when called from another process.
+    The host controls this file, publishes trusted histories and authenticates
+    peers. Each operation opens a separate connection. Remote messages never
+    choose a local request, a destination or an authoritative checkpoint.
     """
 
     def __init__(self, path: str | Path):
@@ -141,7 +202,7 @@ class ReplyInbox:
                 db.execute("PRAGMA foreign_keys=ON")
                 db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
                 app = db.execute("PRAGMA application_id").fetchone()[0]
-                if app != _APPLICATION:
+                if app not in (_APPLICATION, HANDOFF_APPLICATION):
                     if (
                         app
                         or not create
@@ -202,6 +263,8 @@ class ReplyInbox:
         request: str,
         unavailable: Iterable[str] = (),
         replaces: str | None = None,
+        notify: str | None = None,
+        receive: str | None = None,
     ) -> dict:
         """Bind a new ID, optionally replacing a pending review in the same transaction."""
         old, middle = _pair(before, reviewed)
@@ -209,7 +272,7 @@ class ReplyInbox:
         at_review = _capture(middle, _unavailable(middle, unavailable))
         issued = _issue(_compare_captures(start, at_review, middle), node, request)
         local = {name: at_review["nodes"][name]["local"] for name in _scope(middle, node)}
-        context = {"issued": issued, "local": local}
+        context = {"issued": issued, "local": local, **_route(notify, receive)}
         if replaces is not None:
             if not isinstance(replaces, str) or not NAME.fullmatch(replaces) or replaces == request:
                 raise WireError("expected a distinct request identifier to replace")
@@ -223,12 +286,14 @@ class ReplyInbox:
             _, head = _head(db)
             if head["capture"]["fingerprint"] != issued["reviewed_snapshot"]:
                 raise WireError("review differs from the published checkpoint")
+            if notify is not None or receive is not None:
+                _enable(db)
             db.execute(
                 "INSERT INTO requests (request, context) VALUES (?, ?)",
                 (request, canonical(context)),
             )
             if replaces is not None:
-                _replace(db, replaces, issued)
+                _replace(db, replaces, context)
             return _Request(context).status()
 
     def status(self, request: str) -> dict:
@@ -238,10 +303,7 @@ class ReplyInbox:
 
     def pending(self, *, after: str | None = None, limit: int = 100) -> dict:
         """Recover open IDs and review pins in lexical order, one page at a time."""
-        if after is not None and (not isinstance(after, str) or not NAME.fullmatch(after)):
-            raise WireError("expected a request identifier after which to resume")
-        if type(limit) is not int or not 1 <= limit <= 1000:
-            raise WireError("page size must be between 1 and 1000")
+        _check_page(after, limit)
         with self._transaction() as db:
             rows = db.execute(
                 """SELECT context FROM requests WHERE completion IS NULL
@@ -268,35 +330,89 @@ class ReplyInbox:
         """
         with self._transaction(write=True) as db:
             saved = _lookup(db, request)
-            context, completion = saved.context, saved.completion
-            if not _matches(reply, context["issued"]):
+            if "receive" in saved.context:
+                raise WireError("this request requires a notice")
+            if not _matches(reply, saved.context["issued"]):
                 raise WireError("reply differs from the expected request, target or review")
-            revision, head = _head(db)
-            if expected_revision is not None:
-                _expect(expected_revision, revision)
-            delivery = _recheck(context, head["capture"])
-            if saved.superseded_by is not None:
-                outcome = "superseded"
-            elif completion is not None:
-                outcome = "duplicate"
-            elif not delivery["current"]:
-                outcome = delivery["state"]
-            else:
-                completion = {"revision": revision, "delivery": delivery}
-                changed = db.execute(
-                    """UPDATE requests SET completion=? WHERE request=?
-                       AND completion IS NULL AND superseded_by IS NULL""",
-                    (canonical(completion), request),
-                )
-                if changed.rowcount != 1:
-                    raise WireError("could not record a unique completion")
-                outcome = "recorded"
-            result = {
-                "outcome": outcome,
-                "revision": revision,
-                "delivery": delivery,
-                "completion": completion,
+            return _record(db, saved, expected_revision)
+
+    def outbox(self, *, after: str | None = None, limit: int = 100) -> dict:
+        """List completed requests awaiting acknowledgement, including held notices."""
+        _check_page(after, limit)
+        with self._transaction() as db:
+            rows = _outstanding(db, after or "", limit + 1)
+            return {
+                "requests": rows[:limit],
+                "next": rows[limit - 1]["request"] if len(rows) > limit else None,
             }
+
+    def prepare_notice(self, request: str) -> dict:
+        """Recheck the sender's evidence on every attempt. Never consume on read."""
+        with self._transaction() as db:
+            saved = _lookup(db, request)
+            notice = _notice(saved.context, "notify")
+            if saved.completion is None:
+                raise WireError("a notice requires a completed request")
+            revision, head = _head(db)
+            check = _recheck(saved.context, head["capture"])
+            state = _resolution(db, request)
+            if state is None:
+                state = "ready" if check["current"] else check["state"]
+            return {
+                "state": state,
+                "revision": revision,
+                "delivery": check,
+                "notice": notice if state == "ready" else None,
+            }
+
+    def receive_notice(
+        self, notice: dict | str | bytes, *, request: str, expected_revision: int | None = None
+    ) -> dict:
+        """Record the recipient's local effect once, checking its own evidence."""
+        with self._transaction(write=True) as db:
+            saved = _lookup(db, request)
+            expected = _notice(saved.context, "receive")
+            if not _matches(notice, expected):
+                raise WireError("notice differs from the expected destination or review")
+            result = _record(db, saved, expected_revision)
+            result["ack"] = _ack(expected) if result["completion"] is not None else None
             if saved.superseded_by is not None:
-                result["superseded_by"] = saved.superseded_by
+                result["retirement"] = _retirement(expected)
             return result
+
+    def notice_ack(self, request: str) -> dict | None:
+        """Look up a historical acknowledgement without attempting any delivery."""
+        with self._transaction() as db:
+            saved = _lookup(db, request)
+            notice = _notice(saved.context, "receive")
+            return _ack(notice) if saved.completion is not None else None
+
+    def notice_retirement(self, request: str) -> dict | None:
+        """Report an unrecorded request permanently closed by a replacement."""
+        with self._transaction() as db:
+            saved = _lookup(db, request)
+            notice = _notice(saved.context, "receive")
+            return _retirement(notice) if saved.superseded_by is not None else None
+
+    def acknowledge(self, ack: dict | str | bytes, *, request: str) -> dict:
+        """Confirm an authenticated recipient's commit, even after evidence changes."""
+        return self._resolve(ack, request, "acknowledged")
+
+    def retire_notice(self, retirement: dict | str | bytes, *, request: str) -> dict:
+        """Stop attempts for a recipient-superseded ID, without claiming receipt."""
+        return self._resolve(retirement, request, "retired")
+
+    def _resolve(self, wire: dict | str | bytes, request: str, outcome: str) -> dict:
+        with self._transaction(write=True) as db:
+            saved = _lookup(db, request)
+            notice = _notice(saved.context, "notify")
+            expected = _ack(notice) if outcome == "acknowledged" else _retirement(notice)
+            if saved.completion is None or not _matches(wire, expected):
+                raise WireError(f"expected {expected['format']} for this completed request")
+            previous = _resolution(db, request)
+            if previous is not None:
+                if previous != outcome:
+                    raise WireError("conflicting recipient outcomes for this request")
+                return {"request": request, "outcome": "duplicate"}
+            db.execute("UPDATE outbox SET resolution=? WHERE request=?", (outcome, request))
+            return {"request": request, "outcome": outcome}

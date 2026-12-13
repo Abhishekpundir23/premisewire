@@ -94,6 +94,6 @@ The CLI equivalent for registering the replacement is `premisewire inbox registe
 
 The SQLite file is trusted and private. It contains the latest evaluated network, writer cursors, the expected replies, relevant local evidence hashes and completion records. Raw observations stay with the host. Keep the underlying histories separately for audits. IDs, topology, verdicts and hashes can still be sensitive. Protect the directory, use a local filesystem with reliable SQLite locking and keep backups consistent. There is no automatic expiry. Deleting, forking or restoring an older file can lose deduplication history.
 
-The host authenticates participants and chooses checkpoints. Only the incoming reply should come from another agent. The inbox is a Python and CLI feature. MCP tools remain read-only. This version does not deliver external effects, coordinate multiple databases or make a remote API call exactly once. A sender that crashes between a database commit and an external call needs a separate delivery protocol.
+The host authenticates participants and chooses checkpoints. Use the [optional handoff protocol](handoff.md) to queue a notice for a cooperating recipient when the local result commits. A routed replacement must keep the same role and destination. The inbox is a Python and CLI feature. MCP tools remain read-only. A local commit cannot make an arbitrary external action happen exactly once.
 
 [Read the concurrency checks and storage comparison](inbox-results.md).
