@@ -30,13 +30,13 @@ from .receipt import receipt, verify
 from .studio import SAMPLES, sample
 
 
-def _read_bytes(path, limit=MAX_BYTES):
+def _read_bytes(path, limit=MAX_BYTES, *, allow_overflow=False):
     if path == "-":
         data = sys.stdin.buffer.read(limit + 1)
     else:
         with Path(path).open("rb") as stream:
             data = stream.read(limit + 1)
-    if len(data) > limit:
+    if len(data) > limit and not allow_overflow:
         raise WireError(f"input exceeds {limit} bytes")
     return data
 
@@ -117,17 +117,21 @@ def _archive_commands(commands):
     for name, help_text in (
         ("verify", "replay an acceptance against trusted historical evidence"),
         ("assess", "compare an archived review with a trusted current publication"),
+        ("present", "display a checked decision and compare an optional agent claim"),
+        ("mcp", "serve one checked decision on read-only MCP stdio"),
         ("record", "verify and archive an authority decision once"),
         ("get", "look up the original archived decision"),
         ("ack", "recover an archive acknowledgement"),
     ):
         cmd = ops.add_parser(name, help=help_text)
-        if name not in ("verify", "assess"):
+        if name in ("get", "ack", "record"):
             cmd.add_argument("database", help="path to a separate acceptance log")
         cmd.add_argument("--authority", required=True)
         cmd.add_argument("--destination", required=True)
         cmd.add_argument("--request", required=True)
-        if name == "assess":
+        if name == "present":
+            cmd.add_argument("--proposal", help="optional canonical claim JSON file or -")
+        if name in ("assess", "present", "mcp"):
             live = cmd.add_mutually_exclusive_group(required=True)
             live.add_argument("--latest", help="trusted current network from the same authority")
             live.add_argument(
@@ -136,7 +140,7 @@ def _archive_commands(commands):
             cmd.add_argument("--latest-revision", type=int, help="required with --latest")
             cmd.add_argument("--latest-unavailable", action="append", default=[], metavar="NODE")
             cmd.add_argument("--expect-latest", help="independent latest fingerprint")
-        if name in ("record", "verify", "assess"):
+        if name not in ("get", "ack"):
             cmd.add_argument("file", help="canonical acceptance JSON or -")
             cmd.add_argument("--node", required=True)
             cmd.add_argument(
@@ -382,7 +386,10 @@ def _archive_run(args):
             args.reviewed,
             args.accepted,
             getattr(args, "latest", None),
+            getattr(args, "proposal", None),
         ]
+        if args.operation == "mcp" and "-" in inputs:
+            raise WireError("archive mcp reserves stdin for protocol messages")
         if inputs.count("-") > 1:
             raise WireError("at most one archive input can use stdin")
         wire = _read_bytes(args.file, MAX_ACCEPTANCE)
@@ -396,17 +403,33 @@ def _archive_run(args):
             reviewed_unavailable=args.reviewed_unavailable,
             unavailable=args.unavailable,
         )
-        if args.operation == "assess":
-            from .temporal import assess_acceptance
-
-            result = assess_acceptance(
-                wire,
-                **trusted,
+        if args.operation in ("assess", "present", "mcp"):
+            trusted.update(
                 latest=None if args.unreachable else _read(args.latest),
                 latest_revision=args.latest_revision,
                 latest_unavailable=args.latest_unavailable,
                 expected_latest=args.expect_latest,
             )
+            if args.operation == "mcp":
+                from .mcp import serve_brief
+
+                serve_brief(wire, **trusted)
+                return 0
+            if args.operation == "present":
+                from .brief import MAX_CLAIM, present_acceptance
+
+                # Keep a single overflow byte. An oversize claim is invalid
+                # but must not suppress the independent checked decision.
+                proposal = (
+                    _read_bytes(args.proposal, MAX_CLAIM, allow_overflow=True)
+                    if args.proposal is not None
+                    else None
+                )
+                result = present_acceptance(wire, proposal=proposal, **trusted)
+            else:
+                from .temporal import assess_acceptance
+
+                result = assess_acceptance(wire, **trusted)
         elif args.operation == "verify":
             result = {
                 **route,

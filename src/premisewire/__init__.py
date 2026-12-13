@@ -2,6 +2,7 @@
 
 from .acceptance import AcceptanceLog, verify_acceptance
 from .binary import pack
+from .brief import present_acceptance
 from .checkpoint import issue_checkpoint
 from .followup import check_followup
 from .impact import impact
@@ -28,7 +29,7 @@ from .store import Replica
 from .temporal import assess_acceptance
 from .transition import explain_transition
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"
 
 __all__ = [
     "Replica",
@@ -36,6 +37,7 @@ __all__ = [
     "AcceptanceLog",
     "verify_acceptance",
     "assess_acceptance",
+    "present_acceptance",
     "receipt",
     "verify",
     "Event",

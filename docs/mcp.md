@@ -2,6 +2,8 @@
 
 The local Model Context Protocol (MCP) adapter loads one PremiseWire document at startup. An agent can inspect a conclusion, test a hypothetical assertion and identify which unresolved input to investigate next. No call can modify the document, read another file or initiate an external action.
 
+For an archived recommendation, the separate [archive server](brief.md#serve-one-fixed-check-over-mcp) exposes a single `get_brief` tool. Its checked claim, explanation and optional comparison use a host-selected publication fixed at startup.
+
 ## Connect
 
 Use Python 3.11 or later. From the repository root, create an environment and install the local package if you have not already done so.

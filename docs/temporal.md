@@ -87,4 +87,6 @@ An unavailable input in the target's dependency graph withholds the verdict, eve
 3. The [Node.js reader](../integrations/node/README.md#check-whether-an-archived-decision-still-applies) uses three traces with the same baseline and separately supplied pins. Its host must check writer continuity between endpoints before calling it.
 4. Keep the verified decision in application code. A user-facing summary can explain it. Never promote the summary into a new trusted decision. A later publication can invalidate a read immediately. A report neither reserves a revision nor authorizes an external action.
 
+Use a [decision brief](brief.md) to show the checked answer next to any disagreement with a proposed claim, including a correct answer carrying an obsolete citation.
+
 The [paired model study](../experiments/temporal/RESULTS.md) measures how often a receiving model preserves these distinctions.

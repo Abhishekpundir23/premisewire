@@ -247,3 +247,20 @@ The host must authenticate the authority and verify **each writer’s ordered hi
 | A required source is missing or the authority is unreachable | `wait` |
 
 On missing inputs, `now.missing` names the unavailable dependencies. If the authority is unreachable, it is empty. Both cases return `same_evidence: null`. This read-only comparison covers the supplied publication. A later correction can still arrive before an external action.
+
+## Present a current claim alongside an agent’s proposal
+
+`presentAcceptance` takes the same fourteen inputs as `assessAcceptance` and one optional proposal. It verifies the archive and latest publication first. Use the host-selected route, revision and independent pins described above. Continue to check continuity between the four histories.
+
+```js
+import { presentAcceptance } from './integrations/node/brief.mjs';
+
+const inputs = [recordWire, ...trusted, latestTraceWire, latestPin, latestRevision];
+const brief = presentAcceptance(...inputs, proposalWire);
+console.log(brief.claim.decision, brief.explanation);
+console.log(brief.comparison.outcome, brief.comparison.differences);
+```
+
+Render `brief.claim` and `brief.explanation` regardless of the comparison. The claim refers to `now`. Its citation binds the accepted record and the complete assessment, including the latest revision. Even when the snapshot stays identical, a new revision changes the citation. For an unreachable authority, supply three explicit nulls for the latest inputs. The checked decision then says `wait` and has a null revision.
+
+Omit the proposal or pass `null` for `absent`. Node accepts a proposal as canonical UTF-8 text or bytes up to 512 bytes, including an optional final LF. For example, `JSON.stringify(brief.claim)` produces the canonical text. Python’s `present_acceptance` also accepts a dictionary. A well-formed proposal yields `matched` or `mismatch` with the sorted names of any differing fields. A malformed proposal yields `invalid`. The service never echoes proposal values. Invalid trusted inputs still throw. A match covers the structured fields only and cannot establish the truth of accompanying prose.

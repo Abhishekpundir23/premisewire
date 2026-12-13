@@ -1,4 +1,4 @@
-"""Read-only MCP tools over an immutable document or network trace on local stdio."""
+"""Read-only MCP tools over an immutable document, network trace or decision brief on local stdio."""
 
 from __future__ import annotations
 
@@ -372,8 +372,107 @@ class _Trace:
         return summary
 
 
+def _brief_schema() -> Json:
+    """Describe the verified output independently of the optional submitted JSON."""
+    from .brief import _CLAIM, _DECISIONS, _REASONS
+
+    def closed(**fields):
+        return {
+            "type": "object",
+            "properties": fields,
+            "required": list(fields),
+            "additionalProperties": False,
+        }
+
+    def enum(*items):
+        return {"type": "string", "enum": list(items)}
+
+    name = {"type": "string", "pattern": r"^[a-z][a-z0-9_-]{0,47}$"}
+    pin = {"type": "string", "pattern": r"^[0-9a-f]{64}$"}
+    rev = {"type": "integer", "minimum": 1, "maximum": 2**53 - 1}
+
+    def nullable(field):
+        return {"anyOf": [field, {"type": "null"}]}
+
+    status = enum("supported", "unknown", "conflict", "refuted")
+    claim = closed(
+        format=enum(_CLAIM),
+        request=name,
+        node=name,
+        time=enum("now"),
+        decision=enum(*_DECISIONS),
+        revision=nullable(rev),
+        citation=pin,
+    )
+    return closed(
+        format=enum("premisewire/brief/1"),
+        claim=claim,
+        explanation=enum(*_REASONS.values()),
+        comparison=closed(
+            outcome=enum("absent", "matched", "mismatch", "invalid"),
+            differences={"type": "array", "uniqueItems": True, "items": enum(*claim["properties"])},
+        ),
+        assessment=closed(
+            format=enum("premisewire/assessment/1"),
+            request=name,
+            authority=name,
+            destination=name,
+            node=name,
+            at_acceptance=closed(
+                revision=rev, snapshot=pin, status=status, decision=enum("rely", "reject")
+            ),
+            now=closed(
+                revision=nullable(rev),
+                snapshot=nullable(pin),
+                status=nullable(status),
+                same_evidence=nullable({"type": "boolean"}),
+                decision=enum(*_DECISIONS),
+                availability=enum("available", "missing_inputs", "authority_unreachable"),
+                missing={"type": "array", "uniqueItems": True, "items": name, "maxItems": 32},
+            ),
+        ),
+    )
+
+
+class _Brief:
+    """One host-selected assessment per server lifetime. No client file reads."""
+
+    def __init__(self, wire: dict | str | bytes, **trusted):
+        from .brief import present_acceptance
+        from .protocol import canonical
+
+        # A fresh copy on every call prevents accidental cross-request mutation.
+        self._snapshot = canonical(present_acceptance(wire, **trusted))
+        tool = _tool(
+            "get_brief",
+            "Read the checked decision at the host's fixed publication. Use claim for "
+            "the current result at that revision. The optional proposal is canonical "
+            "claim JSON, up to 512 bytes. A match covers only the claim fields. "
+            "This tool does not poll for updates, verify prose or authorize any action.",
+            optional={"proposal": {"type": "string"}},
+        )
+        tool["outputSchema"] = _brief_schema()
+        self.tools = {"get_brief": tool}
+
+    def call(self, name: str, args: Json) -> Json:
+        from .brief import _compare
+
+        if args.keys() - {"proposal"} or (
+            "proposal" in args and not isinstance(args["proposal"], str)
+        ):
+            raise WireError("Only an optional proposal string is accepted")
+        result = json.loads(self._snapshot)
+        result["comparison"] = _compare(result["claim"], args.get("proposal"))
+        return result
+
+
+def serve_brief(wire: dict | str | bytes, **trusted) -> None:
+    """Verify the fixed archive and current publication before accepting requests."""
+    _serve(_Server(_Brief(wire, **trusted)))
+
+
 class _Server:
-    def __init__(self, snapshot: _Snapshot | _Trace):
+    def __init__(self, snapshot: _Snapshot | _Trace | _Brief):
         self.snapshot = snapshot
         self.legacy_initialized = False
         self.legacy_ready = False

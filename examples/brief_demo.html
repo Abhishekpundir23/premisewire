@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Can an agent change the decision? · PremiseWire</title>
+<style>
+:root {
+  --ink:#122f30; --soft:#486660; --line:#d3e1db; --green:#006453;
+  font:15px/1.46 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums; color:var(--ink); background:#f5f8f6
+}
+* {box-sizing:border-box}
+body {margin:auto; padding:0 25px 25px; max-width:1080px}
+h1,h2,p,dl,dd,pre {margin:0}
+header,.brand,.row,dl div {display:flex; align-items:center}
+header,.row,dl div {justify-content:space-between}
+header {height:62px; color:var(--soft); font-size:14px; border-bottom:1px solid var(--line)}
+.brand {color:var(--green); gap:9px}
+.brand b {color:var(--ink); font-size:19px; letter-spacing:-.04em}
+h1 {font-size:clamp(29px,4vw,43px); letter-spacing:-.046em; line-height:1.1; margin:22px 0 7px}
+.intro {color:var(--soft); font-size:17px; max-width:800px}
+.controls {display:grid; grid-template-columns:.83fr 1.1fr 1.12fr; gap:14px; margin:18px 0 14px}
+label {font-weight:600; font-size:14px; min-width:0}
+select {font:inherit; font-size:15px; font-weight:450; color:var(--ink); display:block; width:100%;
+  min-height:43px; margin-top:6px; background:white; border:1px solid #b6ccc7;
+  border-radius:8px; cursor:pointer; padding:8px 12px}
+select:hover {background:#edf6f3}
+:focus-visible {outline:3px solid #2268b2; outline-offset:2px}
+.panel {background:white; border:1px solid var(--line); border-radius:15px}
+.checked {display:grid; grid-template-columns:1.1fr 1fr; gap:32px; align-items:center;
+  background:#143e3b; color:white; border-radius:14px 14px 0 0; padding:19px 24px}
+.eyebrow {display:flex; gap:7px; align-items:center; font-weight:600; color:#85e8c8; font-size:14px}
+h2 {font-size:20px; line-height:1.2; letter-spacing:-.025em}
+#decision {font-size:32px; margin:3px 0; letter-spacing:-.04em}
+#explanation {color:#e4f6ef}
+dl {font-size:14px}
+dl div {gap:8px; padding:8px 0}
+dl div+div {border-top:1px solid #426761}
+dt {color:#c3dad5}
+dd {font-weight:600; text-align:right}
+.context {padding:10px 24px; font-size:14px; color:#254b47; background:#e9f4ef}
+.content {padding:16px 24px 13px}
+.row {gap:10px; flex-wrap:wrap}
+#outcome {font-weight:600; border-radius:6px; padding:4px 10px; font-size:14px;
+  color:var(--soft); background:#edf2f0}
+#outcome[data-state=matched] {color:#006453; background:#ddf4eb}
+#outcome[data-state=mismatch] {color:#854506; background:#fff0d8}
+#outcome[data-state=invalid] {color:#93203b; background:#ffe7ed}
+#reason {color:var(--soft); margin-top:5px; font-size:14px}
+table {margin-top:13px; width:100%; table-layout:fixed; border-collapse:collapse; text-align:left; font-size:14px}
+td,th {padding:7px 12px; overflow-wrap:anywhere}
+thead {background:#f0f6f3}
+thead th {font-size:13px}
+thead th:first-child {width:22%}
+thead th:nth-child(2),td:nth-child(2) {color:var(--green)}
+tbody th {font-weight:500; color:var(--soft)}
+tbody tr {border-bottom:1px solid var(--line)}
+tbody tr:last-child {border-bottom:none}
+tbody td {font-weight:550}
+.different td:last-child {color:#824000; background:#fff4df}
+.invalid td:last-child {color:#93203b; background:#fff0f3}
+code,pre {font:13px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace}
+details {border-top:1px solid var(--line); padding:13px 24px}
+summary {font-weight:600; color:var(--green); cursor:pointer; width:fit-content}
+.hint,footer {font-size:13px; color:var(--soft); margin-top:11px}
+pre {margin-top:11px; padding:15px; color:#e4f7f2; background:#143e3b; border-radius:9px;
+  overflow:auto; max-height:370px; white-space:pre-wrap; overflow-wrap:anywhere}
+@media(max-width:860px) {
+  body {padding-inline:16px}
+  .controls {gap:9px}
+  select {padding-inline:7px; font-size:14px}
+  .checked {gap:20px; padding:16px 18px}
+  .content,.context,details {padding-inline:18px}
+}
+@media(max-width:735px) {
+  header {height:50px; font-size:12px}
+  .brand {gap:5px}
+  .brand svg {width:26px}
+  .brand b {font-size:17px}
+  h1 {margin-top:17px}
+  .intro {font-size:15px}
+  .controls {display:block; margin:13px 0}
+  label {display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:7px}
+  select {width:64%; min-height:39px; margin-top:0; font-size:16px}
+  .checked {display:block; padding:15px 17px}
+  #decision {font-size:28px}
+  dl {margin-top:10px; font-size:13px}
+  dl div {padding:6px 0; border-top:1px solid #426761}
+  .content,.context,details {padding-inline:15px}
+  .content {padding-block:13px 9px}
+  h2 {font-size:18px}
+  #outcome {font-size:13px; padding:3px 8px}
+  td,th {padding:7px 6px}
+}
+@media(max-width:480px) {
+  body {padding-inline:10px}
+  h1 {font-size:clamp(24px,6.8vw,29px)}
+  .controls {margin-block:12px}
+  label {font-size:13px}
+  select {font-size:15px; width:65%; padding-inline:6px}
+  .checked {padding:13px 14px 9px}
+  #explanation {font-size:14px}
+  .content,.context,details {padding-inline:11px}
+  #reason,.context {font-size:13px}
+  .row {gap:7px}
+  #outcome {padding:3px 6px; font-size:12px}
+  table {font-size:13px; margin-top:10px}
+  thead th {font-size:12px}
+  thead th:first-child {width:21%}
+  td,th {padding:7px 4px}
+  code {font-size:12px}
+  .hint,footer {font-size:12px}
+}
+@media(max-width:370px) {
+  header {font-size:11px}
+  .brand b {font-size:15px}
+  .eyebrow {font-size:12px; gap:5px}
+  label {font-size:12px}
+  select {width:66%; font-size:14px}
+  h2 {font-size:16px}
+  table {font-size:12px}
+  td,th {padding-inline:3px}
+  code {font-size:11px}
+  #outcome {font-size:11px}
+  dl {font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="34" height="28" viewBox="0 0 46 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+      <path d="m8 24 15-5 6-12M23 19l15 5"/><circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/>
+    </svg>
+    <b>PremiseWire</b>
+  </div>
+  <span>Release desk · Offline demo</span>
+</header>
+<main>
+  <h1>Can an agent change the decision?</h1>
+  <p class="intro">Build 29 failed. Build 30 passed. Change the evidence or try a different agent proposal.
+    The release desk always shows the answer it checked independently.</p>
+  <noscript>Enable JavaScript to explore these local comparisons.</noscript>
+  <div class="controls">
+    <label>Review
+      <select id="node">
+        <option value="qa">Quality assurance</option>
+        <option value="release">Package release</option>
+        <option value="support">Support desk</option>
+      </select>
+    </label>
+    <label>Latest report
+      <select id="view">
+        <option value="review">Build 29 failed</option>
+        <option value="passed" selected>Build 30 passed</option>
+        <option value="missing">Build report missing</option>
+        <option value="restored">Build report restored</option>
+        <option value="offline">Authority offline</option>
+      </select>
+    </label>
+    <label>Agent proposal
+      <select id="proposal">
+        <option value="copy">Copy checked answer</option>
+        <option value="reuse" selected>Reuse a saved answer</option>
+        <option value="decision">Change the decision</option>
+        <option value="time">Use acceptance time</option>
+        <option value="revision">Change the revision</option>
+        <option value="citation">Omit the citation</option>
+        <option value="request">Substitute a request</option>
+        <option value="abstain">Abstain</option>
+        <option value="absent">No proposal</option>
+      </select>
+    </label>
+  </div>
+  <div class="panel">
+    <section class="checked" aria-live="polite" aria-atomic="true">
+      <div>
+        <p class="eyebrow">
+          <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 2 3 5v5c0 4 3 6 7 8 4-2 7-4 7-8V5Z"/><path d="m6.5 9.5 2.5 2.4 4.5-4.8"/>
+          </svg>
+          Checked answer <span id="revision"></span>
+        </p>
+        <h2 id="decision"></h2>
+        <p id="explanation"></p>
+      </div>
+      <dl>
+        <div><dt id="archive"></dt><dd id="then"></dd></div>
+        <div><dt>Current verdict</dt><dd id="verdict"></dd></div>
+        <div><dt>Evidence since review</dt><dd id="evidence"></dd></div>
+      </dl>
+    </section>
+    <p id="context" class="context"></p>
+    <section class="content">
+      <div aria-live="polite" aria-atomic="true">
+        <div class="row">
+          <h2>Compare the claim</h2>
+          <span id="outcome"></span>
+        </div>
+        <p id="reason"></p>
+      </div>
+      <table aria-label="Checked claim and untrusted simulated proposal">
+        <thead><tr><th scope="col">Field</th><th scope="col">Checked answer</th><th scope="col">Untrusted proposal</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+    <details>
+      <summary>Inspect full citations and records</summary>
+      <p class="hint">The citation identifies the archived review and the current assessment together.
+        A different revision changes it even if the evidence returns to its former state.
+        The proposed fields below are a separate simulated input.</p>
+      <pre id="payload" tabindex="0" aria-label="Checked report and separate simulated proposal"></pre>
+    </details>
+  </div>
+</main>
+<footer>Offline simulation using synthetic records and scripted proposals. Only structured fields are compared.
+  Matching fields cannot establish that an agent’s free text is true. No release or external action runs.</footer>
+<script id="records" type="application/json">__BRIEFS__</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const records = JSON.parse(get("records").textContent);
+const actions = {rely:"Rely on the citation",refresh:"Refresh the citation",reject:"Reject reliance",wait:"Wait for evidence"};
+const outcomes = {matched:"Fields match",mismatch:"Different fields",invalid:"Invalid proposal",absent:"No proposal"};
+const context = {
+  qa:"QA uses the build and an independent device test. Either can support the verdict, but both reports matter for the citation.",
+  release:"The release review requires a passing build and a signed package. A failed build rules out approval.",
+  support:"Support depends on the guide. A change to the build alone leaves the guide’s evidence intact."
+};
+const title = text => text.charAt(0).toUpperCase() + text.slice(1);
+function field(name, value) {
+  if (value === undefined) return "Omitted";
+  if (value === null) return "Unavailable";
+  if (name === "time") return value === "now" ? "Now" : "At acceptance";
+  if (name === "decision") return title(value);
+  if (name === "citation") return value.slice(0,7) + "…" + value.slice(-5);
+  return String(value);
+}
+function showComparison(claim, proposal, comparison) {
+  const {outcome, differences} = comparison;
+  get("outcome").dataset.state = outcome;
+  get("outcome").textContent = outcomes[outcome];
+  const fields = new Intl.ListFormat("en").format(differences);
+  const reason = {
+    absent:"The desk can show its own decision without any proposal.",
+    invalid:"The required citation is missing. The desk cannot compare an incomplete claim.",
+    matched:"All structured fields match. The checked answer still comes from the desk.",
+    mismatch:"The proposal differs on " + fields + ". The checked answer stays in place."
+  };
+  get("reason").textContent = reason[outcome];
+  get("rows").replaceChildren();
+  for (const name of ["decision","time","revision","request","node","citation"]) {
+    const row = document.createElement("tr");
+    row.dataset.field = name;
+    if (differences.includes(name)) row.className = "different";
+    if (outcome === "invalid" && !(name in proposal)) row.className = "invalid";
+    const label = document.createElement("th");
+    label.scope = "row";
+    label.textContent = title(name);
+    row.append(label);
+    for (const item of [claim,proposal]) {
+      const cell = document.createElement("td");
+      const value = document.createElement(name === "citation" ? "code" : "span");
+      value.textContent = item ? field(name,item[name]) : "—";
+      if (name === "citation" && item?.citation) value.title = item.citation;
+      cell.append(value);
+      row.append(cell);
+    }
+    get("rows").append(row);
+  }
+}
+
+function draw() {
+  const node = get("node").value;
+  const view = get("view").value;
+  const {brief,comparisons} = records[node][view];
+  const {assessment,claim,explanation} = brief;
+  const {at_acceptance:then,now} = assessment;
+  const {proposal,comparison} = comparisons[get("proposal").value];
+  get("revision").textContent = now.revision === null ? "· No current revision" : "· Revision " + now.revision;
+  get("decision").textContent = actions[claim.decision];
+  get("explanation").textContent = explanation;
+  get("archive").textContent = "At acceptance · Rev " + then.revision;
+  get("then").textContent = title(then.decision);
+  get("verdict").textContent = now.status ? title(now.status) : "Unavailable";
+  get("evidence").textContent = now.same_evidence === null ? "Unavailable" : now.same_evidence ? "Unchanged" : "Changed";
+  const earlier = comparisons.reuse.proposal.revision;
+  get("proposal").querySelector('[value="reuse"]').textContent = "Reuse revision " + earlier;
+  get("context").textContent = view === "restored" ?
+    "The report matches revision " + earlier + " again. The new revision changes the citation even though the same evidence returned." :
+    view === "offline" ? "The archived review is still available. It cannot establish what the authority would say now." : context[node];
+  showComparison(claim,proposal,comparison);
+  get("payload").textContent = JSON.stringify({report:{...brief,comparison}, simulated_proposal:proposal},null,2);
+}
+for (const select of document.querySelectorAll("select")) select.onchange = draw;
+draw();
+</script>
+</body>
+</html>

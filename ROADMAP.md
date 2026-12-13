@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.14.0
+## What works in 0.15.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -16,6 +16,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A [guarded desk](docs/checkpoint.md) can require a minimum history from an independent authority. It can track only writers allowed to influence a decision and remember out-of-order answers across failures and replacement requests.
 - [An authority](docs/acceptance.md) can serialize corrections with acceptance and give a separate archive a replayable record of the exact decision revision. Python and Node.js check its evidence. The archive cannot act on a decision.
 - The [time-aware reader](docs/temporal.md) checks archived reliance separately from a current publication, including changed citations, restored evidence and unanswered checks. Python, Node.js and the CLI agree on the study histories.
+- A [decision brief](docs/brief.md) binds the proposed answer comparison to an independent check of the accepted record and latest publication. The reader can render a checked claim and a deterministic explanation even when the proposal is invalid. Python and Node.js agree on the wire fields. A host can serve a fixed check over MCP.
 - The [model control](experiments/paired.md) found no verdict advantage over a hand-written release checker. The [transport study](docs/transport-results.md) shows where compact messages help and where cursor traffic overwhelms the gains.
 - The [pilot](docs/pilot.md) is a proposed experiment. No buyer data or revenue is represented in these results.
 
@@ -77,12 +78,16 @@ In the [acceptance experiment](docs/acceptance-results.md), a correction after t
 
 The [paired study](experiments/temporal/RESULTS.md) recorded 2,880 choices on 48 synthetic histories. Both deterministic readers matched all 48 historical and current decision pairs. Qwen3 1.7B gave more correct current answers in prose (107/240) than JSON (86/240), yet repeated outdated reliance 35/90 times in prose and 24/90 with JSON. Providing both checked answers left 20/90 such errors. The models saw resolved evidence. Their choices depend on the answer menu.
 
-## Next engineering experiments
-
 ### 14. Keep the checked decision intact when an agent explains it
 
-Build a read-only agent interface that returns a typed, revision-bound decision and a separate explanation. Let an application render the checked decision even if a model proposes a different answer. Test copying, swapping the two times, omitting a citation, substituting another request, losing the authority and advancing the publication after a correct read. Use the frozen predictions as a repeatable input. Compare direct rendering, unchecked summaries and a conventional application guard. Measure wrong current decisions shown, valid decisions unnecessarily withheld, stale citations, added work and payload size. Distinguish correctness of structured fields from the truth of arbitrary prose.
+The [brief study](docs/brief-results.md) replayed 1,440 recorded choices and 324 controlled changes. The unchecked model choices would have shown 717 wrong decisions, including 125 obsolete approvals. Requiring an exact match would have withheld 756 answers. Direct rendering, a fixed application with fallback and the brief each showed all correct claims. The fixed application was faster on prevalidated data. None of these readers can see a later correction without a new publication. A claim comparison cannot verify arbitrary prose.
 
-### 15. Validate a paid pilot
+## Next engineering experiments
+
+### 15. Make a read-only release pilot reproducible
+
+Use the [pilot protocol](docs/pilot.md) to run a complete retrospective from saved GitHub Actions captures. Let an operator freeze the required jobs, protected workflow identity, case groupings and holdout split before revealing reference labels. Keep an independent reviewer’s answers and timing observations separate from computed results. Compare a job-by-job application with PremiseWire and export a local report with denominators, exceptions, missing data, mismatched identities and a reproducible replay for each disagreement. Test with synthetic records and authorized project CI captures. Preserve ties between cases from the same run when splitting and report when a sample is too small. Never fabricate human timing data.
+
+### 16. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

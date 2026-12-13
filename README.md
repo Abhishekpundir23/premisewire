@@ -119,6 +119,18 @@ Open `temporal.html` and select **45 · Wordgrid**. The row changed from RAIN to
 
 In the [48-case study](experiments/temporal/RESULTS.md), prose gave that model more correct current answers than JSON (107 versus 86 of 240) and more obsolete reliance errors (35 versus 24 of 90). Even with both checked answers supplied, it repeated an obsolete answer 20 times. Keep the checked result in the application. Let a model explain the decision.
 
+## What if an agent gives a different answer?
+
+A release assistant repeats an approval based on yesterday's build. A receiving app can show the decision it independently verified, explain it and flag the fields that disagree. Try the [read-only decision brief](docs/brief.md) in Python, Node.js, the CLI or over MCP.
+
+```sh
+PYTHONPATH=src python3 -m examples.brief_demo > brief.html
+```
+
+Open `brief.html`. Keep **Reuse a saved answer** selected. Switch from **Build 30 passed** to **Build report restored**. The old decision agrees again, but it belongs to another revision. Then choose **Omit the citation**. The verified answer stays visible.
+
+In a [replay of 1,440 frozen choices](docs/brief-results.md), accepting the model answer would show 717 wrong decisions and withhold 39. Requiring a perfect match would withhold 756. The brief, direct rendering and a conventional application guard each returned all 1,440 checked claims. These controls test structured fields. Free text remains unverified.
+
 ## Check what changed after a rerun
 
 A workflow reports success after a rerun. Two failures cleared, but the required Package job is missing from this attempt. Should a second agent trust the earlier package check? Generate an offline report and open it in your browser.
@@ -227,6 +239,7 @@ Run `python examples/relay.py` to see the correction path. A local receipt can r
 | Decide when to wait for missing evidence | [Guarded receipt](docs/checkpoint.md) and [Node.js checkpoint comparison](integrations/node/README.md#check-the-recipients-writer-histories) |
 | Record a review at its evidence source and verify it later | [Acceptance and archival](docs/acceptance.md) and [Node.js verifier](integrations/node/README.md#verify-an-authoritys-saved-decision) |
 | Decide if an archived citation still applies | [Current assessment](docs/temporal.md) and [Node.js reader](integrations/node/README.md#check-whether-an-archived-decision-still-applies) |
+| Keep a checked answer visible during an agent disagreement | [Typed claim, explanation and MCP tool](docs/brief.md) and [comparison](docs/brief-results.md) |
 | Track a recommendation across GitHub Actions attempts | [Offline comparison](docs/reruns.md) and [release review pilot](docs/pilot.md) |
 | Reproduce the model trial and byte counts | [Experiments and limitations](experiments/README.md) |
 
@@ -248,7 +261,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.14.0
+## Scope of v0.15.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

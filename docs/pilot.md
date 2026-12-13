@@ -48,6 +48,10 @@ The example connects those jobs to the five simulated readers from the [network 
 
 The example rejects regressions, incompatible captures and separate attempts. For separate attempts use `compare-github`. Python applications can use `premisewire.github.from_capture(record)` to validate a saved capture and recover the corresponding checks document. Protect captures as private data and replace the simulated readers with the team's actual policies before evaluating a pilot.
 
+## Separate an obsolete claim from a wrong answer
+
+If the team has a trusted archive record, compare a saved proposal with a [decision brief](brief.md) at the reviewer's chosen publication. Record changes in the decision, the citation and the revision separately. A desk may need a new citation even when the verdict holds. Ask the reviewer whether that distinction matters to their workflow. Compare the cost with displaying a direct application check. Keep observations about free-text explanations separate from agreement on the structured fields.
+
 ## Offer to test with a buyer
 
 Proposed fixed-price discovery pilot for **US$500** over two weeks, subject to buyer feedback. The price is an untested hypothesis. No customer commitments are implied.
