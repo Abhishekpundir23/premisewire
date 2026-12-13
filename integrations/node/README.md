@@ -264,3 +264,37 @@ console.log(brief.comparison.outcome, brief.comparison.differences);
 Render `brief.claim` and `brief.explanation` regardless of the comparison. The claim refers to `now`. Its citation binds the accepted record and the complete assessment, including the latest revision. Even when the snapshot stays identical, a new revision changes the citation. For an unreachable authority, supply three explicit nulls for the latest inputs. The checked decision then says `wait` and has a null revision.
 
 Omit the proposal or pass `null` for `absent`. Node accepts a proposal as canonical UTF-8 text or bytes up to 512 bytes, including an optional final LF. For example, `JSON.stringify(brief.claim)` produces the canonical text. Python’s `present_acceptance` also accepts a dictionary. A well-formed proposal yields `matched` or `mismatch` with the sorted names of any differing fields. A malformed proposal yields `invalid`. The service never echoes proposal values. Invalid trusted inputs still throw. A match covers the structured fields only and cannot establish the truth of accompanying prose.
+
+## Settle a release challenge
+
+Use Node.js 22+ from the repository root. This example runs the observer, sender and receiver together. For transport, use canonical JSON strings or UTF-8 bytes for `answerChallenge` and `verifyChallenge`. Decode binary first with `unpackChallenge`, then use `encodeChallenge` to produce the canonical string. Keep the earlier capture, the original proposal and the trusted pins separate from the messages you receive.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  challengeSeal, planChallenge, answerChallenge, verifyChallenge,
+  encodeChallenge, packChallenge, unpackChallenge,
+} from './integrations/node/challenge.mjs';
+
+const load = name => JSON.parse(readFileSync('examples/rerun/' + name + '.json', 'utf8'));
+const before = load('before');
+const after = load('after');
+const caseId = 'parcel';
+const claim = { receipt_current: true };
+const expected = challengeSeal(before, after, caseId, Object.keys(claim));
+const latest = after.fingerprint;
+const requestBytes = packChallenge(planChallenge(before, after, caseId, claim));
+const request = encodeChallenge(unpackChallenge(requestBytes));
+const replyBytes = packChallenge(answerChallenge(before, after, request));
+
+const reply = unpackChallenge(replyBytes);
+assert.deepEqual(reply.rows, []);
+const result = verifyChallenge(before, request, encodeChallenge(reply), {
+  caseId, claim, expected, latest,
+});
+assert.equal(result.outcome, 'correct');
+assert.deepEqual(result.answer, { receipt_current: false });
+```
+
+The receiver never reads `after`. Get `expected` through a trusted channel and pass an independently observed `latest` fingerprint or explicit `null`. A different fingerprint or unavailable observation withholds the answer. Both the seal and the latest fingerprint need external authentication. See [the operator guide](../../docs/challenge.md) and [wire examples](../../docs/challenge-wire.md#interoperability-example).

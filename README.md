@@ -166,6 +166,18 @@ PYTHONPATH=src python3 -m experiments.trial --demo > paired.html
 
 Open `paired.html` and filter the cases by disagreement. The [scripted example](docs/trial-results.md) deliberately introduces missing answers and corrections. The scripts leave 12 comparable pairs out of 18. [Prepare two offline sessions](docs/trial.md) to collect actual observations.
 
+## Ask for the evidence behind one disputed answer
+
+Two agents disagree about a rerun. To show that the tests failed, one failed job can suffice. To show an old receipt expired, the new attempt number can suffice on its own. A receiver can check a reply against its earlier capture and independent pins, without downloading the full rerun.
+
+```sh
+PYTHONPATH=src python3 -m examples.challenge_demo > challenge.html
+```
+
+Open `challenge.html` and change the claim or arrival time. The observer and planner need both captures. A newer capture or a missing freshness check withholds the answer. For small updates a conventional delta can use fewer bytes.
+
+[Run a challenge](docs/challenge.md) · [Implement the wire format](docs/challenge-wire.md) · [Compare disclosure and bytes](docs/challenge-results.md)
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -285,7 +297,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.17.0
+## Scope of v0.18.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

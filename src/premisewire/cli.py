@@ -249,9 +249,11 @@ def _parser():
     _network_commands(commands)
     _inbox_commands(commands)
     _archive_commands(commands)
+    from .challenge_cli import commands as challenge_commands
     from .pilot_cli import commands as pilot_commands
     from .trial_cli import commands as trial_commands
 
+    challenge_commands(commands)
     pilot_commands(commands)
     trial_commands(commands)
     for action, help_text in (
@@ -630,6 +632,10 @@ def run(args):
             )
         )
         return 0
+    if action == "challenge":
+        from .challenge_cli import run as challenge_run
+
+        return challenge_run(args, _read_bytes)
     if action == "trial":
         from .trial_cli import run as trial_run
 

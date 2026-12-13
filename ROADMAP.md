@@ -2,12 +2,13 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.17.0
+## What works in 0.18.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
 - A reviewer can [inspect draft reports](docs/review.md), defer uncertain readings, see which edits change a verdict together and share the outcome with a read-only agent. Drafts stay outside committed history.
 - An agent can [explain a changed decision](docs/reruns.md) and pass a GitHub checks comparison to Python or Node.js for independent verification against trusted captures.
+- A [challenge](docs/challenge.md) lets two agents resolve only the fields they dispute. Python and Node.js check the same selected job evidence in JSON or binary against a trusted observation.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
@@ -90,12 +91,16 @@ Across [18 eligible synthetic comparisons](docs/pilot-results.md) from nine runs
 
 The [paired review study](docs/trial-results.md) checked the best possible workload split for 28,628 combinations of run sizes. Scripted omissions left 12 of 18 cases scorable for both methods. A reviewer-speed counterexample prompted us to withhold percentage changes when the timed assignments are uneven. Two deterministic readers agreed on 29 comparisons from 11 successful project runs. No people were timed.
 
+### 17. Resolve disagreements with selected observations
+
+The [challenge study](docs/challenge-results.md) matched the minimum sufficient evidence in 150 small questions. On the 18 pilot comparisons, checking just the citation needed 7 of 25 changes. The joint question needed 22. A conventional pinned JSON update used fewer bytes than the binary challenge on all 18. On 33 comparisons from 12 successful project runs, the verifier withheld all 21 late replies. In 13 cases the joint answer still held.
+
 ## Next engineering experiments
 
-### 17. Make disagreements actionable for agents
+### 18. Recheck a late answer without repeating the whole review
 
-When reviewers disagree, identify the smallest set of job observations that would resolve a proposed answer or show why an earlier receipt expired. Produce a compact request tied to the case, earlier receipt and current observation. Have Python and Node.js independently check the request, including cases where a newer capture arrives during review. Compare against always sending both full snapshots and against requesting every changed job. Measure bytes, questions, missed changes and unnecessary escalations on frozen cases. Never treat an unresolved challenge as permission to release.
+Given a checked A → B exchange and a new capture C, resolve the same proposed fields relative to A using fresh evidence bound to C. Distinguish changed verdicts, expired citations and identical answers backed by different evidence. Compare with restarting a challenge, replaying a pinned update and always escalating. Measure additional rows, bytes, reviewer escalations and missed corrections on the nine pilot and 21 saved project sequences. Require Python and Node.js to match full A → C replay. Publish no answer when the latest observation is unavailable or changes during review. An old proof alone can never establish freshness.
 
-### 18. Validate a paid pilot
+### 19. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

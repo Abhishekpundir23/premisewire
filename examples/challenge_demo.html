@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src '__STYLE_HASH__'; script-src '__SCRIPT_HASH__'; base-uri 'none'; form-action 'none'">
+<title>Challenge a claim · PremiseWire</title>
+<style>
+:root {
+  --ink:#102e2e; --soft:#496662; --teal:#006453; --deep:#143e3b; --mint:#e6f5ee;
+  --line:#d6e2de; --warm:#804006; --orange:#fff1de;
+  font:15px/1.44 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums; color:var(--ink); background:#f5f8f6
+}
+* {box-sizing:border-box}
+body {margin:auto; padding:0 clamp(12px,3vw,28px) 24px; max-width:1150px; overflow-wrap:anywhere}
+h1,h2,h3,p,dl,dd,pre {margin:0}
+h1 {font-size:clamp(30px,4vw,42px); line-height:1.1; letter-spacing:-.046em; margin:21px 0 8px}
+h2 {font-size:20px; line-height:1.2; letter-spacing:-.025em}
+h3 {font-size:16px; letter-spacing:-.016em}
+p,small,footer {color:var(--soft)}
+small,.fine,footer {font-size:13px}
+code,pre {font:13px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace}
+header,.row,.brand,.amount,.facts div,.stage {display:flex; align-items:center; gap:9px}
+header,.row,.amount,.facts div {justify-content:space-between}
+header {min-height:62px; border-bottom:1px solid var(--line)}
+.brand {color:var(--teal)}
+.brand b {font-size:19px; color:var(--ink); letter-spacing:-.04em}
+.row {flex-wrap:wrap}
+.intro {max-width:850px; font-size:16px}
+.controls {display:grid; grid-template-columns:1.15fr 1fr 1fr 1.15fr; gap:12px; margin:17px 0 13px}
+label {font-weight:600; color:var(--ink); font-size:14px; min-width:0}
+select {display:block; width:100%; min-height:42px; padding:8px 11px; margin-top:5px;
+  font:inherit; font-weight:450; font-size:15px; color:var(--ink); background:white;
+  border:1px solid #aec4bf; border-radius:8px; cursor:pointer}
+select:hover {background:#edf6f2}
+:focus-visible {outline:3px solid #2467ad; outline-offset:3px}
+.panel {border-radius:14px; background:white; border:1px solid var(--line)}
+.outcome {display:grid; grid-template-columns:1.05fr 1fr; gap:24px; align-items:center;
+  background:var(--deep); color:white; padding:19px 23px; border-radius:14px 14px 0 0}
+.stage {font-weight:650; font-size:14px; color:#88e4c8}
+#result {font-size:28px; letter-spacing:-.035em; margin:6px 0 4px}
+#reason {color:#e3f3ed}
+table {width:100%; border-collapse:collapse; table-layout:fixed; font-size:14px; text-align:left}
+td,th {padding:8px; vertical-align:top}
+th {font-weight:550}
+thead th {font-size:13px}
+#claims thead {color:#cae5dd}
+#claims tbody tr {border-top:1px solid #46726b}
+#claims thead th:first-child {width:37%}
+#claims th:last-child,#claims td:last-child {text-align:right}
+#claims td:last-child {font-weight:650}
+#claims .diff {color:#ffcc8a}
+#claims .muted {color:#bdd2cb; font-weight:400}
+.caption {padding:10px 22px; font-size:14px; color:var(--deep); background:#e8f3ee; border-radius:0 0 14px 14px}
+.panels {display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:14px; margin:14px 0}
+.panels .panel {padding:17px 18px}
+.tag {font-size:13px; font-weight:600; color:var(--teal); background:var(--mint);
+  border-radius:6px; padding:4px 9px}
+#scope {font-size:14px; margin:8px 0 12px}
+#jobs thead {color:var(--soft); background:#eff5f2}
+#jobs th:first-child {width:30%}
+#jobs th:nth-child(3) {width:17%}
+#jobs td,#jobs th {padding:7px 8px}
+#jobs tbody tr+tr {border-top:1px solid var(--line)}
+#jobs td small {display:block; font-size:12px}
+#jobs th code {display:inline-block; text-align:center; min-width:19px; padding:0 3px;
+  margin-right:5px; border-radius:4px; background:#edf2f0; color:var(--soft)}
+#jobs td.sent {background:var(--mint); color:var(--teal); font-weight:600}
+#jobs td.absent {color:var(--soft); font-style:italic}
+#why {font-size:14px; margin-top:11px; border-top:1px solid var(--line); padding-top:10px; color:var(--ink)}
+#size h2 {margin-bottom:14px}
+.amount {font-size:14px; font-weight:550}
+#total {font-size:18px; letter-spacing:-.02em}
+meter {display:block; width:100%; height:15px; border:0; background:transparent; margin:3px 0 8px}
+meter::-webkit-meter-bar {background:#e5eeea; border:0; border-radius:5px}
+meter::-webkit-meter-optimum-value {background:#0b7b68; border-radius:4px}
+meter::-moz-meter-bar {background:#0b7b68; border-radius:4px}
+#binary::-webkit-meter-optimum-value {background:#3062a4}
+#binary::-moz-meter-bar {background:#3062a4}
+#full::-webkit-meter-optimum-value {background:#607b78}
+#full::-moz-meter-bar {background:#607b78}
+.facts {font-size:14px; margin:11px 0 8px}
+.facts div {border-top:1px solid var(--line); padding:6px 0}
+.facts dt {color:var(--soft)}
+.facts dd {text-align:right; font-weight:600}
+#raw {padding:0 18px}
+details {padding:13px 0}
+details+details {border-top:1px solid var(--line)}
+summary {cursor:pointer; width:fit-content; font-weight:600; color:var(--teal)}
+details p {font-size:14px; margin-top:7px}
+pre {white-space:pre-wrap; max-height:370px; overflow:auto; margin-top:10px; padding:14px;
+  color:#e8faf4; background:var(--deep); border-radius:9px}
+.wire {display:grid; grid-template-columns:1fr 1fr; gap:13px}
+.wire section {min-width:0; padding-top:12px}
+footer {margin-top:14px}
+@media (max-width:930px) {
+  .controls,.panels {gap:9px}
+  select {font-size:14px; padding-inline:7px}
+  .outcome {padding:16px; gap:14px}
+  .caption {padding-inline:16px}
+  .panels .panel {padding:14px}
+  #jobs td,#jobs th {padding:7px 5px}
+  #jobs th:first-child {width:29%}
+  #jobs th:nth-child(3) {width:20%}
+}
+@media (max-width:780px) {
+  .controls,.wire {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panels,.outcome {grid-template-columns:minmax(0,1fr)}
+  .outcome {gap:8px}
+  #result {font-size:26px}
+  h2 {font-size:18px}
+  #claims td,#claims th {padding:6px 4px}
+  #claims thead th:first-child {width:34%}
+  #jobs th:first-child {width:30%}
+  select {font-size:16px}
+  .intro {font-size:15px}
+  .panels {margin:10px 0}
+}
+@media (max-width:540px) {
+  header {min-height:52px}
+  header small {font-size:12px}
+  .brand {gap:5px}
+  .brand b {font-size:16px}
+  .brand svg {width:26px}
+  h1 {font-size:clamp(26px,7vw,32px); margin:15px 0 7px}
+  .controls {grid-template-columns:1fr; margin:12px 0; gap:7px}
+  label {display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:13px}
+  select {width:62%; margin-top:0}
+  .outcome {padding:13px 12px 8px}
+  .caption,#raw {padding-inline:12px}
+  #reason {font-size:14px}
+  #claims {font-size:13px}
+  #claims thead th {font-size:12px}
+  #result {font-size:23px}
+  .panels .panel {padding:12px 10px}
+  #jobs,#jobs tbody,#jobs tr,#jobs th {display:block}
+  #jobs thead {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+  #jobs tr {padding-bottom:6px}
+  #jobs tr:last-child {padding-bottom:0}
+  #jobs tbody th:first-child {width:100%; background:#eff5f2; padding-block:5px}
+  #jobs td {display:grid; grid-template-columns:90px minmax(0,1fr) auto; gap:6px; align-items:baseline; padding:3px 5px}
+  #jobs td::before {content:attr(data-label); color:var(--soft); font-weight:500; font-style:normal}
+  #jobs td small {grid-column:3}
+  .wire {grid-template-columns:minmax(0,1fr); gap:0}
+}
+@media (max-width:370px) {
+  body {padding-inline:9px}
+  .brand b {font-size:15px}
+  header small {font-size:11px}
+  select {font-size:15px; padding-inline:4px}
+  label,.caption {font-size:12px}
+  #claims {font-size:12px}
+  #claims td,#claims th {padding-inline:2px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="34" height="28" viewBox="0 0 46 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+      <path d="m8 24 15-5 6-12M23 19l15 5"/><circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/>
+    </svg>
+    <b>PremiseWire</b>
+  </div>
+  <small>Synthetic run · Offline demo</small>
+</header>
+<main>
+  <h1>How much evidence settles a claim?</h1>
+  <p class="intro">An agent says the checks passed and the old citation still holds. A second agent challenges the claim.
+    Choose the proposed answers and see which job results the verifier needs.</p>
+  <noscript>Enable JavaScript to explore this offline replay.</noscript>
+  <div class="controls">
+    <label>Run event<select id="scene"></select></label>
+    <label>Claimed verdict
+      <select id="status">
+        <option value="supported">Supported</option>
+        <option value="refuted">Refuted</option>
+        <option value="unknown">Unknown</option>
+        <option value="">Omit verdict</option>
+      </select>
+    </label>
+    <label>Old citation
+      <select id="receipt">
+        <option value="true">Still current</option>
+        <option value="false">Stale</option>
+        <option value="">Omit citation</option>
+      </select>
+    </label>
+    <label>At verification
+      <select id="latest">
+        <option value="same">Same capture</option>
+        <option value="newer">Newer capture</option>
+        <option value="offline">No trusted update</option>
+      </select>
+    </label>
+  </div>
+  <section class="panel" aria-label="Verification result">
+    <div class="outcome" aria-live="polite" aria-atomic="true">
+      <div>
+        <p class="stage">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M10 2 3 5v5c0 4 3 6 7 8 4-2 7-4 7-8V5Z"/><path d="m6.5 9.5 2.5 2.4 4.5-4.8"/>
+          </svg>
+          Verifier result
+        </p>
+        <h2 id="result"></h2>
+        <p id="reason"></p>
+      </div>
+      <table id="claims" aria-label="Proposed and verified fields">
+        <thead><tr><th scope="col">Question</th><th scope="col">Claim</th><th scope="col">Checked</th></tr></thead>
+        <tbody id="fields"></tbody>
+      </table>
+    </div>
+    <p class="caption">A trusted observer sees both captures and seals the evidence for the selected questions.
+      The verifier checks the reply against that seal and an independent current fingerprint.</p>
+  </section>
+  <div class="panels">
+    <section class="panel" aria-labelledby="evidence-title">
+      <div class="row">
+        <h2 id="evidence-title">What the verifier sees</h2>
+        <span class="tag" id="rows"></span>
+      </div>
+      <p id="scope"></p>
+      <table id="jobs" aria-label="Earlier jobs, changed flags and requested observations">
+        <thead><tr><th scope="col">Job index</th><th scope="col">Already held</th><th scope="col">Changed</th><th scope="col">Reply</th></tr></thead>
+        <tbody id="observations"></tbody>
+      </table>
+      <p id="why"></p>
+    </section>
+    <section class="panel" id="size" aria-labelledby="size-title">
+      <h2 id="size-title">Bytes for this case</h2>
+      <div class="amount"><span>Request + reply · JSON</span><strong id="total"></strong></div>
+      <meter id="exchange" aria-label="Request and reply bytes in JSON"></meter>
+      <div class="amount"><span>Request + reply · Binary</span><strong id="packed"></strong></div>
+      <meter id="binary" aria-label="Request and reply bytes in binary"></meter>
+      <div class="amount"><span>Full later capture · JSON</span><strong id="full-size"></strong></div>
+      <meter id="full" aria-label="Full later capture bytes"></meter>
+      <dl class="facts">
+        <div><dt>JSON request</dt><dd id="request-size"></dd></div>
+        <div><dt>JSON reply</dt><dd id="witness-size"></dd></div>
+        <div><dt>Requested indices</dt><dd><code id="ask"></code></dd></div>
+      </dl>
+      <p class="fine">Canonical UTF-8 JSON or packed binary. The verifier already has the earlier capture. Sizes vary by case and exclude the trusted channel and transport overhead.</p>
+    </section>
+  </div>
+  <div class="panel" id="raw">
+    <details>
+      <summary>What do the verdict and citation mean?</summary>
+      <p><b>Supported</b> means all required jobs passed. A failure or timeout gives <b>refuted</b>. Otherwise the verdict is <b>unknown</b>.</p>
+      <p>The old citation is a receipt for the earlier attempt and its decisive results. A new attempt or a new decisive result makes it stale, even when the verdict stays the same. Try <b>Another clean run</b> with only a citation claim.</p>
+      <p><b>Missing</b> is an observation in the reply. <b>Not sent</b> means the verifier received no details for that row. The change mask still identifies every row that changed.</p>
+    </details>
+    <details>
+      <summary>Inspect the request and reply</summary>
+      <p>A planner with both captures selects the job indices. The source replies in that order. JSON is spaced for readability. The change mask has one bit per job, starting with the least significant bit at index 0.</p>
+      <div class="wire">
+        <section><h3>Request</h3><pre id="request" tabindex="0"></pre></section>
+        <section><h3>Reply</h3><pre id="witness" tabindex="0"></pre></section>
+      </div>
+    </details>
+    <details>
+      <summary>Inspect the same exchange in binary</summary>
+      <p>Each pair of hexadecimal digits represents one byte. These messages decode to the same request and reply.</p>
+      <div class="wire">
+        <section><h3>PWQ1 request</h3><pre id="question-hex" tabindex="0"></pre></section>
+        <section><h3>PWW1 reply</h3><pre id="reply-hex" tabindex="0"></pre></section>
+      </div>
+    </details>
+    <details>
+      <summary>Inspect the trusted inputs and result</summary>
+      <p>The verifier already holds the earlier capture. It needs a trusted seal for this case and field selection, plus a current fingerprint obtained independently of the reply. This demo simulates that channel.</p>
+      <div class="wire">
+        <section><h3>Trusted inputs</h3><pre id="trusted" tabindex="0"></pre></section>
+        <section><h3>Resolution</h3><pre id="resolution" tabindex="0"></pre></section>
+      </div>
+    </details>
+    <details>
+      <summary>Compare the planner’s full captures</summary>
+      <p>These are the two local inputs to planning. The verifier can check the requested fields without receiving the entire later capture.</p>
+      <div class="wire">
+        <section><h3>Earlier capture</h3><pre id="before" tabindex="0"></pre></section>
+        <section><h3>Later capture</h3><pre id="after" tabindex="0"></pre></section>
+      </div>
+    </details>
+  </div>
+</main>
+<footer>Python generated all challenges and resolutions from synthetic GitHub Actions data. This page replays them offline.
+  It cannot establish the source’s identity, detect unseen updates or authorize a release.</footer>
+<script id="records" type="application/json">__RECORDS__</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const {captures,cases,order} = JSON.parse(get("records").textContent);
+const show = (id,text) => {get(id).textContent = text};
+const json = (id,object) => show(id,JSON.stringify(object,null,2));
+const label = value => value[0].toUpperCase()+value.slice(1).replaceAll("_"," ");
+const bytes = n => n.toLocaleString("en-US")+" B";
+const rowCount = n => n+" job row"+(n===1 ? "" : "s");
+const outcomes = {
+  agree:["Claim confirmed","The proposed fields match the evidence for this capture."],
+  correct:["Claim corrected","The evidence changes the proposed answer."],
+  superseded:["Newer evidence arrived","The reply covers an older capture. Request a new challenge before relying on it."],
+  unavailable:["Current evidence unavailable","The verifier lacks an independent current fingerprint. Wait for one before relying on this reply."]
+};
+const names = {status:"Verdict",receipt_current:"Old citation"};
+const display = (key,value) => key==="status" ? label(value) : value ? "Current" : "Stale";
+function node(tag,text) {
+  const el = document.createElement(tag);
+  if (text!==undefined) el.textContent=text;
+  return el;
+}
+
+function result(claim,resolution) {
+  const [title,reason] = outcomes[resolution.outcome];
+  show("result",title);
+  show("reason",resolution.differences.length===1
+    ? "The "+names[resolution.differences[0]].toLowerCase()+" differs from the agent’s proposal."
+    : reason);
+  get("fields").replaceChildren();
+  for (const [key,name] of Object.entries(names)) {
+    const asked = key in claim;
+    const tr = node("tr");
+    const th = node("th",name);
+    th.scope = "row";
+    const proposed = node("td",asked ? display(key,claim[key]) : "Omitted");
+    const checked = node("td",!asked ? "Not asked" : resolution.answer===null ? "Withheld"
+      : display(key,resolution.answer[key]));
+    if (!asked) proposed.className = checked.className = "muted";
+    if (resolution.differences.includes(key)) checked.className = "diff";
+    tr.append(th,proposed,checked);
+    get("fields").append(tr);
+  }
+}
+
+function jobCell(heading,job) {
+  const cell = node("td");
+  cell.dataset.label = heading;
+  if (job===undefined) {
+    cell.textContent = "Not sent";
+    cell.className = "absent";
+    return cell;
+  }
+  const [id,status,conclusion] = job;
+  cell.textContent = label(conclusion || status);
+  if (id!==null) cell.append(node("small","ID "+id));
+  return cell;
+}
+function evidence(before,{request,witness}) {
+  const jobs = Object.entries(before.jobs);
+  const sent = new Map(request.ask.map((index,i) => [index,witness.rows[i]]));
+  show("rows",rowCount(sent.size)+" sent");
+  const step = before.attempt===witness.attempt ? "Within attempt "+before.attempt
+    : "Attempt "+before.attempt+" → "+witness.attempt;
+  show("scope",before.repository+" · Run "+before.run_id+" · "+step);
+  get("observations").replaceChildren();
+  jobs.forEach(([name,job],index) => {
+    const tr = node("tr");
+    const th = node("th");
+    th.scope = "row";
+    th.append(node("code",index),name);
+    const stored = jobCell("Already held",[job.id,job.status,job.conclusion]);
+    const changed = node("td",witness.changed & (1<<index) ? "Yes" : "No");
+    changed.dataset.label = "Changed";
+    const reply = jobCell("Reply",sent.get(index));
+    if (sent.has(index)) reply.className = "sent";
+    tr.append(th,stored,changed,reply);
+    get("observations").append(tr);
+  });
+  show("ask",JSON.stringify(request.ask));
+  const reason = !sent.size
+    ? "A new attempt alone expires the old citation. Checking only that question needs no job details."
+    : witness.rows.some(row => ["failure","timed_out"].includes(row[2]))
+    ? "One failure settles whether every required job passed. The other changed results stay undisclosed."
+    : witness.rows.some(row => row[1]==="missing")
+    ? "The reply includes a missing job. Every changed row is needed to rule out a failure elsewhere."
+    : before.attempt!==witness.attempt
+    ? "To establish that every job passed again, the verifier needs each changed result."
+    : "Only the changed job needs a fresh row. A job starting adds no decisive evidence. A completed pass does.";
+  show("why",get("latest").value==="same" ? reason : "At planning time · "+reason);
+}
+
+function budget(sizes) {
+  const total = sizes.request+sizes.witness;
+  show("request-size",bytes(sizes.request));
+  show("witness-size",bytes(sizes.witness));
+  show("total",bytes(total));
+  show("full-size",bytes(sizes.after));
+  show("packed",bytes(sizes.binary));
+  for (const [id,n] of [["exchange",total],["full",sizes.after],["binary",sizes.binary]]) {
+    const meter = get(id);
+    meter.max = Math.max(total,sizes.after,sizes.binary);
+    meter.value = n;
+    meter.setAttribute("aria-valuetext",bytes(n));
+  }
+}
+
+function update() {
+  const scene = cases[get("scene").value];
+  const [before,after,later] = scene.history.map(key => captures[key]);
+  const when = get("latest").value;
+  const status = get("status").value;
+  const receipt = get("receipt").value;
+  get("status").querySelector('option[value=""]').disabled = !receipt;
+  get("receipt").querySelector('option[value=""]').disabled = !status;
+  const exchange = scene.exchanges.find(({request:{claim}}) =>
+    (claim.status ?? "")===status && String(claim.receipt_current ?? "")===receipt);
+  const {request,witness,results,trusted_seal} = exchange;
+  const latest = {same:after.fingerprint,newer:later.fingerprint,offline:null}[when];
+  result(request.claim,results[when]);
+  evidence(before,exchange);
+  budget(exchange.bytes);
+  json("request",request);
+  json("witness",witness);
+  show("question-hex",exchange.hex.request);
+  show("reply-hex",exchange.hex.witness);
+  json("trusted",{case_id:request.case,claim:request.claim,before_fingerprint:before.fingerprint,
+    expected:trusted_seal,latest});
+  json("resolution",results[when]);
+  json("before",before);
+  json("after",after);
+}
+function changeScene() {
+  const {initial} = cases[get("scene").value];
+  get("status").value = initial.status ?? "";
+  get("receipt").value = initial.receipt_current ?? "";
+  update();
+}
+for (const id of order) get("scene").add(new Option(cases[id].title,id));
+get("scene").onchange = changeScene;
+for (const id of ["status","receipt","latest"]) get(id).onchange = update;
+changeScene();
+</script>
+</body>
+</html>

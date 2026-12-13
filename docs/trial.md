@@ -84,6 +84,8 @@ premisewire trial verify frozen.json design.json report.json --expect "$design" 
 
 Use `--observed` on both report and verification commands only to attest to actual reviewer sessions with usable timing records. The option is off by default and cannot authenticate anyone. Scripted fixtures and browser automation do not qualify. No score or duration grants permission to release.
 
+When both final answers exist and differ, [request evidence for just the disputed fields](challenge.md#start-from-two-actual-review-files). The challenge keeps the original answers intact and excludes reviewer names, timing and edits from the messages.
+
 ### Read the denominators
 
 - An answer consists of a verdict and a receipt judgment. The most recent recorded answer counts. A revision changes either field from the previous answer. Repeated identical saves cost time but do not count as corrections.
