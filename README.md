@@ -156,6 +156,16 @@ premisewire pilot report frozen.json --expect "$pin" --format html > report.html
 
 This demo defaults to the 12 development cases. Keep the original digest separately. In the [full synthetic study](docs/pilot-results.md), both a job-by-job checker and PremiseWire caught all 14 outdated citations. Four of those decisions still had the same verdict.
 
+## Compare decisions with and without assistance
+
+Give two reviewers the same cases. One sees the CI jobs alone and the other also sees the checked suggestion. They switch roles across workflow runs. An independent reference lets you see which answers held up, how often the reviewers disagreed and where the sample is incomplete.
+
+```sh
+PYTHONPATH=src python3 -m experiments.trial --demo > paired.html
+```
+
+Open `paired.html` and filter the cases by disagreement. The [scripted example](docs/trial-results.md) deliberately introduces missing answers and corrections. The scripts leave 12 comparable pairs out of 18. [Prepare two offline sessions](docs/trial.md) to collect actual observations.
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -253,6 +263,7 @@ Run `python examples/relay.py` to see the correction path. A local receipt can r
 | Record a review at its evidence source and verify it later | [Acceptance and archival](docs/acceptance.md) and [Node.js verifier](integrations/node/README.md#verify-an-authoritys-saved-decision) |
 | Decide if an archived citation still applies | [Current assessment](docs/temporal.md) and [Node.js reader](integrations/node/README.md#check-whether-an-archived-decision-still-applies) |
 | Keep a checked answer visible during an agent disagreement | [Typed claim, explanation and MCP tool](docs/brief.md) and [comparison](docs/brief-results.md) |
+| Compare manual and assisted review with independent labels | [Paired trial](docs/trial.md) and [scripted checks](docs/trial-results.md) |
 | Track a recommendation across GitHub Actions attempts | [Offline comparison](docs/reruns.md) and [release review pilot](docs/pilot.md) |
 | Reproduce the model trial and byte counts | [Experiments and limitations](experiments/README.md) |
 
@@ -274,7 +285,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.16.0
+## Scope of v0.17.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

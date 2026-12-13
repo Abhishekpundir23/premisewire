@@ -112,7 +112,8 @@ def _evaluate(args, read):
     return pilot_report(frozen, **options)
 
 
-def run(args, read_bytes):
+def input_reader(read_bytes, command):
+    """Share one byte budget and at most one stdin stream across input files."""
     stdin_used = False
     remaining = MAX_PACKET
 
@@ -120,13 +121,17 @@ def run(args, read_bytes):
         nonlocal stdin_used, remaining
         if path == "-":
             if stdin_used:
-                raise WireError("at most one pilot input can use stdin")
+                raise WireError(f"at most one {command} input can use stdin")
             stdin_used = True
         data = read_bytes(path, remaining)
         remaining -= len(data)
         return decode(data)
 
-    result = _evaluate(args, read)
+    return read
+
+
+def run(args, read_bytes):
+    result = _evaluate(args, input_reader(read_bytes, "pilot"))
     if getattr(args, "format", None) == "html":
         if args.operation == "sheet":
             from .pilot_sheet import render_sheet as render

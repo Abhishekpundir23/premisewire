@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__SCRIPT_HASH__'; style-src '__STYLE_HASH__'; base-uri 'none'; form-action 'none'">
+<title>Paired review · PremiseWire</title>
+<style>
+:root {
+  --ink:#102e2e; --soft:#496662; --teal:#006453; --deep:#143e3b; --tint:#edf6f2;
+  --line:#d6e2de; --warm:#814106; --orange:#fff3e3;
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums; color:var(--ink); background:#f5f8f6
+}
+* {box-sizing:border-box}
+body {padding:0 clamp(12px,3vw,28px) 30px; margin:auto; max-width:1160px; overflow-wrap:anywhere}
+h1,h2,h3,p,ul,pre,dl,dd {margin:0}
+h1 {font-size:clamp(30px,4vw,42px); letter-spacing:-.04em; line-height:1.12}
+h2 {font-size:20px; letter-spacing:-.025em; line-height:1.2}
+h3 {font-size:16px; letter-spacing:-.016em}
+p,small,.fine,footer {color:var(--soft)}
+small,.fine,footer {font-size:13px}
+bdi {white-space:pre-wrap}
+pre,code {font:13px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace}
+header,.brand,.row,.meta,.nav,.actions,.time-list div {display:flex; align-items:center; gap:10px}
+header,.row,.nav,.time-list div {justify-content:space-between}
+header {min-height:62px; border-bottom:1px solid var(--line)}
+.brand {font-size:19px; letter-spacing:-.04em; gap:7px; color:var(--ink)}
+svg {width:34px; color:var(--teal)}
+.row,.meta {flex-wrap:wrap}
+.tag {font-weight:600; font-size:13px; border-radius:6px; padding:4px 9px; color:var(--teal); background:#dff2eb}
+.caution {color:var(--warm); background:var(--orange)}
+button,input,select {font:inherit; font-size:14px; min-height:38px; color:var(--ink); background:white;
+  padding:7px 10px; border:1px solid #a5bab4; border-radius:8px}
+select,input {display:block; width:100%; margin-top:5px; font-weight:400}
+select,button,summary {cursor:pointer}
+label {display:block; min-width:0; font-weight:600; color:var(--soft); font-size:13px}
+summary,button {color:var(--teal); font-weight:600}
+button:enabled:hover,select:enabled:hover {background:var(--tint)}
+button:disabled {opacity:.48; cursor:default}
+:focus-visible {outline:3px solid #256db1; outline-offset:3px}
+.hero {margin:21px 0 14px}
+.meta {font-size:14px; gap:5px 14px; margin-top:7px}
+#repo {font-weight:650; color:var(--ink)}
+.totals {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); background:var(--deep);
+  color:white; border-radius:14px; padding:16px 0}
+.totals div {padding:0 18px}
+.totals div+div {border-left:1px solid #476d67}
+.totals dt {font-size:14px; color:#c6e4db; font-weight:600}
+.totals dd {font-weight:700; font-size:30px; letter-spacing:-.035em; line-height:1.2; margin:4px 0}
+.totals small {display:block; font-size:13px; color:#d8eee7; font-weight:400; letter-spacing:normal;
+  line-height:1.35; margin-top:4px}
+.panels {display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:14px; margin:14px 0}
+.panel {border:1px solid var(--line); border-radius:14px; background:white; padding:17px 19px}
+.panel .fine {margin-top:9px}
+.stack {display:flex; flex-direction:column; gap:14px}
+table {border-collapse:collapse; width:100%; table-layout:fixed; text-align:left; margin-top:11px; font-size:14px}
+th,td {padding:7px 9px; vertical-align:top}
+th {font-weight:550}
+thead th {color:var(--soft); background:#eff5f2; font-size:13px}
+tbody tr+tr {border-top:1px solid var(--line)}
+td small,th small {display:block; font-size:12px}
+#metrics {text-align:right}
+#metrics th:first-child {width:45%; text-align:left}
+#metrics tr.primary {background:var(--tint); color:var(--teal)}
+#metrics tr.primary>* {font-weight:650}
+#metrics tr.group {border-top:2px solid var(--line)}
+#allocation {font-size:13px}
+#allocation th:first-child {width:28%}
+#allocation th,#allocation td {padding-inline:5px}
+#timing {font-size:14px}
+.time-list {margin-top:10px}
+.time-list div {padding:6px 0; border-bottom:1px solid var(--line)}
+.time-list div:last-child {border-bottom:none}
+.time-list dt {color:var(--soft)}
+.time-list dd {font-weight:600; text-align:right}
+#timing-note {margin-top:9px}
+#limits {flex:1; background:#fff8ed; color:var(--warm); border-color:#ead5b2; font-size:14px}
+#limits h2 {font-size:17px}
+#warnings {padding-left:17px; margin-top:8px}
+#warnings li+li {margin-top:5px}
+details {margin-block:14px; font-size:14px}
+summary {width:fit-content}
+#design-info {margin-top:10px}
+#design-info p+p {margin-top:4px}
+#jobs {display:flex; list-style:none; padding:0; flex-wrap:wrap; gap:5px; margin:5px 0 8px}
+#jobs li {max-width:100%; border:1px solid var(--line); background:white; border-radius:5px;
+  padding:3px 7px; font-size:13px}
+#inspect,#exclusions {margin-top:20px}
+#matches,#position {font-size:14px}
+.filters {display:grid; grid-template-columns:.78fr 1.35fr 1.2fr auto; align-items:end; gap:10px;
+  margin:12px 0}
+#browser {padding:0}
+#empty,#detail {padding:16px 19px}
+.nav {padding:11px 17px; background:var(--tint); border-radius:13px 13px 0 0;
+  border-bottom:1px solid var(--line)}
+.actions {white-space:nowrap}
+#picker {margin:0; min-width:0; max-width:530px; font-weight:550}
+#next:enabled {color:white; background:var(--teal); border-color:var(--teal)}
+#next:enabled:hover {background:#004c40}
+#case-title {font-size:17px}
+#commit {font-size:13px; margin-top:5px}
+#answers thead th:first-child {width:19%}
+#answers td.caution {font-weight:600}
+#answers td.caution small {color:var(--warm)}
+#judgment {font-size:14px; margin-top:9px}
+.replay {border-top:1px solid var(--line); padding-top:13px; margin-top:14px}
+pre {white-space:pre-wrap; padding:11px 14px; background:var(--deep); color:white; border-radius:8px; margin:8px 0}
+#exclusions thead th:last-child {width:41%}
+#exclusions p {margin-top:8px}
+footer {padding-top:12px; border-top:1px solid var(--line); margin-top:20px}
+.print,[hidden] {display:none!important}
+@media screen and (max-width:910px) {
+  .totals div {padding-inline:12px}
+  .totals dd {font-size:26px}
+  .panel {padding:14px}
+  .panels {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  th,td {padding-inline:6px}
+}
+@media screen and (max-width:760px) {
+  .totals {grid-template-columns:repeat(2,minmax(0,1fr)); padding:0 12px}
+  .totals div {padding:12px 0}
+  .totals div:nth-child(odd) {border-left:none; padding-right:8px}
+  .totals div:nth-child(even) {padding-left:12px}
+  .totals div:nth-child(n+3) {border-top:1px solid #476d67}
+  .panels {grid-template-columns:minmax(0,1fr)}
+  .panels,.stack {gap:10px}
+  .nav {display:block; padding:11px}
+  .actions {margin-top:9px}
+  #position {margin-right:auto}
+  #picker {max-width:none}
+  .filters {grid-template-columns:1fr 1fr}
+  #detail {padding:12px}
+}
+@media screen and (max-width:580px) {
+  header {min-height:55px}
+  header small {display:none}
+  .brand {font-size:17px; gap:5px}
+  svg {width:27px}
+  h2 {font-size:18px}
+  .hero {margin:15px 0 12px}
+  .meta {font-size:13px; gap:5px 10px}
+  .tag {font-size:12px}
+  .totals dt,.totals small {font-size:12px}
+  .totals dd {font-size:24px}
+  .panel {padding:13px 10px}
+  #metrics {font-size:13px}
+  #metrics thead th {font-size:12px}
+  #metrics td,#metrics th {padding-inline:4px}
+  .filters {grid-template-columns:minmax(0,1fr) auto; gap:8px}
+  .filters label:nth-child(-n+2) {grid-column:1/-1; display:flex; justify-content:space-between;
+    gap:6px; align-items:center}
+  .filters select {width:73%; margin-top:0}
+  select,input {font-size:16px}
+  button,select,input {min-height:42px}
+  .responsive,.responsive tbody,.responsive tr,.responsive th {display:block}
+  .responsive thead {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+  .responsive tr {padding-block:6px}
+  .responsive th {background:#eff5f2; padding:6px}
+  .responsive td {display:grid; grid-template-columns:100px minmax(0,1fr); gap:1px 7px; padding:4px 6px}
+  .responsive td::before {content:attr(data-label); color:var(--soft); font-weight:500}
+  .responsive td small {grid-column:2}
+}
+@media screen and (max-width:360px) {
+  .totals {padding:0 8px}
+  .totals div:nth-child(even) {padding-left:8px}
+  .totals dt {font-size:12px}
+  #print {padding-inline:6px}
+  #metrics td,#metrics th {padding-inline:2px}
+  #metrics th:first-child {width:43%}
+}
+@page {margin:13mm}
+@media print {
+  :root {font-size:10pt; line-height:1.28; background:white; color:black}
+  body {padding:0}
+  #inspect,.screen,button,summary {display:none!important}
+  .print:not([hidden]) {display:block!important}
+  header {min-height:34px}
+  h1 {font-size:22pt}
+  h2,#limits h2 {font-size:12pt}
+  .hero {margin:10px 0}
+  .tag,.meta,.totals dt,.totals small,.fine,footer,#jobs li,#timing,#limits {font-size:9pt}
+  .totals {padding:8px 0; border-block:1px solid #788e89; border-radius:0}
+  .totals div {padding:0 6px}
+  .totals,.totals dt,.totals small,.tag,#metrics tr.primary,pre {color:black; background:white}
+  .totals dd {font-size:15pt}
+  .panels,.stack {margin-block:10px; gap:9px}
+  .stack {margin:0}
+  .panel {padding:10px}
+  .panel .fine {margin-top:5px}
+  table,thead th,details,#design-info,#exclusions p,code,pre {font-size:9pt}
+  table {margin-top:7px}
+  #allocation {font-size:9pt}
+  #allocation td {padding-block:3px}
+  #design-details {display:none}
+  #print-design {font-size:8.5pt; break-inside:avoid; margin-top:12px}
+  #print-design ul {display:flex; list-style:none; padding:0; flex-wrap:wrap; gap:4px 12px}
+  #print-design p:first-child,#print-design p:nth-child(2) {display:none}
+  td,th,.time-list div {padding:3px}
+  td small {font-size:8pt}
+  .panel,.totals,tr,pre {break-inside:avoid}
+  h2,h3,thead {break-after:avoid}
+  #exclusions {margin-top:12px}
+  footer {margin-top:8px; padding-top:5px}
+  #appendix {margin-top:16px}
+  #appendix p,#appendix pre {break-after:avoid}
+  #appendix span {display:block}
+  pre {padding:2px 0}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 46 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+      <path d="m8 24 15-5 6-12M23 19l15 5"/><circle cx="5" cy="25" r="3.5"/>
+      <circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/>
+    </svg>
+    <b>PremiseWire</b>
+  </div>
+  <div class="row"><small>Read-only report</small><button type="button" id="print">Print report</button></div>
+</header>
+<main>
+  <noscript>Enable JavaScript to view the embedded comparison. This file works offline.</noscript>
+  <div class="hero">
+    <h1>Paired review</h1>
+    __TRIAL_NOTE__
+    <p class="meta">
+      <bdi id="repo"></bdi><span id="workflow"></span><span id="aliases"></span><span id="scope" class="tag"></span>
+    </p>
+  </div>
+  <dl class="totals">
+    <div><dt>Eligible cases</dt><dd><span id="eligible"></span><small id="runs"></small></dd></div>
+    <div><dt>Complete references</dt><dd><span id="reference"></span><small>Verdict and receipt</small></dd></div>
+    <div><dt>Paired answers</dt><dd><span id="answered"></span><small id="conflicts"></small></dd></div>
+    <div><dt>Scored pairs</dt><dd><span id="scored"></span><small>Both answers and reference</small></dd></div>
+  </dl>
+  <div class="panels">
+    <section class="panel" aria-labelledby="errors-title">
+      <h2 id="errors-title">Errors against the reference</h2>
+      <table id="metrics" aria-label="Coverage and errors by review method">
+        <thead><tr><th scope="col">Measure</th><th scope="col">Manual</th><th scope="col">Assisted</th></tr></thead>
+        <tbody id="measures"></tbody>
+      </table>
+      <p class="fine">A complete answer needs both a verdict and a receipt judgment. Each method is scored separately against complete references. The two sets of scored cases can differ.</p>
+      <p class="fine">A dash means the denominator is zero. An answer with two errors counts once. False positives are scored supported answers with a refuted or unknown reference verdict.</p>
+    </section>
+    <div class="stack">
+      <section class="panel" id="timing" aria-labelledby="timing-title">
+        <div class="row">
+          <h2 id="timing-title">Paired timing</h2>
+          <span id="timing-mode" class="tag"></span>
+        </div>
+        <dl class="time-list">
+          <div><dt>Complete time pairs</dt><dd id="timed"></dd></div>
+          <div><dt>Runs with pairs</dt><dd id="timed-runs"></dd></div>
+          <div id="manual-time" hidden><dt>Manual median</dt><dd id="manual-median"></dd></div>
+          <div id="assisted-time" hidden><dt>Assisted median</dt><dd id="assisted-median"></dd></div>
+          <div id="change" hidden><dt>Change from manual</dt><dd id="delta"></dd></div>
+        </dl>
+        <p id="timing-note"></p>
+        <p class="fine">Time pairs require two complete answers with durations. All attempts count. A reference is optional for timing. Check errors alongside speed.</p>
+      </section>
+      <aside id="limits" class="panel" aria-labelledby="limits-title" hidden>
+        <h2 id="limits-title">Interpret with care</h2>
+        <ul id="warnings"></ul>
+      </aside>
+    </div>
+  </div>
+  <section class="panel" id="workload" aria-labelledby="allocation-title">
+    <h2 id="allocation-title">Work by reviewer</h2>
+    <table id="allocation" aria-label="Assigned runs, assigned cases and complete timing pairs by reviewer and method">
+      <thead><tr><th scope="col">Reviewer</th><th scope="col">Manual</th><th scope="col">Assisted</th></tr></thead>
+      <tbody id="assignments"></tbody>
+    </table>
+    <p class="fine">Each reviewer was assigned one method per run. Uneven workloads can affect the comparison.</p>
+  </section>
+  <details id="design-details">
+    <summary>How the reviews were assigned and scored</summary>
+    <div id="design-info">
+      <p>Both reviewers were assigned the same jobs. The assisted view adds a computed suggestion. Each run has one reviewer per method. Cases from the same run are related.</p>
+      <p>The reference is supplied separately. Two matching answers can both be wrong. A conflict can exist without a reference. Unknown is a verdict. Missing means no answer was supplied. Aliases alone cannot establish independent review.</p>
+      <p><b>Required jobs</b></p>
+      <ul id="jobs"></ul>
+      <p>Frozen pilot · <code id="pilot"></code></p>
+      <p>Review design · <code id="design"></code></p>
+    </div>
+  </details>
+  <div class="print" id="print-design"></div>
+  <section id="inspect" aria-labelledby="inspect-title">
+    <div class="row">
+      <h2 id="inspect-title">Inspect a case</h2>
+      <span id="matches" role="status"></span>
+    </div>
+    <div class="filters">
+      <label>Split
+        <select id="split">
+          <option value="">All in scope</option>
+          <option value="development">Development</option>
+          <option value="holdout">Holdout</option>
+        </select>
+      </label>
+      <label>Find cases
+        <select id="filter">
+          <option value="all">All eligible cases</option>
+          <option value="errors">Any reference error</option>
+          <option value="paired-errors">Errors in scored pairs</option>
+          <option value="manual">Manual error</option>
+          <option value="assisted">Assisted error</option>
+          <option value="both">Both answers wrong</option>
+          <option value="positive">False positive</option>
+          <option value="receipt">Receipt error</option>
+          <option value="conflict">Reviewers disagree</option>
+          <option value="unscored">Incomplete reference</option>
+          <option value="missing">Incomplete answer pair</option>
+          <option value="skipped">Skipped by either</option>
+          <option value="corrected">Any revision</option>
+          <option value="timed">Complete time pair</option>
+          <option value="untimed">Missing time pair</option>
+        </select>
+      </label>
+      <label>Case, run or commit<input type="search" id="search" autocomplete="off" placeholder="Search this report"></label>
+      <button type="button" id="clear">Reset</button>
+    </div>
+    <div class="panel" id="browser">
+      <p id="empty" hidden></p>
+      <div id="case">
+        <div class="nav">
+          <select id="picker" aria-label="Matching case"></select>
+          <div class="actions">
+            <span id="position"></span>
+            <button type="button" id="prev" aria-label="Previous case">← Back</button>
+            <button type="button" id="next" aria-label="Next case">Next →</button>
+          </div>
+        </div>
+        <div id="detail" aria-live="polite" aria-atomic="true">
+          <div class="row">
+            <h3 id="case-title"></h3>
+            <span class="tag" id="agreement"></span>
+          </div>
+          <p id="commit"></p>
+          <table class="responsive" id="answers" aria-label="Reference and both reviews">
+            <thead>
+              <tr><th scope="col">Source</th><th scope="col">Verdict</th><th scope="col">Receipt</th>
+                <th scope="col">Reference check</th><th scope="col">Time</th></tr>
+            </thead>
+            <tbody id="comparison"></tbody>
+          </table>
+          <p id="judgment"></p>
+          <div class="replay">
+            <h3>Replay the job evidence</h3>
+            <pre id="command" tabindex="0"></pre>
+            <p class="fine">Check the pilot digest against your saved copy. Run with the original <code>frozen.json</code>. This overwrites <code>case.html</code> with the job comparison, which excludes reviewer answers.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="exclusions" aria-labelledby="exclusions-title">
+    <h2 id="exclusions-title"></h2>
+    <p id="none" class="fine">No exclusions in this scope.</p>
+    <table class="responsive" id="excluded-table" aria-label="Cases excluded before review">
+      <thead><tr><th scope="col">Case</th><th scope="col">Run</th><th scope="col">Split</th><th scope="col">Reason</th></tr></thead>
+      <tbody id="excluded"></tbody>
+    </table>
+  </section>
+  <section id="appendix" class="print">
+    <h2>All eligible cases</h2>
+    <p class="fine">Replace CASE_ID with an eligible ID. Verify the pilot digest against your saved copy.</p>
+    <pre id="print-command"></pre>
+    <p class="fine" id="print-timing"></p>
+    <table id="case-list" aria-label="Every eligible case in the report scope">
+      <thead><tr><th scope="col">Case and run</th><th scope="col">Reference</th><th scope="col">Manual</th><th scope="col">Assisted</th></tr></thead>
+      <tbody id="all-rows"></tbody>
+    </table>
+  </section>
+</main>
+<footer>Read-only review of saved job evidence. This report cannot authorize a release. Keep it private with the source records.</footer>
+<script id="trial-data" type="application/json">__TRIAL_DATA__</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const show = (id,value) => {get(id).textContent = value};
+const report = JSON.parse(get("trial-data").textContent);
+const {rows,exclusions,summary:s} = report;
+const methods = ["manual","assisted"];
+const title = str => str[0].toUpperCase() + str.slice(1);
+const complete = answer => answer.status !== null && answer.receipt_current !== null;
+const paired = row => methods.every(key => complete(row[key]));
+const wrong = answer => answer.differences.length > 0;
+const skipped = answer => answer.attempts > 0 && !complete(answer);
+const positiveError = answer => answer.status==="supported" && answer.differences.includes("status");
+const count = (n,unit) => n+" "+unit+(n===1 ? "" : "s");
+const ratio = (n,total) => total ? n+" / "+total : "—";
+const seconds = us => us === null ? "Missing" :
+  (us/1000000).toLocaleString("en-US",{maximumFractionDigits:6}) + " s";
+const elapsed = answer => answer.elapsed_ms === null ? "Missing" : seconds(answer.elapsed_ms*1000);
+const verdict = answer => answer.status===null ? "Missing" : title(answer.status);
+const receipt = answer => answer.receipt_current===null ? "Missing" : answer.receipt_current ? "Current" : "Stale";
+
+function node(tag,text) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function heading(text) {
+  const th = node("th",text);
+  th.scope = "row";
+  return th;
+}
+function cell(label,value) {
+  const td = node("td",value);
+  td.dataset.label = label;
+  return td;
+}
+function line(item,label,value) {
+  const p = node("p",label+" · ");
+  p.append(node("code",value));
+  item.append(p);
+}
+function metadata() {
+  show("repo",report.repository);
+  show("workflow","Workflow "+report.workflow_id);
+  show("aliases","Reviewers "+report.reviewers.join(" / "));
+  show("scope",report.scope==="all" ? "All cases" : title(report.scope));
+  for (const name of report.required) {
+    const li = node("li");
+    li.append(node("bdi",name));
+    get("jobs").append(li);
+  }
+  show("pilot",report.pilot);
+  show("design",report.design);
+  line(get("design-info"),"Reference",report.reference_digest);
+  get("workload").hidden = !rows.length;
+  for (const reviewer of report.reviewers) {
+    const tr = node("tr");
+    tr.append(heading(reviewer));
+    for (const method of methods) {
+      const cases = rows.filter(r => r[method].reviewer===reviewer);
+      const runs = new Set(cases.map(r => r.run_id));
+      const td = node("td",count(runs.size,"run")+" · "+count(cases.length,"case"));
+      td.append(node("small",count(cases.filter(r => r.timed).length,"time pair")));
+      tr.append(td);
+    }
+    get("assignments").append(tr);
+    const files = report.response_digests;
+    line(get("design-info"),"Response from "+reviewer,
+      Object.prototype.hasOwnProperty.call(files,reviewer) ? files[reviewer] : "File not supplied");
+  }
+  for (const part of get("design-info").children) {
+    const copy = part.cloneNode(true);
+    copy.removeAttribute("id");
+    for (const child of copy.querySelectorAll("[id]")) child.removeAttribute("id");
+    get("print-design").append(copy);
+  }
+}
+
+function measure(label,value,style="") {
+  const tr = node("tr");
+  tr.className = style;
+  tr.append(heading(label));
+  for (const key of methods) tr.append(node("td",value(s.methods[key],key)));
+  get("measures").append(tr);
+}
+function scores() {
+  show("eligible",ratio(s.eligible,s.eligible+exclusions.length));
+  show("runs",count(s.runs,"run")+" · "+exclusions.length+" excluded");
+  show("reference",ratio(s.reference_pairs,s.eligible));
+  show("answered",ratio(s.answer_pairs,s.eligible));
+  show("conflicts",count(s.conflicts,"disagreement"));
+  show("scored",ratio(s.scored_pairs,s.eligible));
+  measure("Errors in scored pairs",(_,key) => ratio(s.paired_errors[key],s.scored_pairs),"primary");
+  measure("Errors in all scored answers",m => ratio(m.errors,m.scored));
+  measure("Verdict errors",m => ratio(m.status_errors,m.scored));
+  measure("Receipt errors",m => ratio(m.receipt_errors,m.scored));
+  measure("False positives",m => ratio(m.false_positives,m.positives));
+  measure("Answered / assigned",m => ratio(m.answered,m.assigned),"group");
+  measure("Scored / answered",m => ratio(m.scored,m.answered));
+  measure("Timed / answered",m => ratio(m.timed,m.answered));
+  measure("Revised / answered",m => ratio(m.corrected,m.answered));
+  measure("Skipped",m => m.skipped);
+  measure("Unstarted",m => m.unstarted);
+  for (const warning of s.warnings) get("warnings").append(node("li",warning));
+  get("limits").hidden = !s.warnings.length;
+}
+
+function timing() {
+  const attested = report.observed === true;
+  show("timing-mode",attested ? "Operator attested" : "No attestation");
+  get("timing-mode").classList.toggle("caution",!attested);
+  show("timed",ratio(s.timing_pairs,s.eligible));
+  show("timed-runs",ratio(s.timing_runs,s.runs));
+  if (attested && s.timing_pairs) {
+    for (const key of methods) {
+      get(key+"-time").hidden = false;
+      show(key+"-median",seconds(s[key+"_median_us"]));
+    }
+    get("change").hidden = false;
+    show("delta",s.reduction_bps===null ? "Withheld" :
+      (s.reduction_bps<0 ? "+" : "")+(-s.reduction_bps/100).toFixed(2)+"%");
+  }
+  const note = !attested ? "Times may be scripted. Median times and the comparison are withheld."
+    : !s.timing_pairs ? "No complete pairs to compare."
+    : s.reduction_bps===null ? "Uneven timed workloads can make reviewer speed look like a method effect. The percentage change is withheld."
+    : "The change compares medians on the same cases. Reviewer and order effects can influence it.";
+  show("timing-note",note);
+  show("print-timing",attested ? "Times include all attempts." : "Times are unverified and may be scripted.");
+}
+
+function command(id) {
+  if (!(id==="CASE_ID" || /^[a-z][a-z0-9_-]{0,47}$/.test(id)) || !/^[0-9a-f]{64}$/.test(report.pilot)) {
+    return "A valid pilot digest and eligible case ID are required.";
+  }
+  return "premisewire pilot replay frozen.json "+id+" --expect "+report.pilot+" --format html > case.html";
+}
+function result(row,answer) {
+  if (!complete(answer)) return skipped(answer) ? "Skipped" : "Unstarted";
+  if (!complete(row.reference)) return "Unscored";
+  if (!wrong(answer)) return "Matches";
+  if (answer.differences.length===2) return "Both wrong";
+  if (positiveError(answer)) return "False positive";
+  return answer.differences.includes("status") ? "Verdict error" : "Receipt error";
+}
+function entry(row,key) {
+  const a = row[key];
+  const tr = node("tr");
+  const source = heading(title(key));
+  const status = cell("Verdict",verdict(a));
+  const current = cell("Receipt",receipt(a));
+  if (key==="reference") {
+    tr.append(source,status,current,cell("Reference check",complete(a) ? "Complete" : "Incomplete"),cell("Time","—"));
+    return tr;
+  }
+  source.append(node("small",a.reviewer+" · #"+a.position));
+  const check = cell("Reference check",result(row,a));
+  if (wrong(a)) {
+    check.className = "caution";
+    if (a.differences.includes("status")) {
+      status.className = "caution";
+      if (positiveError(a) && a.differences.length===2) status.append(node("small","False positive"));
+    }
+    if (a.differences.includes("receipt_current")) current.className = "caution";
+  }
+  const time = cell("Time",elapsed(a));
+  time.append(node("small",count(a.attempts,"attempt")+" · "+count(a.corrections,"revision")));
+  tr.append(source,status,current,check,time);
+  return tr;
+}
+
+const either = test => row => methods.some(key => test(row[key]));
+const filters = {
+  all:() => true, errors:either(wrong), positive:either(positiveError), skipped:either(skipped),
+  "paired-errors":r => paired(r) && filters.errors(r),
+  manual:r => wrong(r.manual), assisted:r => wrong(r.assisted),
+  both:r => wrong(r.manual) && wrong(r.assisted),
+  receipt:either(a => a.differences.includes("receipt_current")),
+  conflict:r => r.conflict, unscored:r => !complete(r.reference), missing:r => !paired(r),
+  corrected:either(a => a.corrections>0), timed:r => r.timed, untimed:r => !r.timed
+};
+
+let matching = [];
+function selectCase(index) {
+  const row = matching[index];
+  get("picker").selectedIndex = index;
+  show("position",(index+1)+" of "+matching.length);
+  get("prev").disabled = index===0;
+  get("next").disabled = index===matching.length-1;
+  show("case-title",row.id+" · "+title(row.split));
+  show("agreement",!paired(row) ? "Incomplete pair" : row.conflict ? "Answers differ" : "Answers agree");
+  get("agreement").classList.toggle("caution",row.conflict || !paired(row) || filters.errors(row));
+  show("commit","Run "+row.run_id+" · Commit "+row.sha);
+  get("comparison").replaceChildren(...["reference",...methods].map(key => entry(row,key)));
+  const score = !complete(row.reference) ? "Incomplete reference. Neither answer can be scored."
+    : paired(row) ? "Both answers scored." : "Only complete answers can be scored.";
+  const timing = row.timed ? "Complete time pair." : "Missing time pair.";
+  show("judgment",score+" "+timing+(report.observed ? "" : " Times may be scripted."));
+  show("command",command(row.id));
+}
+function filterCases() {
+  const prior = get("picker").value;
+  const query = get("search").value.trim().toLowerCase();
+  const split = get("split").value;
+  matching = rows.filter(row => (!split || row.split===split) && filters[get("filter").value](row)
+    && [row.id,String(row.run_id),row.sha].some(value => value.includes(query)));
+  show("matches",matching.length+" of "+rows.length+" eligible · totals stay fixed");
+  get("case").hidden = !matching.length;
+  get("empty").hidden = !!matching.length;
+  get("picker").replaceChildren(...matching.map(r => new Option(r.id+" · Run "+r.run_id,r.id)));
+  if (matching.length) selectCase(Math.max(0,matching.findIndex(r => r.id===prior)));
+  else show("empty",rows.length ? "No matches. Reset the filters to see all eligible cases." : "No eligible cases in this scope.");
+}
+
+function appendix() {
+  show("exclusions-title","Excluded cases · "+exclusions.length);
+  get("none").hidden = !!exclusions.length;
+  get("excluded-table").hidden = !exclusions.length;
+  for (const item of exclusions) {
+    const tr = node("tr");
+    tr.append(heading(item.id),cell("Run",item.run_id),cell("Split",title(item.split)),cell("Reason",item.reason));
+    get("excluded").append(tr);
+  }
+  get("appendix").hidden = !rows.length;
+  show("print-command",command("CASE_ID"));
+  for (const row of rows) {
+    const tr = node("tr");
+    const id = heading(row.id);
+    id.append(node("span","Run "+row.run_id),node("span",title(row.split)));
+    const labels = answer => answer.status===null && answer.receipt_current===null
+      ? "No labels" : verdict(answer)+" · "+receipt(answer);
+    tr.append(id,node("td",labels(row.reference)));
+    for (const key of methods) {
+      const a = row[key];
+      const td = node("td",a.reviewer+" · #"+a.position);
+      if (complete(a)) td.append(node("span",labels(a)));
+      td.append(node("span",result(row,a)));
+      if (a.elapsed_ms !== null) td.append(node("span",elapsed(a)));
+      tr.append(td);
+    }
+    get("all-rows").append(tr);
+  }
+}
+
+metadata();
+scores();
+timing();
+appendix();
+get("split").disabled = report.scope!=="all";
+get("split").value = report.scope==="all" ? "" : report.scope;
+get("picker").onchange = () => selectCase(get("picker").selectedIndex);
+get("prev").onclick = () => selectCase(get("picker").selectedIndex-1);
+get("next").onclick = () => selectCase(get("picker").selectedIndex+1);
+get("split").onchange = get("filter").onchange = get("search").oninput = filterCases;
+get("clear").onclick = () => {
+  if (!get("split").disabled) get("split").value = "";
+  get("search").value = "";
+  get("filter").value = "all";
+  filterCases();
+};
+get("print").onclick = () => window.print();
+filterCases();
+</script>
+</body>
+</html>

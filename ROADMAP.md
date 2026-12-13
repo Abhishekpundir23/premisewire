@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.16.0
+## What works in 0.17.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -18,7 +18,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - The [time-aware reader](docs/temporal.md) checks archived reliance separately from a current publication, including changed citations, restored evidence and unanswered checks. Python, Node.js and the CLI agree on the study histories.
 - A [decision brief](docs/brief.md) binds the proposed answer comparison to an independent check of the accepted record and latest publication. The reader can render a checked claim and a deterministic explanation even when the proposal is invalid. Python and Node.js agree on the wire fields. A host can serve a fixed check over MCP.
 - The [model control](experiments/paired.md) found no verdict advantage over a hand-written release checker. The [transport study](docs/transport-results.md) shows where compact messages help and where cursor traffic overwhelms the gains.
-- The [offline pilot](docs/pilot-replay.md) freezes a run-grouped sample, generates independent review worksheets, compares saved answers and replays individual cases. The [paid trial](docs/pilot.md) remains a proposal.
+- The [offline pilot](docs/pilot-replay.md) freezes a run-grouped sample, generates independent review worksheets, compares saved answers and replays individual cases. The [paired comparison](docs/trial.md) assigns opposite views to two reviewers and scores recorded attempts against a separate reference. The [paid pilot](docs/pilot.md) remains a proposal.
 
 ## Completed experiments
 
@@ -86,12 +86,16 @@ The [brief study](docs/brief-results.md) replayed 1,440 recorded choices and 324
 
 Across [18 eligible synthetic comparisons](docs/pilot-results.md) from nine runs, the job-by-job application and PremiseWire both matched the fixture key. Reusing the earlier decision missed 14 outdated citations. The report flagged every one of 34 incorrect fields supplied by two shortcuts. Two identity mismatches were excluded. The six held-out pairs had no refutations. Replaying 27 pairs from ten successful project CI runs found 15 outdated citations with an unchanged verdict. Node.js verified all 27 comparisons. Neither exercise measured reviewer time or willingness to pay.
 
-## Next engineering experiments
-
 ### 16. Measure review work fairly
 
-Before collecting buyer data, test whether a reviewer can use either method on the same frozen sample without seeing the other method’s answers. Prepare separate tasks for the job-by-job and assisted views. Counterbalance which method comes first across run groups and reviewers, keep the reference labels separate, and record incomplete reviews and corrections. Verify the assignment and scoring on scripted cases, including missing pairs and conflicting reviewers. Show timing coverage and errors by method. Require real observations before estimating a time saving.
+The [paired review study](docs/trial-results.md) checked the best possible workload split for 28,628 combinations of run sizes. Scripted omissions left 12 of 18 cases scorable for both methods. A reviewer-speed counterexample prompted us to withhold percentage changes when the timed assignments are uneven. Two deterministic readers agreed on 29 comparisons from 11 successful project runs. No people were timed.
 
-### 17. Validate a paid pilot
+## Next engineering experiments
+
+### 17. Make disagreements actionable for agents
+
+When reviewers disagree, identify the smallest set of job observations that would resolve a proposed answer or show why an earlier receipt expired. Produce a compact request tied to the case, earlier receipt and current observation. Have Python and Node.js independently check the request, including cases where a newer capture arrives during review. Compare against always sending both full snapshots and against requesting every changed job. Measure bytes, questions, missed changes and unnecessary escalations on frozen cases. Never treat an unresolved challenge as permission to release.
+
+### 18. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

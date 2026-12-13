@@ -54,6 +54,10 @@ The example rejects regressions, incompatible captures and separate attempts. Fo
 
 If the team has a trusted archive record, compare a saved proposal with a [decision brief](brief.md) at the reviewer's chosen publication. Record changes in the decision, the citation and the revision separately. A desk may need a new citation even when the verdict holds. Ask the reviewer whether that distinction matters to their workflow. Compare the cost with displaying a direct application check. Keep observations about free-text explanations separate from agreement on the structured fields.
 
+## Compare review methods
+
+Use the [paired trial](trial.md) for a side-by-side comparison. Two reviewers take opposite roles on each run. Collect reference labels separately before revealing their answers. Keep paired error counts distinct from per-method coverage. Do not use scripted durations to evaluate a commercial target. A difference in reviewer speed can distort the comparison even when all tasks are complete.
+
 ## Offer to test with a buyer
 
 Proposed fixed-price discovery pilot for **US$500** over two weeks, subject to buyer feedback. The price is an untested hypothesis. No customer commitments are implied.

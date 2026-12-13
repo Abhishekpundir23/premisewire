@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [paired trial](../docs/trial-results.md) tests two reviewer assignments, incomplete answers, correction histories and missing timings. A separate calculation checks workload balance across 28,628 run-size combinations.
+
 The [release pilot](../docs/pilot-results.md) compares four readers on a frozen sample. It tests whether the report flags every deliberately incorrect verdict and citation without supplying any human timings.
 
 The [brief study](../docs/brief-results.md) replays the 1,440 frozen current choices through five display policies. It also checks 324 controlled claim changes and compares local execution costs.

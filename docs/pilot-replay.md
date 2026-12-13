@@ -91,6 +91,8 @@ For held-out performance, use `--scope holdout` and its form alone. The combined
 | `receipt_current` | true, false or null |
 | `baseline_ms`, `premisewire_ms` | Independently measured integer milliseconds from 1 to 86,400,000 or null |
 
+For separate reviewer sessions with timed attempts and corrections, use the [paired trial](trial.md) on the same frozen sample. Its scoring keeps reference labels independent of both participants.
+
 ## Interpret the report
 
 A false positive is a supported prediction with a different supplied verdict. Its denominator is labelled supported predictions. Verdict and receipt agreement use separate denominators. The conventional checker reads the same validated captures and computes both answers directly from jobs. Agreement can reveal consistency between implementations, but both could share an incorrect policy.

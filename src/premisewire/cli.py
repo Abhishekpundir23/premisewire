@@ -250,8 +250,10 @@ def _parser():
     _inbox_commands(commands)
     _archive_commands(commands)
     from .pilot_cli import commands as pilot_commands
+    from .trial_cli import commands as trial_commands
 
     pilot_commands(commands)
+    trial_commands(commands)
     for action, help_text in (
         ("from-github", "convert a gh run view export to an evidence document"),
         ("capture-github", "capture required checks from a specific GitHub run attempt"),
@@ -628,6 +630,10 @@ def run(args):
             )
         )
         return 0
+    if action == "trial":
+        from .trial_cli import run as trial_run
+
+        return trial_run(args, _read_bytes)
     if action == "pilot":
         from .pilot_cli import run as pilot_run
 
