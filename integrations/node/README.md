@@ -202,3 +202,23 @@ if (highest === null || gate.epoch > highest.epoch) {
 ```
 
 The host must serialize this check with receipt and persist a higher pair even when delivery is held. An older packet returns `state="older"` and keeps its comparison details. `minimum_epoch` reports the greatest epoch observed, while `checkpoint` always hashes the incoming authority packet, including its epoch. Keep the saved pair intact on older attempts. A different digest at the saved epoch throws. When replacing a pending ordered request, bind it to the same original request in the same transaction. A delayed check against a retired ID must still advance the shared pair. These checks prevent a return to an earlier observation and cannot reveal a correction the host has yet to receive.
+
+## Verify an authority’s saved decision
+
+Use `verifyAcceptance` to inspect the decision at the moment the authority recorded it. A later correction may make that decision unsuitable for a new action. Supply the **acceptance-time** trace and fingerprint even if the archive receives the record much later.
+
+```js
+import { verifyAcceptance, verifyAcceptanceAck } from './integrations/node/acceptance.mjs';
+
+const trusted = [
+  reviewTraceWire, acceptedTraceWire, beforePin, reviewedPin, acceptedPin,
+  node, request, authority, destination, revision
+];
+const delivery = verifyAcceptance(recordWire, ...trusted);
+console.log(delivery.required_action, delivery.latest_snapshot);
+verifyAcceptanceAck(ackWire, ...trusted);
+```
+
+Pass canonical UTF-8 text or bytes with at most one final LF. Both traces start at the same baseline. The host verifies that each writer’s log extends from baseline through review to acceptance and supplies the three independent fingerprints, expected route and positive safe integer revision from the authority’s transaction. Authenticate the authority and archive separately. The ID is reproducible from the trusted inputs.
+
+`verifyAcceptance` returns a delivery check only when the reply was current at that revision. `verifyAcceptanceAck` checks the same history and returns `true` for the matching archive acknowledgement. Both throw on a mismatch, stale receipt or unavailable dependency at acceptance. These checks are read-only. The archive must still persist the record and deduplicate retries before acknowledging. A matching message alone cannot establish that a transaction committed or that the decision remains current today.

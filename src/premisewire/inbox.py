@@ -7,7 +7,16 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from .checkpoint import GUARDED_APPLICATION, SCOPES, _enable_guard, _gate, _index, _parse_packet
+from .acceptance import _AUTHORITY, _accepted, _archive_ack, _enable_authority, _names, _unconfirmed
+from .checkpoint import (
+    GUARDED_APPLICATION,
+    SCOPES,
+    _enable_guard,
+    _gate,
+    _has_guard,
+    _index,
+    _parse_packet,
+)
 from .followup import _action
 from .handoff import (
     HANDOFF_APPLICATION,
@@ -85,7 +94,7 @@ class _Request:
             "state": "pending" if self.completion is None else "completed",
             "completion": self.completion,
         }
-        for key in ("notify", "receive", "guard", "ordered", "replaces"):
+        for key in ("notify", "receive", "guard", "ordered", "replaces", "authority", "archive"):
             if key in self.context:
                 result[key] = self.context[key]
         if self.superseded_by is not None:
@@ -107,7 +116,9 @@ def _lookup(db: sqlite3.Connection, request: str) -> _Request:
 def _replace(db: sqlite3.Connection, old: _Request, context: dict) -> None:
     previous = context["replaces"]
     issued = context["issued"]
-    if any(old.context.get(k) != context.get(k) for k in ("notify", "receive")):
+    if any(
+        old.context.get(k) != context.get(k) for k in ("notify", "receive", "authority", "archive")
+    ):
         raise WireError("replacement requires the same notification role and destination")
     if any(old.context.get(k) != context.get(k) for k in ("guard", "ordered")):
         raise WireError("replacement requires the same checkpoint scope and ordering")
@@ -184,6 +195,11 @@ def _record(
                 "INSERT INTO outbox(request, destination) VALUES (?, ?)",
                 (request, context["notify"]),
             )
+        if "authority" in context:
+            db.execute(
+                "INSERT INTO archive_queue(request,destination) VALUES (?,?)",
+                (request, context["archive"]),
+            )
         outcome = "recorded"
     result = {
         "outcome": outcome,
@@ -191,6 +207,8 @@ def _record(
         "delivery": delivery,
         "completion": completion,
     }
+    if "authority" in context:
+        result["acceptance"] = _accepted(context, completion)
     if gate is not None:
         result["gate"] = gate
     if saved.superseded_by is not None:
@@ -221,7 +239,7 @@ class ReplyInbox:
                 db.execute("PRAGMA foreign_keys=ON")
                 db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
                 app = db.execute("PRAGMA application_id").fetchone()[0]
-                if app not in (_APPLICATION, HANDOFF_APPLICATION, GUARDED_APPLICATION):
+                if app not in (_APPLICATION, HANDOFF_APPLICATION, GUARDED_APPLICATION, _AUTHORITY):
                     if (
                         app
                         or not create
@@ -259,7 +277,7 @@ class ReplyInbox:
                     for name, node in prior["nodes"].items()
                 }
                 _check_prefixes(prior["name"], prefixes, network)
-            if db.execute("PRAGMA application_id").fetchone()[0] == GUARDED_APPLICATION:
+            if _has_guard(db):
                 _index(db, network)
             db.execute(
                 """INSERT INTO checkpoint VALUES (1, ?, ?)
@@ -288,6 +306,8 @@ class ReplyInbox:
         receive: str | None = None,
         guard: str | None = None,
         ordered: bool = False,
+        authority: str | None = None,
+        archive: str | None = None,
     ) -> dict:
         """Bind a new ID, optionally replacing a pending review in the same transaction."""
         old, middle = _pair(before, reviewed)
@@ -296,6 +316,11 @@ class ReplyInbox:
         issued = _issue(_compare_captures(start, at_review, middle), node, request)
         local = {name: at_review["nodes"][name]["local"] for name in _scope(middle, node)}
         context = {"issued": issued, "local": local, **_route(notify, receive)}
+        if authority is not None or archive is not None:
+            _names(authority, archive)
+            if notify is not None or receive is not None:
+                raise WireError("an authority archive cannot also route a live notice")
+            context.update(authority=authority, archive=archive)
         if type(ordered) is not bool or (ordered and guard is None):
             raise WireError("ordered receipt requires a checkpoint scope")
         if ordered:
@@ -324,8 +349,10 @@ class ReplyInbox:
             _, head = _head(db)
             if head["capture"]["fingerprint"] != issued["reviewed_snapshot"]:
                 raise WireError("review differs from the published checkpoint")
-            if notify is not None or receive is not None:
+            if notify is not None or receive is not None or authority is not None:
                 _enable(db)
+            if authority is not None:
+                _enable_authority(db, authority)
             if guard is not None:
                 _enable_guard(db, middle)
             db.execute(
@@ -462,3 +489,38 @@ class ReplyInbox:
                 return {"request": request, "outcome": "duplicate"}
             db.execute("UPDATE outbox SET resolution=? WHERE request=?", (outcome, request))
             return {"request": request, "outcome": outcome}
+
+    def acceptance(self, request: str) -> dict | None:
+        """Recover the original authority record, independent of the latest publication."""
+        with self._transaction() as db:
+            saved = _lookup(db, request)
+            return _accepted(saved.context, saved.completion)
+
+    def unconfirmed(self, *, after: str | None = None, limit: int = 100) -> dict:
+        """Page through authority decisions whose archive has yet to confirm storage."""
+        _check_page(after, limit)
+        with self._transaction() as db:
+            rows = _unconfirmed(db, after or "", limit + 1)
+            return {
+                "requests": rows[:limit],
+                "next": rows[limit - 1]["request"] if len(rows) > limit else None,
+            }
+
+    def confirm(self, ack: dict | str | bytes, *, request: str) -> dict:
+        """Mark archival confirmed, without changing the decision or issuing a new one."""
+        with self._transaction(write=True) as db:
+            saved = _lookup(db, request)
+            record = _accepted(saved.context, saved.completion)
+            if record is None or not _matches(ack, _archive_ack(record)):
+                raise WireError("expected an archive acknowledgement for this acceptance")
+            changed = db.execute(
+                "UPDATE archive_queue SET confirmed=1 WHERE request=? AND confirmed=0", (request,)
+            )
+            if (
+                not changed.rowcount
+                and not db.execute(
+                    "SELECT 1 FROM archive_queue WHERE request=? AND confirmed=1", (request,)
+                ).fetchone()
+            ):
+                raise WireError("missing archive queue record")
+            return {"request": request, "outcome": "confirmed" if changed.rowcount else "duplicate"}

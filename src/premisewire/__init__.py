@@ -1,5 +1,6 @@
 """A portable language for agent observations, rule evaluation and corrections."""
 
+from .acceptance import AcceptanceLog, verify_acceptance
 from .binary import pack
 from .checkpoint import issue_checkpoint
 from .followup import check_followup
@@ -26,11 +27,13 @@ from .runtime import evaluate
 from .store import Replica
 from .transition import explain_transition
 
-__version__ = "0.12.0"
+__version__ = "0.13.0"
 
 __all__ = [
     "Replica",
     "ReplyInbox",
+    "AcceptanceLog",
+    "verify_acceptance",
     "receipt",
     "verify",
     "Event",

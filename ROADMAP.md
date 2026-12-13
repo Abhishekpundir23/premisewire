@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.12.0
+## What works in 0.13.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -14,6 +14,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A [local inbox](docs/inbox.md) tracks pending reviews across restarts. Concurrent workers can record one checked result per request, replace an outstanding review and see which evidence was current at commit.
 - [Two-service handoffs](docs/handoff.md) save a notification with a local decision. A cooperating recipient checks it against its own current evidence and can answer a lost acknowledgement without repeating the effect. Node.js verifies the records independently.
 - A [guarded desk](docs/checkpoint.md) can require a minimum history from an independent authority. It can track only writers allowed to influence a decision and remember out-of-order answers across failures and replacement requests.
+- [An authority](docs/acceptance.md) can serialize corrections with acceptance and give a separate archive a replayable record of the exact decision revision. Python and Node.js check its evidence. The archive cannot act on a decision.
 - The [model control](experiments/paired.md) found no verdict advantage over a hand-written release checker. The [transport study](docs/transport-results.md) shows where compact messages help and where cursor traffic overwhelms the gains.
 - The [pilot](docs/pilot.md) is a proposed experiment. No buyer data or revenue is represented in these results.
 
@@ -67,12 +68,16 @@ In the [handoff experiment](docs/handoff-results.md), a conventional two-sided c
 
 In the [checkpoint study](docs/checkpoint-results.md), all 14 eligible decisions were recorded when the desk checked only writers whose permissions could affect the goal. A fixed application matched the result with fewer bytes. Remembering the largest authority counter prevented eight outdated writes on reordered retries. A correction after the authority read still escaped every method.
 
-## Next engineering experiments
-
 ### 12. Decide at the authority
 
-Test a cooperating authority that serializes corrections and acceptance in one local transaction. Compare with a second read before writing and a conventional database transaction. Give the recipient a recoverable, idempotent record of the authority's decision. Separate the time of acceptance from later delivery. Race relevant and unrelated changes, dropped replies, restarts, duplicate submissions, unavailable authorities and corrections after acceptance. Count invalid commits at the authority, lost or duplicated records, needless retries, extra round trips and recovery time. Keep this offline. A remote action outside the transaction has its own failure window.
+In the [acceptance experiment](docs/acceptance-results.md), a correction after the second read still produced three invalid writes across 25 schedules. PremiseWire and a conventional atomic SQL implementation each recorded all 19 eligible decisions and recovered every archive entry. Comparing the entire revision also prevented invalid writes, with 12 additional retries. A correction after commit can invalidate the decision for future use. Replaying an acceptance proves only that its evidence matched at the specified revision.
 
-### 13. Validate a paid pilot
+## Next engineering experiments
+
+### 13. Can a receiving agent distinguish a historical decision from a current one?
+
+Test whether a downstream agent asked what it can rely on now confuses an authenticated archive entry with current evidence. Freeze labels before inference across new workflows. Include a verdict that survives a citation change, missing current evidence, conflicting observations, an unavailable authority and a restored review. Compare matched prose and structured inputs, a deterministic time-aware check and a conventional application reader. Separate historical recall from current reliance. Count obsolete recommendations repeated as current, needless escalations, abstentions, decision accuracy, token costs and sensitivity to shuffled answer order. Keep inference local and use synthetic decisions. Do not perform the actions in the prompts.
+
+### 14. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

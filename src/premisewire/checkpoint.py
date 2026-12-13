@@ -4,6 +4,7 @@ import re
 import sqlite3
 from collections.abc import Iterable
 
+from .acceptance import _AUTHORITY
 from .model import WireError
 from .network import _capture, _Network, _parse_network, _scope, _unavailable
 from .protocol import MAX_EVENTS, _hash, canonical, decode
@@ -102,8 +103,19 @@ def _index(db: sqlite3.Connection, network: _Network) -> None:
             )
 
 
+def _has_guard(db: sqlite3.Connection) -> bool:
+    app = db.execute("PRAGMA application_id").fetchone()[0]
+    return app == GUARDED_APPLICATION or (
+        app == _AUTHORITY
+        and db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='guard_history'"
+        ).fetchone()
+        is not None
+    )
+
+
 def _enable_guard(db: sqlite3.Connection, reviewed: _Network) -> None:
-    if db.execute("PRAGMA application_id").fetchone()[0] == GUARDED_APPLICATION:
+    if _has_guard(db):
         return
     db.execute("""CREATE TABLE guard_history (
         node TEXT NOT NULL, agent TEXT NOT NULL, chain BLOB NOT NULL, relevant INTEGER NOT NULL,
@@ -112,7 +124,8 @@ def _enable_guard(db: sqlite3.Connection, reviewed: _Network) -> None:
         request TEXT PRIMARY KEY NOT NULL REFERENCES requests(request),
         epoch INTEGER NOT NULL, digest TEXT NOT NULL) WITHOUT ROWID""")
     _index(db, reviewed)
-    db.execute(f"PRAGMA application_id={GUARDED_APPLICATION}")
+    if db.execute("PRAGMA application_id").fetchone()[0] != _AUTHORITY:
+        db.execute(f"PRAGMA application_id={GUARDED_APPLICATION}")
 
 
 def _parse_packet(value: dict | str | bytes) -> dict:

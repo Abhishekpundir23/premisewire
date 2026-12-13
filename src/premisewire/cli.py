@@ -111,6 +111,40 @@ def _network_commands(commands):
         )
 
 
+def _archive_commands(commands):
+    archive = commands.add_parser("archive", help="verify and retain historical acceptances")
+    ops = archive.add_subparsers(dest="operation", required=True)
+    for name, help_text in (
+        ("verify", "replay an acceptance against trusted historical evidence"),
+        ("record", "verify and archive an authority decision once"),
+        ("get", "look up the original archived decision"),
+        ("ack", "recover an archive acknowledgement"),
+    ):
+        cmd = ops.add_parser(name, help=help_text)
+        if name != "verify":
+            cmd.add_argument("database", help="path to a separate acceptance log")
+        cmd.add_argument("--authority", required=True)
+        cmd.add_argument("--destination", required=True)
+        cmd.add_argument("--request", required=True)
+        if name in ("record", "verify"):
+            cmd.add_argument("file", help="canonical acceptance JSON or -")
+            cmd.add_argument("--node", required=True)
+            cmd.add_argument(
+                "--revision", type=int, required=True, help="independent publication revision"
+            )
+            cmd.add_argument("--before", required=True, help="trusted baseline")
+            cmd.add_argument("--reviewed", required=True, help="trusted review document")
+            cmd.add_argument("--accepted", required=True, help="trusted document at acceptance")
+            cmd.add_argument("--reviewed-unavailable", action="append", default=[], metavar="NODE")
+            cmd.add_argument(
+                "--unavailable",
+                action="append",
+                default=[],
+                metavar="NODE",
+                help="node unavailable at acceptance",
+            )
+
+
 def _inbox_commands(commands):
     authority = commands.add_parser(
         "issue-checkpoint", help="read an independent authority checkpoint for a target"
@@ -130,6 +164,9 @@ def _inbox_commands(commands):
         ("status", "look up a request and its historical completion"),
         ("pending", "recover outstanding request IDs and review fingerprints"),
         ("outbox", "list completed reviews awaiting acknowledgement"),
+        ("acceptance", "recover a past decision made at this authority"),
+        ("unconfirmed", "list decisions awaiting archive confirmation"),
+        ("confirm", "confirm an authenticated archive acknowledgement"),
         ("prepare-notice", "recheck a queued review before transmission"),
         ("receive-notice", "check and record a notification at its destination"),
         ("notice-ack", "recover an acknowledgement without reprocessing a notice"),
@@ -139,7 +176,14 @@ def _inbox_commands(commands):
     ):
         cmd = ops.add_parser(name, help=help_text)
         cmd.add_argument("database", help="path to a local inbox database")
-        if name in ("publish", "deliver", "receive-notice", "acknowledge", "retire-notice"):
+        if name in (
+            "publish",
+            "deliver",
+            "receive-notice",
+            "acknowledge",
+            "retire-notice",
+            "confirm",
+        ):
             cmd.add_argument(
                 "file", help="network document" if name == "publish" else "canonical JSON or -"
             )
@@ -160,16 +204,24 @@ def _inbox_commands(commands):
             cmd.add_argument(
                 "--ordered", action="store_true", help="remember the highest authority epoch seen"
             )
+            cmd.add_argument(
+                "--authority", help="name of this publication authority, requires --archive"
+            )
             route = cmd.add_mutually_exclusive_group()
+            route.add_argument(
+                "--archive",
+                metavar="DESTINATION",
+                help="archive a historical decision, requires --authority",
+            )
             route.add_argument(
                 "--notify", metavar="DESTINATION", help="queue a notice on completion"
             )
             route.add_argument("--receive", metavar="DESTINATION", help="require a matching notice")
         if name in ("publish", "register"):
             cmd.add_argument("--unavailable", action="append", default=[], metavar="NODE")
-        if name not in ("publish", "checkpoint", "pending", "outbox"):
+        if name not in ("publish", "checkpoint", "pending", "outbox", "unconfirmed"):
             cmd.add_argument("--request", required=True, help="host-selected request ID")
-        if name in ("pending", "outbox"):
+        if name in ("pending", "outbox", "unconfirmed"):
             cmd.add_argument("--after", metavar="ID")
             cmd.add_argument("--limit", type=int, default=100)
 
@@ -182,6 +234,7 @@ def _parser():
     commands = parser.add_subparsers(dest="action", required=True)
     _network_commands(commands)
     _inbox_commands(commands)
+    _archive_commands(commands)
     for action, help_text in (
         ("from-github", "convert a gh run view export to an evidence document"),
         ("capture-github", "capture required checks from a specific GitHub run attempt"),
@@ -302,6 +355,44 @@ def _write_network_json(value):
     sys.stdout.buffer.write(canonical(value).encode("utf-8") + b"\n")
 
 
+def _archive_run(args):
+    from .acceptance import MAX_ACCEPTANCE, AcceptanceLog, verify_acceptance
+
+    route = dict(authority=args.authority, destination=args.destination, request=args.request)
+    if args.operation in ("get", "ack"):
+        log = AcceptanceLog(args.database)
+        read = log.get if args.operation == "get" else log.ack
+        result = read(**route)
+        if result is None:
+            return 1
+    else:
+        if [args.file, args.before, args.reviewed, args.accepted].count("-") > 1:
+            raise WireError("at most one archive input can use stdin")
+        wire = _read_bytes(args.file, MAX_ACCEPTANCE)
+        trusted = dict(
+            **route,
+            node=args.node,
+            revision=args.revision,
+            before=_read(args.before),
+            reviewed=_read(args.reviewed),
+            accepted=_read(args.accepted),
+            reviewed_unavailable=args.reviewed_unavailable,
+            unavailable=args.unavailable,
+        )
+        if args.operation == "verify":
+            result = {
+                **route,
+                "revision": args.revision,
+                "at_acceptance": verify_acceptance(wire, **trusted),
+            }
+        else:
+            result = AcceptanceLog(args.database).record(wire, **trusted)
+            _write_network_json(result)
+            return int(result["outcome"] != "archived")
+    _write_network_json(result)
+    return 0
+
+
 def _inbox_run(args):
     from .inbox import ReplyInbox
     from .reply import MAX_REPLY
@@ -328,6 +419,8 @@ def _inbox_run(args):
             receive=args.receive,
             guard=args.guard,
             ordered=args.ordered,
+            authority=args.authority,
+            archive=args.archive,
         )
     elif op in ("deliver", "receive-notice"):
         if op == "receive-notice" and args.checkpoint == args.file == "-":
@@ -344,8 +437,10 @@ def _inbox_run(args):
             )
         _write_network_json(result)
         return int(result["outcome"] != "recorded")
-    elif op in ("pending", "outbox"):
-        page = inbox.pending if op == "pending" else inbox.outbox
+    elif op in ("pending", "outbox", "unconfirmed"):
+        page = {"pending": inbox.pending, "outbox": inbox.outbox, "unconfirmed": inbox.unconfirmed}[
+            op
+        ]
         result = page(after=args.after, limit=args.limit)
     elif op == "prepare-notice":
         result = inbox.prepare_notice(args.request)
@@ -357,8 +452,14 @@ def _inbox_run(args):
         else:
             _write_network_json(result)
         return int(result["notice"] is None)
-    elif op in ("notice-ack", "notice-retirement"):
-        lookup = inbox.notice_ack if op == "notice-ack" else inbox.notice_retirement
+    elif op == "confirm":
+        result = inbox.confirm(_read_bytes(args.file, MAX_REPLY), request=args.request)
+    elif op in ("notice-ack", "notice-retirement", "acceptance"):
+        lookup = {
+            "notice-ack": inbox.notice_ack,
+            "notice-retirement": inbox.notice_retirement,
+            "acceptance": inbox.acceptance,
+        }[op]
         result = lookup(args.request)
         if result is None:
             return 1
@@ -473,6 +574,8 @@ def run(args):
             )
         )
         return 0
+    if action == "archive":
+        return _archive_run(args)
     if action == "inbox":
         return _inbox_run(args)
     if action in ("reply", "verify-reply"):

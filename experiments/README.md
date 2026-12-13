@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [acceptance study](../docs/acceptance-results.md) interleaves corrections and commits, compares a second read with three transactional checks and replays lost responses from an archive.
+
 The [checkpoint study](../docs/checkpoint-results.md) compares six ways to handle a lagging recipient, then tests out-of-order answers and corrections that arrive after the authority responds.
 
 The [delayed reply study](../docs/late-results.md) delivers two replies in reverse order and measures stale citations, missed evidence changes and needless rechecks. A second panel tests missing sources and two kinds of recovery.

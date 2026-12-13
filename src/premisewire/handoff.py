@@ -2,6 +2,7 @@
 
 import sqlite3
 
+from .acceptance import _AUTHORITY
 from .checkpoint import GUARDED_APPLICATION
 from .model import WireError
 from .protocol import NAME, _hash
@@ -31,6 +32,7 @@ def _enable(db: sqlite3.Connection) -> None:
     if db.execute("PRAGMA application_id").fetchone()[0] not in (
         HANDOFF_APPLICATION,
         GUARDED_APPLICATION,
+        _AUTHORITY,
     ):
         db.execute("""CREATE TABLE outbox (
             request TEXT PRIMARY KEY NOT NULL REFERENCES requests(request),
@@ -44,6 +46,7 @@ def _outstanding(db: sqlite3.Connection, after: str, limit: int) -> list[dict]:
     if db.execute("PRAGMA application_id").fetchone()[0] not in (
         HANDOFF_APPLICATION,
         GUARDED_APPLICATION,
+        _AUTHORITY,
     ):
         return []
     rows = db.execute(
