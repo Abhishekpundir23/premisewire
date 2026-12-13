@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [temporal study](temporal/RESULTS.md) pairs two questions about the same saved review. It counts how often each of two local models reuses obsolete evidence, even when given the checked answers. An offline explorer shows the underlying observations, summaries and every menu rotation.
+
 The [acceptance study](../docs/acceptance-results.md) interleaves corrections and commits, compares a second read with three transactional checks and replays lost responses from an archive.
 
 The [checkpoint study](../docs/checkpoint-results.md) compares six ways to handle a lagging recipient, then tests out-of-order answers and corrections that arrive after the authority responds.

@@ -107,6 +107,18 @@ PYTHONPATH=src python3 -m examples.acceptance_demo > acceptance.html
 
 Open `acceptance.html` and move the update from **Between check and write** to **After the write**. Then lose the archive confirmation. In [25 simulated schedules](docs/acceptance-results.md), two independent reads let through three invalid writes. PremiseWire and a fixed SQL transaction each recorded all 19 eligible decisions with no invalid writes. The SQL control recovered faster.
 
+## Can I still cite that review?
+
+Yesterday QA approved a device using a lab result. Today a repaired build also passes. The verdict is unchanged, but the evidence behind it has changed. The [archive assessment](docs/temporal.md) separates what was true at acceptance from what a receiving agent can rely on now. It reports `rely`, `refresh`, `reject` or `wait` for the supplied current publication.
+
+```sh
+PYTHONPATH=src python3 -m experiments.temporal.explorer > temporal.html
+```
+
+Open `temporal.html` and select **45 · Wordgrid**. The row changed from RAIN to RING. The hint still works, but it needs a fresh citation. Switch between **Then** and **Now** and expand **Trace the evidence**. With the prose input, Qwen3 1.7B chose the old citation in all five menu orders.
+
+In the [48-case study](experiments/temporal/RESULTS.md), prose gave that model more correct current answers than JSON (107 versus 86 of 240) and more obsolete reliance errors (35 versus 24 of 90). Even with both checked answers supplied, it repeated an obsolete answer 20 times. Keep the checked result in the application. Let a model explain the decision.
+
 ## Check what changed after a rerun
 
 A workflow reports success after a rerun. Two failures cleared, but the required Package job is missing from this attempt. Should a second agent trust the earlier package check? Generate an offline report and open it in your browser.
@@ -214,6 +226,7 @@ Run `python examples/relay.py` to see the correction path. A local receipt can r
 | Connect decisions and follow a correction across agents | [Network language](docs/network.md) and [Node.js trace verifier](integrations/node/README.md#verify-a-correction-across-agents) |
 | Decide when to wait for missing evidence | [Guarded receipt](docs/checkpoint.md) and [Node.js checkpoint comparison](integrations/node/README.md#check-the-recipients-writer-histories) |
 | Record a review at its evidence source and verify it later | [Acceptance and archival](docs/acceptance.md) and [Node.js verifier](integrations/node/README.md#verify-an-authoritys-saved-decision) |
+| Decide if an archived citation still applies | [Current assessment](docs/temporal.md) and [Node.js reader](integrations/node/README.md#check-whether-an-archived-decision-still-applies) |
 | Track a recommendation across GitHub Actions attempts | [Offline comparison](docs/reruns.md) and [release review pilot](docs/pilot.md) |
 | Reproduce the model trial and byte counts | [Experiments and limitations](experiments/README.md) |
 
@@ -235,7 +248,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.13.0
+## Scope of v0.14.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

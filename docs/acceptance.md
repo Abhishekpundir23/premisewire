@@ -6,6 +6,8 @@ If one service controls publication and acceptance, give both operations the **s
 
 Run `python -m examples.acceptance_demo > acceptance.html` with the package installed from a checkout. Open the file, move the update across the decision and try losing the confirmation. See the [five-way comparison](acceptance-results.md) for controls and limitations.
 
+When a recipient needs a current answer, [assess the archive against a fresh publication](temporal.md). A saved acceptance remains valid as a historical record when a later correction makes its citation obsolete.
+
 ## Choose who decides
 
 | What the receiver needs | Operation | Who decides |

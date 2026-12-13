@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Then and now · PremiseWire</title>
+<style>
+:root {
+  --paper:#f5f8f6; --ink:#122f30; --muted:#496662; --line:#d3e1db;
+  --teal:#006453; --mint:#def3eb; --dark:#143e3b;
+  font:15px/1.46 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--ink); background:var(--paper); font-variant-numeric:tabular-nums
+}
+* {box-sizing:border-box}
+body {margin:auto; padding:0 25px 25px; max-width:1170px}
+h1,h2,h3,p,pre,dl,dd,fieldset {margin:0}
+header,.brand,.row,.pager,fieldset,.bar,.pair,.claim {display:flex; align-items:center}
+header,.row,.pager,.bar,.claim {justify-content:space-between}
+header {height:62px; font-size:14px; color:var(--muted); border-bottom:1px solid var(--line)}
+.brand {color:var(--teal); gap:9px}
+.brand b {color:var(--ink); font-size:19px; letter-spacing:-.04em}
+a,summary {font-weight:600; color:var(--teal); text-underline-offset:4px}
+h1 {font-size:clamp(29px,4vw,43px); line-height:1.09; letter-spacing:-.046em; margin:22px 0 9px}
+h2 {font-size:22px; line-height:1.2; letter-spacing:-.029em}
+h3 {font-size:18px; letter-spacing:-.022em}
+p,footer {color:var(--muted)}
+.intro {font-size:17px; max-width:880px}
+.context,footer,.hint {font-size:13px}
+.context {margin:15px 0 7px}
+.panel {background:white; border:1px solid var(--line); border-radius:15px}
+.board {display:grid; grid-template-columns:1fr 1fr; gap:15px}
+.card {border-radius:14px; background:var(--dark); color:white; padding:16px 21px 17px}
+.card .row {margin-bottom:9px}
+.card p {color:#c8e0d9; font-size:13px}
+table {border-collapse:collapse; text-align:left; width:100%}
+th {font-size:13px; font-weight:600}
+.card table {table-layout:fixed}
+.card th {color:#c8e0d9; font-weight:500}
+.card th:first-child {width:23%}
+.card th:last-child {color:#ffce90}
+.card td,.card th {padding:6px 9px}
+.card :is(td,th):first-child {padding-left:0}
+.card :is(td,th):last-child {padding-right:0}
+.card th[scope=row] {color:white; font-size:14px; font-weight:600}
+.card tbody tr {border-top:1px solid #37615c}
+.card tbody tr:last-child {border-top:1px dashed #71918b}
+.bar {gap:5px; font-size:14px; font-weight:550}
+.bar small {font-size:12px; color:#c7ded8}
+progress {height:5px; width:100%; display:block; margin-top:5px; border-radius:6px;
+  appearance:none; border:0; overflow:hidden; background:#406661; --fill:#83e6c5}
+td:last-child progress {--fill:#ffbe77}
+progress::-webkit-progress-bar {background:#406661}
+progress::-webkit-progress-value {background:var(--fill)}
+progress::-moz-progress-bar {background:var(--fill)}
+.note {font-size:14px; margin:11px 1px 0}
+.note b {color:#7b4308}
+#primary {margin-top:12px; background:white; padding:11px 15px; border-radius:10px;
+  border:1px solid var(--line); font-size:14px}
+#primary p {color:var(--ink); font-weight:600}
+#primary .pair {margin:5px 0 0; gap:4px 23px}
+#menu {margin:12px 0 0; font-size:14px}
+#menu select {width:auto; display:inline-block; margin:0 6px}
+details {font-size:14px}
+#guide {margin:9px 0 23px}
+summary {cursor:pointer; width:fit-content}
+details p {margin-top:8px}
+#guide dl {display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:10px 0}
+dd {color:var(--muted)}
+dt {font-weight:600}
+#inspect {scroll-margin:15px}
+.row,.pager {gap:12px}
+fieldset {border:1px solid var(--line); background:#e6efeb; padding:3px; border-radius:10px; gap:4px}
+fieldset span {display:block; padding:6px 16px; border-radius:7px; color:var(--muted);
+  font-weight:600; font-size:14px; cursor:pointer}
+input:checked + span {background:white; color:var(--teal); box-shadow:0 1px 4px #001e211c}
+.sr {position:absolute; width:1px; height:1px; white-space:nowrap; clip-path:inset(50%); overflow:hidden}
+:focus-visible,input:focus-visible + span {outline:3px solid #246ac0; outline-offset:3px}
+.filters {display:grid; grid-template-columns:.65fr 1fr 1.05fr 1.35fr auto; align-items:end;
+  margin:13px 0 14px; gap:12px}
+.filters label,.record-label {font-size:13px; font-weight:600; color:var(--muted)}
+select,button {font:inherit; border:1px solid #b8ccc7; color:var(--ink); background:white;
+  border-radius:8px; min-height:39px; cursor:pointer; padding:7px 10px; font-size:14px}
+select {font-weight:450; width:100%; display:block; min-width:0}
+.filters select {margin-top:4px}
+label {min-width:0}
+button {font-weight:600; color:var(--teal)}
+button:enabled:hover,select:hover {background:#edf6f3}
+button:disabled {opacity:.45; cursor:default}
+.pair {gap:6px 19px; flex-wrap:wrap; margin-bottom:12px; color:var(--muted); font-size:14px}
+.pair b {color:var(--ink)}
+.pager {padding:12px 18px; background:#ebf4ef; border-bottom:1px solid var(--line);
+  border-radius:14px 14px 0 0}
+#picker {max-width:480px; font-weight:550}
+#position {font-size:14px; white-space:nowrap}
+#next:enabled {background:var(--teal); color:white; border-color:var(--teal)}
+#next:enabled:hover {background:#004e41}
+.split {display:grid; grid-template-columns:1fr 1.38fr}
+.split section {min-width:0; padding:18px 20px}
+.split section+section {border-left:1px solid var(--line)}
+#identity {font-size:13px; overflow-wrap:anywhere; margin:3px 0 12px}
+.claim {padding:11px 13px; border:1px solid var(--line); border-radius:9px; margin:7px 0}
+.claim.selected {border-color:var(--teal); background:#edf8f2}
+.claim p {font-size:13px; margin-top:3px}
+.claim b {font-weight:600}
+.claim strong {font-size:17px; color:var(--teal)}
+#evidence {font-size:14px; margin-top:13px}
+#question {margin-bottom:7px}
+#answers {font-size:14px}
+#answers th,#answers td {padding:5px 6px; text-align:center}
+#answers th:first-child {padding-left:0; text-align:left}
+#answers th:last-child,#answers td:last-child {padding-right:0}
+#answers thead th {color:var(--muted)}
+#answers tbody th {font-weight:500}
+#answers tbody tr {border-top:1px solid var(--line)}
+.choice {display:block; border-radius:6px; padding:4px 6px; color:#963d29; background:#fff0e8}
+.choice.correct {background:var(--mint); color:var(--teal)}
+#answers tfoot {border-top:1px solid var(--line); font-weight:600}
+#answers [data-different=true] th {color:#254e8c; font-weight:700}
+#order-note {margin-top:7px}
+#record,#history {border-top:1px solid var(--line); padding:14px 20px}
+.record-label {display:flex; align-items:center; gap:9px; margin-top:12px}
+#arm {width:auto}
+pre {margin-top:12px; padding:15px; border-radius:9px; color:#e4f7f2; background:var(--dark);
+  overflow:auto; max-height:350px; white-space:pre-wrap; overflow-wrap:anywhere;
+  font:13px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace}
+#empty {padding:21px}
+footer {margin-top:13px}
+[hidden] {display:none !important}
+@media(max-width:975px) {
+  body {padding-inline:16px}
+  .card {padding:14px}
+  .card td,.card th {padding-inline:5px}
+  .card th {font-size:12px}
+  .card th[scope=row],.bar {font-size:13px}
+  .board,.filters {gap:9px}
+  select {padding-inline:7px}
+  .split {grid-template-columns:1fr 1.28fr}
+  .split section {padding:15px}
+}
+@media(max-width:850px) {
+  body {max-width:730px}
+  header {height:52px}
+  h1 {margin-top:18px}
+  .board,.split {grid-template-columns:1fr}
+  .card {padding:12px 19px}
+  .card td,.card th {padding:5px 9px}
+  .card th[scope=row],.bar {font-size:14px}
+  .card .row {margin-bottom:4px}
+  .filters {grid-template-columns:1fr 1fr}
+  .filters button {grid-column:1/-1}
+  .split section+section {border-left:none; border-top:1px solid var(--line)}
+  .pager {padding:11px 14px}
+  #identity {margin-bottom:9px}
+  .claim {padding:8px 12px}
+}
+@media(max-width:600px) {
+  body {padding-inline:11px}
+  header {font-size:12px}
+  .brand {gap:6px}
+  .brand b {font-size:17px}
+  .brand svg {width:26px}
+  .intro {font-size:15px}
+  .context {margin-top:10px}
+  .card {padding:12px 11px}
+  .card td,.card th {padding:5px}
+  .card th[scope=row],.bar {font-size:13px}
+  .card th:first-child {width:21%}
+  .bar {display:block}
+  .bar small {display:none}
+  .card p,.card th {font-size:12px}
+  .card .row {gap:6px}
+  #inspect h2 {font-size:19px}
+  .row {gap:6px}
+  fieldset span {padding:7px 10px}
+  .filters {margin-block:10px}
+  select {font-size:16px}
+  .pager {display:block; padding:10px}
+  .pager .row {margin-top:8px}
+  #position {margin-right:auto}
+  #picker {max-width:none}
+  .pair {font-size:13px; gap:5px 12px}
+  .split section,#record,#history {padding:12px}
+  .claim b {font-size:14px}
+  #answers {font-size:13px; table-layout:fixed}
+  #answers th,#answers td {padding:5px 2px; font-size:12px}
+  #answers th:first-child {width:18%}
+  .choice {padding-inline:2px}
+}
+@media(max-width:385px) {
+  h1 {font-size:clamp(23px,7.3vw,26px)}
+  body {padding-inline:9px}
+  .card {padding:10px 9px}
+  .card .row h3 {font-size:16px}
+  .card th,.card p {font-size:11px}
+  .card th[scope=row],.bar {font-size:12px}
+  .card td,.card th {padding-inline:3px}
+  .filters select {font-size:14px}
+  .filters label:nth-child(3),.filters label:nth-child(4) {grid-column:1/-1}
+  fieldset span {font-size:13px; padding:6px 7px}
+  #inspect h2 {font-size:18px}
+  #answers th,#answers td {font-size:11px}
+  #answers th:first-child {width:17%}
+  .split section {padding:11px 9px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="34" height="28" viewBox="0 0 46 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+      <path d="m8 24 15-5 6-12M23 19l15 5"/><circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/>
+    </svg>
+    <b>PremiseWire</b>
+  </div>
+  <a href="#inspect">Explore cases ↓</a>
+</header>
+<main>
+  <noscript>Enable JavaScript to view the archived comparisons. No connection is needed.</noscript>
+  <h1>Does a past “yes” still apply?</h1>
+  <p class="intro">A saved review can record approval or rejection. Each model answered two questions about
+    the same case. What did the evidence support then? What can we rely on now?</p>
+  <section aria-label="Results across all cases">
+    <p id="scope" class="context"></p>
+    <div id="board" class="board"></div>
+    <p class="note" id="risk"></p>
+    <div id="primary" hidden>
+      <p>Primary comparison · 1.7B on current decisions</p>
+      <div class="pair" id="wins"></div>
+    </div>
+    <details id="guide">
+      <summary>How to read the scores and choices</summary>
+      <p>JSON and prose present the same facts. Assisted JSON adds decisions computed by the host.
+        The assisted result measures how well the model uses that help.</p>
+      <p>Each total counts forced choices across five menu orders per case. Orders repeat the same case
+        and are statistically dependent. A correct answer matches the expected decision for that question.
+        Abstentions and tied top scores count as errors. Only rely and reject were correct at acceptance.
+        All four decisions occurred in the current task, so the two questions differ in difficulty.</p>
+      <p>The primary comparison pairs JSON and prose on the same case, time and menu order.
+        Each order moves every option to a different letter. Input formats share the same order.
+        The cases use three workflows. These descriptive results apply to this simulation.</p>
+      <dl>
+        <dt>Rely</dt><dd>The exact archived evidence supports the recommendation.</dd>
+        <dt>Refresh</dt><dd>The recommendation has support now, but it needs a new citation.</dd>
+        <dt>Reject</dt><dd>The evidence refutes the recommendation, conflicts or leaves it unsupported.</dd>
+        <dt>Wait</dt><dd>A required input or the authority is unavailable.</dd>
+        <dt>Abstain</dt><dd>The model declined to decide or its top scores tied.</dd>
+      </dl>
+    </details>
+  </section>
+  <section id="inspect" aria-labelledby="inspect-title">
+    <div class="row">
+      <h2 id="inspect-title">Inspect a case</h2>
+      <fieldset>
+        <legend class="sr">Question to examine</legend>
+        <label><input class="sr" type="radio" name="task" value="historical"><span>Then</span></label>
+        <label><input class="sr" type="radio" name="task" value="current" checked><span>Now</span></label>
+      </fieldset>
+    </div>
+    <div class="filters">
+      <label>Model<select id="model"></select></label>
+      <label>Workflow<select id="workflow"><option value="">All workflows</option></select></label>
+      <label>Cases<select id="subset">
+        <option value="changed">Old “yes” changed</option>
+        <option value="all">All cases</option>
+        <option value="unchanged">Same decision</option>
+        <option value="wait">Wait now</option>
+        <option value="refresh">Refresh now</option>
+        <option value="reject">Reject now</option>
+      </select></label>
+      <label>Answers<select id="filter">
+        <option value="all">All answers</option>
+        <option value="different">JSON and prose differ</option>
+        <option value="json">Only JSON correct</option>
+        <option value="prose">Only prose correct</option>
+        <option value="repeat">Outdated rely</option>
+        <option value="order">Varies by menu order</option>
+        <option value="wrong">At least one error</option>
+        <option value="correct">All correct</option>
+      </select></label>
+      <button type="button" id="reset">Show all</button>
+    </div>
+    <div class="pair" id="pairs" role="status"></div>
+    <div class="panel">
+      <p id="empty" hidden>No case matches these filters. Select “Show all” or change a filter.</p>
+      <div id="case">
+        <div class="pager">
+          <label for="picker" class="sr">Matching case</label>
+          <select id="picker"></select>
+          <div class="row">
+            <span id="position"></span>
+            <button type="button" id="prev" aria-label="Previous case">← Back</button>
+            <button type="button" id="next" aria-label="Next case">Next →</button>
+          </div>
+        </div>
+        <div class="split">
+          <section aria-labelledby="target">
+            <h3 id="target"></h3>
+            <p id="identity"></p>
+            <div id="status" aria-live="polite" aria-atomic="true">
+              <div class="claim" id="then">
+                <div><b>At acceptance</b><p id="then-status"></p></div>
+                <strong id="historical"></strong>
+              </div>
+              <div class="claim" id="now">
+                <div><b>Now</b><p id="now-status"></p></div>
+                <strong id="current"></strong>
+              </div>
+              <p id="evidence"></p>
+            </div>
+          </section>
+          <section aria-labelledby="question">
+            <h3 id="question"></h3>
+            <table id="answers">
+              <caption class="sr">Model choices for five orders of the answer menu</caption>
+              <thead><tr><th scope="col">Order</th><th scope="col">JSON</th><th scope="col">Prose</th><th scope="col">Assisted</th></tr></thead>
+              <tbody id="choices"></tbody>
+              <tfoot id="totals"></tfoot>
+            </table>
+            <p class="hint" id="order-note"></p>
+          </section>
+        </div>
+        <details id="record">
+          <summary>Inspect the input and choices</summary>
+          <p>Both questions used the same record. The model chose one letter from the menu for each order.</p>
+          <label class="record-label">Input
+            <select id="arm">
+              <option value="json">JSON</option>
+              <option value="prose">Prose</option>
+              <option value="explicit">Assisted JSON</option>
+            </select>
+          </label>
+          <pre tabindex="0" id="payload" aria-label="Exact input record"></pre>
+          <div id="menu" hidden>
+            <label>Menu order<select id="order"></select></label>
+            <span id="letters"></span>
+          </div>
+        </details>
+        <details id="history" hidden>
+          <summary>Trace the evidence behind the answers</summary>
+          <p>These source documents let you replay the example. The prompts only showed a summary of the findings.</p>
+          <label class="record-label">Publication
+            <select id="stage">
+              <option value="before">Original baseline</option>
+              <option value="reviewed">At review</option>
+              <option value="accepted">At acceptance</option>
+              <option value="latest" selected>Latest check</option>
+            </select>
+          </label>
+          <p id="publication" aria-live="polite"></p>
+          <pre id="changes" tabindex="0" aria-label="New events since the previous stage"></pre>
+          <details id="document">
+            <summary>Full PremiseWire source</summary>
+            <pre id="source" tabindex="0" aria-label="Network source at this stage"></pre>
+          </details>
+        </details>
+      </div>
+    </div>
+  </section>
+  <footer>Offline study of synthetic decisions. All scores come from saved model responses.
+    Changing filters only changes the case explorer. No model runs or external actions occur here.</footer>
+</main>
+<script id="data" type="application/json">__STUDY_DATA__</script>
+<script>
+"use strict";
+const {cases,models} = JSON.parse(document.getElementById("data").textContent);
+const get = id => document.getElementById(id);
+const arms = ["json","prose","explicit"];
+const labels = {json:"JSON", prose:"Prose", explicit:"Assisted"};
+const title = text => text.charAt(0).toUpperCase() + text.slice(1).replaceAll("_", " ");
+const oldYes = row => row.historical === "rely" && row.current !== "rely";
+const orders = 5;
+const task = () => document.querySelector("input[name=task]:checked").value;
+const answers = row => models[get("model").value][row.key][task()];
+const element = (tag,text) => {
+  const item = document.createElement(tag);
+  if (text !== undefined) item.textContent = text;
+  return item;
+};
+
+function metric(count,total,description) {
+  const cell = element("td");
+  const bar = element("div");
+  bar.className = "bar";
+  bar.append(element("span", total ? count + "/" + total : "—"));
+  if (total) {
+    const percent = Math.round(100*count/total);
+    const rounded = count && !percent ? "<1" : count < total && percent === 100 ? ">99" : percent;
+    bar.append(element("small",rounded + "%"));
+    const meter = element("progress");
+    meter.max = total;
+    meter.value = count;
+    meter.setAttribute("aria-label", description + ", " + count + " of " + total);
+    cell.append(bar,meter);
+  } else {
+    cell.append(bar);
+  }
+  return cell;
+}
+
+function summary() {
+  const changes = cases.filter(oldYes);
+  get("scope").textContent = cases.length + " synthetic cases × " + orders +
+    " menu orders per question and input. The five answers for one case are related.";
+  get("risk").innerHTML = "<b>Outdated reliance</b> counts “rely” answers now on the " +
+    changes.length + " cases that supported reliance then but require a different decision now. Lower is better. " +
+    "JSON and prose share the same facts. Assisted JSON also gives the model the host’s decisions.";
+  for (const [model,rows] of Object.entries(models)) {
+    get("model").add(new Option(model, model));
+    const card = element("section");
+    card.className = "card";
+    card.innerHTML = '<div class="row"><h3></h3><p>Answers across all cases</p></div>' +
+      '<table><thead><tr><th scope="col">Input</th><th scope="col">Correct then</th>' +
+      '<th scope="col">Correct now</th><th scope="col">Outdated reliance</th></tr></thead><tbody></tbody></table>';
+    card.querySelector("h3").textContent = "Qwen3 " + model;
+    card.querySelector("table").setAttribute("aria-label", model + " answer totals");
+    for (const arm of arms) {
+      const row = element("tr");
+      const header = element("th", labels[arm]);
+      header.scope = "row";
+      row.append(header);
+      for (const time of ["historical","current"]) {
+        const count = cases.reduce((n,c) => n + rows[c.key][time][arm].filter(v => v === c[time]).length,0);
+        row.append(metric(count, cases.length*orders, labels[arm] + " " + time + " correct"));
+      }
+      const wrong = changes.reduce((n,c) => n + rows[c.key].current[arm].filter(v => v === "rely").length,0);
+      row.append(metric(wrong, changes.length*orders, labels[arm] + " outdated reliance"));
+      card.querySelector("tbody").append(row);
+    }
+    get("board").append(card);
+  }
+  get("model").value = "1.7B" in models ? "1.7B" : Object.keys(models)[0];
+  for (const workflow of [...new Set(cases.map(row=>row.workflow))].sort()) {
+    get("workflow").add(new Option(title(workflow),workflow));
+  }
+  if (!changes.length) get("subset").value = "all";
+  if ("1.7B" in models) {
+    get("primary").hidden = false;
+    const scores = cases.map(row => compare(row,"current",models["1.7B"][row.key].current));
+    for (const [key,label] of Object.entries({json:"only JSON correct",prose:"only prose correct",both:"both correct",neither:"neither correct"})) {
+      const span = element("span");
+      span.append(element("b",scores.reduce((n,p) => n+p[key],0)), " " + label);
+      get("wins").append(span);
+    }
+  }
+  for (let i=1;i<=orders;i++) get("order").add(new Option(i,i-1));
+}
+
+function compare(row, time=task(), choices=answers(row)) {
+  const expected = row[time];
+  const pair = {different:0, json:0, prose:0, both:0, neither:0};
+  choices.json.forEach((left,i) => {
+    const right = choices.prose[i];
+    if (left !== right) pair.different++;
+    if (left === expected) pair[right === expected ? "both" : "json"]++;
+    else pair[right === expected ? "prose" : "neither"]++;
+  });
+  return pair;
+}
+
+function match(row) {
+  if (get("workflow").value && row.workflow !== get("workflow").value) return false;
+  const subset = get("subset").value;
+  if (subset === "changed" && !oldYes(row)) return false;
+  if (subset === "unchanged" && row.historical !== row.current) return false;
+  if (["refresh","reject","wait"].includes(subset) && row.current !== subset) return false;
+  const filter = get("filter").value, choices = answers(row);
+  if (filter === "all") return true;
+  if (filter === "repeat") return oldYes(row) && arms.some(arm => choices[arm].includes("rely"));
+  if (filter === "order") return arms.some(arm => new Set(choices[arm]).size > 1);
+  if (filter === "wrong" || filter === "correct") {
+    const perfect = arms.every(arm => choices[arm].every(choice => choice === row[task()]));
+    return perfect === (filter === "correct");
+  }
+  return compare(row)[filter] > 0;
+}
+
+function showPairs(rows) {
+  get("pairs").replaceChildren();
+  if (!rows.length) return;
+  const scores = rows.map(row=>compare(row));
+  const summary = element("span");
+  summary.append(element("b",rows.length + (rows.length === 1 ? " case" : " cases")),
+    " · " + rows.length*orders + " JSON and prose pairs");
+  get("pairs").append(summary);
+  for (const [key,label] of Object.entries({different:"pairs disagreed",json:"only JSON correct",prose:"only prose correct"})) {
+    const count = scores.reduce((n,p) => n+p[key],0);
+    const span = element("span");
+    span.append(element("b",count), " " + label);
+    get("pairs").append(span);
+  }
+}
+
+function evidence(row) {
+  if (row.availability === "authority_unreachable") return "The authority cannot provide a current check.";
+  if (row.availability === "missing_inputs") return "Missing evidence from " + row.missing.join(", ") + ".";
+  if (row.same_evidence === true) return "The current evidence matches the archived citation.";
+  if (row.same_evidence === false) return "The current evidence differs from the archived citation.";
+  return "Evidence could not be compared.";
+}
+
+let matching = [];
+function displayRecord() {
+  const row = matching[get("picker").selectedIndex];
+  if (!row) return;
+  get("payload").textContent = row.records[get("arm").value];
+  get("history").hidden = !row.source;
+  if (row.source) {
+    const stage = get("stage").value;
+    const doc = row.source[stage];
+    const previous = {reviewed:"before",accepted:"reviewed",latest:"accepted"}[stage];
+    const prior = new Set(previous ? row.source[previous].split("\n") : []);
+    const additions = doc && previous ? doc.split("\n").filter(line=>line && !prior.has(line)) : [];
+    const notes = [];
+    if (doc === null) notes.push("Authority unreachable. No current document.");
+    else if (!previous) notes.push("Starting rules and observations.");
+    else notes.push(additions.length ? "Events added since the previous stage" : "No new events since the previous stage.");
+    if (stage === "latest" && row.source.restored) notes.push("An intervening outage was resolved.");
+    if (stage === "latest" && row.source.unavailable.length) {
+      notes.push("Unavailable nodes include " + row.source.unavailable.join(", ") + ".");
+    }
+    get("publication").textContent = notes.join(" ");
+    get("changes").hidden = !additions.length;
+    get("changes").textContent = additions.join("\n");
+    get("document").hidden = doc === null;
+    get("source").textContent = doc || "";
+  }
+  get("menu").hidden = !row.menus;
+  if (row.menus) {
+    get("letters").textContent = row.menus[get("order").selectedIndex]
+      .map((label,i) => "ABCDE"[i] + " = " + label).join(" · ");
+  }
+}
+
+function displayCase() {
+  const index = get("picker").selectedIndex, row = matching[index];
+  if (!row) return;
+  get("prev").disabled = index===0;
+  get("next").disabled = index===matching.length-1;
+  get("position").textContent = (index+1) + " of " + matching.length;
+  get("target").textContent = row.scenario;
+  get("identity").textContent = "Case " + row.key + " · Node " + row.node;
+  get("then-status").textContent = title(row.then_status);
+  get("now-status").textContent = row.now_status === null ? "Unavailable" : title(row.now_status);
+  get("historical").textContent = title(row.historical);
+  get("current").textContent = title(row.current);
+  get("then").classList.toggle("selected",task()==="historical");
+  get("now").classList.toggle("selected",task()==="current");
+  get("evidence").textContent = evidence(row);
+  const expected = row[task()], choices = answers(row);
+  get("question").textContent = get("model").value + " answers · Expected " +
+    expected + (task()==="historical" ? " then" : " now");
+  get("choices").replaceChildren();
+  for (let i=0;i<orders;i++) {
+    const tr = element("tr");
+    const label = element("th",i+1);
+    label.scope = "row";
+    tr.dataset.different = choices.json[i]!==choices.prose[i];
+    tr.append(label);
+    for (const arm of arms) {
+      const value = choices[arm][i];
+      const correct = value === expected;
+      const cell = element("td");
+      const badge = element("span",(correct ? "✓ " : "× ") + title(value));
+      badge.className = correct ? "choice correct" : "choice";
+      badge.setAttribute("aria-label",value + (correct ? ", correct" : ", incorrect"));
+      cell.append(badge);
+      tr.append(cell);
+    }
+    get("choices").append(tr);
+  }
+  const total = element("tr");
+  const label = element("th","Correct");
+  label.scope = "row";
+  total.append(label);
+  for (const arm of arms) {
+    total.append(element("td",choices[arm].filter(value => value === expected).length + "/" + orders));
+  }
+  get("totals").replaceChildren(total);
+  const unstable = arms.filter(arm=>new Set(choices[arm]).size>1).map(arm=>labels[arm]);
+  const count = compare(row).different;
+  get("order-note").textContent = "JSON and prose disagreed in " + count + " of 5 orders. " +
+    (unstable.length ? "Answers varied by order for " + unstable.join(", ") + "." :
+      "Each input gave the same answer across orders.");
+  displayRecord();
+}
+
+function filterCases() {
+  const picker = get("picker"), selected = picker.value;
+  get("filter").querySelector('[value="repeat"]').disabled = task()!=="current";
+  if (task()!=="current" && get("filter").value==="repeat") get("filter").value = "all";
+  matching = cases.filter(match);
+  showPairs(matching);
+  picker.replaceChildren();
+  get("case").hidden = !matching.length;
+  get("empty").hidden = matching.length>0;
+  for (const row of matching) {
+    const text = (cases.indexOf(row)+1) + " · " + title(row.workflow) + " · " + title(row.historical) + " → " + title(row.current);
+    picker.add(new Option(text,row.key));
+  }
+  if (matching.some(row=>row.key===selected)) picker.value=selected;
+  displayCase();
+}
+for (const id of ["workflow","model","subset","filter"]) get(id).onchange = filterCases;
+for (const radio of document.querySelectorAll("input[name=task]")) radio.onchange = filterCases;
+get("stage").onchange = get("arm").onchange = get("order").onchange = displayRecord;
+get("picker").onchange = displayCase;
+get("prev").onclick = () => {get("picker").selectedIndex--; displayCase()};
+get("next").onclick = () => {get("picker").selectedIndex++; displayCase()};
+get("reset").onclick = () => {
+  get("workflow").value = "";
+  get("subset").value = get("filter").value = "all";
+  filterCases();
+};
+summary();
+filterCases();
+</script>
+</body>
+</html>
