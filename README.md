@@ -190,6 +190,20 @@ Open `refresh.html` and try **Another clean run**. The tests still pass while th
 
 [Run a refresh](docs/refresh.md) · [Compare with a restart and two ordinary updates](docs/refresh-results.md)
 
+## Let an agent ask for just the fields you chose
+
+A passing verdict and permission to cite the previous receipt are separate questions. Choose `status`, `receipt`, `both` or `clarify`. Python and Node.js can check a proposed operation against an independently confirmed selection and the host's field permissions before opening either capture.
+
+In our synthetic trial the larger local model selected the exact fields in 58 of 160 choices with a typed menu and 54 with prose. Fixed language rules got 27 of 40 questions right. Each model saw four option orders per question. Keep explicit selection for actual reads.
+
+```sh
+PYTHONPATH=src python3 -m experiments.scope.explorer > scope.html
+```
+
+Open `scope.html` and compare answers to the same request under different option orders. The page replays recorded decisions offline. It needs no model installation.
+
+[Run a confirmed read](docs/scope.md) · [Inspect the locked design](experiments/scope/PLAN.md) · [Read the model comparison](experiments/scope/RESULTS.md)
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -309,7 +323,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.19.0
+## Scope of v0.20.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.19.0
+## What works in 0.20.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -10,6 +10,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - An agent can [explain a changed decision](docs/reruns.md) and pass a GitHub checks comparison to Python or Node.js for independent verification against trusted captures.
 - A [challenge](docs/challenge.md) lets two agents resolve only the fields they dispute. Python and Node.js check the same selected job evidence in JSON or binary against a trusted observation.
 - A [refresh](docs/refresh.md) lets the receiver reconstruct a current challenge from selected new evidence and a prior exchange. It reports which fields changed and withholds the replacement if either freshness observation fails.
+- A [confirmed read](docs/scope.md) checks that the agent asked for exactly the fields the caller selected. Python and Node.js also enforce the host grant before opening evidence.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
@@ -100,12 +101,16 @@ The [challenge study](docs/challenge-results.md) matched the minimum sufficient 
 
 The [refresh study](docs/refresh-results.md) reproduced 411 current answers and withheld all 384 checks during which a fourth capture appeared. On the same 21 late replies from project CI, refresh sent 21 job rows compared with 51 for restarting. A conventional update from A sent 51 rows but used only 690 binary bytes compared with 1,911 for refresh. The checked answers changed on eight sequences. No reviewer time was measured.
 
-## Next engineering experiments
-
 ### 19. Can an agent ask for the right evidence?
 
-Build a paired evaluation of natural-language requests for a verdict, receipt currency, both or clarification. Include ambiguous wording, a stale citation hidden behind a passing verdict and requests that exceed the caller's permitted fields. Freeze the labels, decision rule and held-out paraphrase groups before running local models. Compare a deterministic reader with model selection from prose and a typed operation menu under matched context and rotated choices. Require the host to enforce field permissions regardless of a model's choice. Measure exact scope, under-answering, unnecessary disclosures, mistaken reliance, clarification rate and end-to-end bytes. Separate model interpretation from deterministic protocol correctness.
+The [scope study](experiments/scope/RESULTS.md) recorded 1,024 choices. On 40 held-out questions with four option orders, Qwen3 1.7B got 58/160 right with typed operations and 54/160 with prose. The rule reader got 27/40. The typed menu changed its choice on 33 questions across orders and selected unnecessary fields 92 times. Explicit selection remains the default. An inferred operation needs independent confirmation.
 
-### 20. Validate a paid pilot
+## Next engineering experiments
+
+### 20. Reduce unnecessary requests without asking everyone to clarify
+
+Compare the four-option menu with separate judgments about the verdict, citation and need to clarify. Include quoted questions, corrections, negation and requests outside the supported operations. Freeze new held-out families, the rule baseline, decision thresholds and budgets before inference. Measure exact selections, extra fields, actionable coverage, clarification burden, order sensitivity and total tokens. Keep the same grant checks and measure confirmation separately without assuming a perfect caller.
+
+### 21. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

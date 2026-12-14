@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [scope study](scope/RESULTS.md) tests whether two local models can choose which evidence to request. It pairs prose and typed options in four orders, then replays the choices under four grants. An offline explorer shows every choice.
+
 The [refresh study](../docs/refresh-results.md) checks 137 three-capture sequences and compares reusing evidence with a restart and two pinned updates. It measures disclosure, transfer size and simulated review routing when evidence changes again.
 
 The [challenge study](../docs/challenge-results.md) measures which observations settle disputed release claims. It checks 146 synthetic comparisons, two encodings and a conventional update that rebuilds the entire capture. A separate aggregate reports replay on this project's own CI history.

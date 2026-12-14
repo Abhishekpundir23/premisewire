@@ -338,3 +338,28 @@ assert.equal(withheld.exchange, null);
 ```
 
 `latest` can be a synchronous callback or a recorded final fingerprint. The callback runs once after the proof checks. Use an explicit `null` when the source is unavailable. Never trust pins extracted from incoming messages. Only a verified `exchange` can become the basis for a later refresh. See [the operational limits](../../docs/refresh.md#observe-the-head-twice) and [wire example](../../docs/refresh-wire.md#test-vector).
+
+## Confirm the selected release fields
+
+Run from the checkout. The host compares a proposed read with the caller's independent choice before retrieving evidence. Use a trusted case, baseline, grant and final observation. The sample uses the repository's fixtures for all observations.
+
+```js
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+import { scopeRequest } from './integrations/node/scope.mjs';
+import { resolveConfirmedScope } from './integrations/node/scope-confirm.mjs';
+
+const fixture = name => JSON.parse(readFileSync('examples/rerun/' + name + '.json', 'utf8'));
+const baseline = fixture('before').fingerprint;
+const wire = encodeChallenge(scopeRequest('parcel', baseline, 'receipt'));
+const response = resolveConfirmedScope(wire, {
+  caseId: 'parcel', baseline, confirmed: 'receipt', grant: 'both',
+  load: () => [fixture('before'), fixture('after')],
+  latest: () => fixture('after').fingerprint,
+});
+assert.equal(response.outcome, 'answered');
+assert.deepEqual(response.answer, { receipt_current: false });
+```
+
+A different confirmation throws even if both choices are permitted. A matching confirmation cannot expand the grant. See the [field selection guide](../../docs/scope.md) for outcomes and wire limits.

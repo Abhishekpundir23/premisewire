@@ -6,18 +6,21 @@ from .challenge_cli import _Once
 from .model import WireError
 from .protocol import MAX_PACKET, canonical, decode
 from .scope import GRANTS, MAX_REQUEST, SELECTIONS, resolve_scope, scope_request
+from .scope_confirm import resolve_confirmed_scope
 
 
 def commands(parsers):
     root = parsers.add_parser("scope", help="ask for specific release fields under a host grant")
     ops = root.add_subparsers(dest="operation", required=True)
-    for action in ("request", "resolve"):
+    for action in ("request", "resolve", "confirm"):
         cmd = ops.add_parser(action, allow_abbrev=False)
         cmd.add_argument("--case", action=_Once, required=True, metavar="ID")
         cmd.add_argument("--baseline", action=_Once, required=True, metavar="FINGERPRINT")
         if action == "request":
             cmd.add_argument("select", choices=SELECTIONS)
             continue
+        if action == "confirm":
+            cmd.add_argument("confirmed", choices=SELECTIONS, help="independent caller selection")
         cmd.add_argument("request", help="agent message or - for stdin")
         cmd.add_argument("before", help="original capture file")
         cmd.add_argument("after", help="later capture file")
@@ -55,13 +58,12 @@ def run(args, read_bytes):
             head = read_bytes(args.observe, 65).removesuffix(b"\n").decode("ascii")
             return None if head == "unavailable" else head
 
-        record = resolve_scope(
-            request,
-            case_id=args.case,
-            baseline=args.baseline,
-            grant=args.grant,
-            load=load,
-            latest=latest,
+        context = dict(
+            case_id=args.case, baseline=args.baseline, grant=args.grant, load=load, latest=latest
         )
+        if args.operation == "confirm":
+            record = resolve_confirmed_scope(request, confirmed=args.confirmed, **context)
+        else:
+            record = resolve_scope(request, **context)
     sys.stdout.buffer.write((canonical(record) + "\n").encode())
-    return int(args.operation == "resolve" and record["outcome"] != "answered")
+    return int(args.operation != "request" and record["outcome"] != "answered")

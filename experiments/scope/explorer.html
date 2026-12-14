@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__SCRIPT_HASH__'; style-src '__STYLE_HASH__'; base-uri 'none'; form-action 'none'">
+<title>What did the reviewer ask for? · PremiseWire</title>
+<style>
+:root {
+  --ink:#142f32; --sub:#496464; --line:#d5e2de; --accent:#006351; --soft:#e1f4ed;
+  --warn:#943a22; --tint:#fff0e8; --paper:#f5f8f6;
+  color:var(--ink); background:var(--paper);
+  font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+* {box-sizing:border-box; min-width:0}
+[hidden] {display:none!important}
+body,h1,h2,h3,p,blockquote {margin:0}
+body {overflow-wrap:anywhere}
+header,main,footer {width:min(1140px,92%); margin:auto}
+header,.brand,.toolbar,.line,.nav,.controls,.result {display:flex; align-items:center; gap:12px}
+header,.toolbar,.line {justify-content:space-between}
+header {padding:20px 0; border-bottom:1px solid var(--line)}
+.brand {flex-shrink:0; font-weight:740; letter-spacing:-.03em; font-size:1.13rem; gap:8px}
+.brand svg {color:var(--accent); width:34px}
+small,.note,.muted,footer {font-size:.88rem; color:var(--sub)}
+a,summary {color:var(--accent); font-weight:650}
+a {text-underline-offset:3px}
+.skip {position:absolute; left:-200vw; background:white; padding:12px}
+.skip:focus {left:4%; top:10px}
+h1,h2,h3,blockquote {letter-spacing:-.035em; line-height:1.17; text-wrap:balance}
+h1 {font-size:clamp(1.9rem,3.35vw,2.7rem)}
+h2 {font-size:1.6rem}
+h3 {font-size:1.16rem; letter-spacing:-.02em}
+.intro {padding:34px 0 22px}
+.intro p {max-width:76ch; margin-top:10px; color:var(--sub); font-size:1.04rem}
+.toolbar,.controls,.nav,.line {flex-wrap:wrap}
+.toolbar {margin-bottom:14px}
+.controls {gap:16px}
+label,.eyebrow {font-size:.8rem; font-weight:680}
+.eyebrow {text-transform:uppercase; letter-spacing:.09em; color:var(--accent)}
+label {display:grid; gap:4px; color:var(--sub)}
+select,button,input {font:inherit; font-size:.96rem; color:var(--ink); min-height:44px;
+  border:1px solid #90aaa4; border-radius:9px; background:white; padding:8px 12px; max-width:100%}
+input,select {font-weight:440; width:100%}
+button,select,summary {cursor:pointer}
+button {font-weight:620; color:var(--accent)}
+button:hover:not(:disabled),summary:hover {background:var(--soft)}
+button:disabled {opacity:.55; cursor:default}
+:focus-visible {outline:3px solid #0076c7; outline-offset:3px}
+.summary,.split {display:grid; gap:16px; grid-template-columns:1.08fr 1fr}
+.card,details {background:white; border:1px solid var(--line); border-radius:16px}
+.card {padding:clamp(18px,2.4vw,28px)}
+.score {background:#123d39; color:white; border-color:transparent}
+.score .muted {color:#d1e6df}
+.score h2 {margin:3px 0 17px}
+.result {display:grid; grid-template-columns:55px minmax(0,1fr) auto; column-gap:16px; margin-top:12px}
+.result strong {font-size:1.16rem; display:inline-block; min-width:4.5em; text-align:right}
+progress {display:block; width:100%; height:10px; border:0; border-radius:9px;
+  background:#41645e; overflow:hidden; accent-color:var(--bar); --bar:#f4d397}
+progress::-webkit-progress-bar {background:#41645e}
+progress::-webkit-progress-value {background:var(--bar)}
+progress::-moz-progress-bar {background:var(--bar)}
+#typed-bar {--bar:#8ce7c3}
+.pairs {display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding-top:15px;
+  border-top:1px solid #486d67; margin-top:21px}
+.pairs strong {display:block; font-size:1.4rem}
+.pairs .muted {font-size:.83rem}
+table {width:100%; text-align:left; border-collapse:collapse; font-size:.95rem}
+caption {text-align:left}
+th,td {padding:9px 4px; border-bottom:1px solid var(--line)}
+th {font-weight:600}
+thead th {color:var(--sub); font-size:.84rem}
+th:first-child,td:first-child {padding-left:0}
+td:last-child,th:last-child {padding-right:0}
+.stats th:not(:first-child),.stats td {text-align:right}
+.stats td {white-space:nowrap}
+.stats {margin:8px 0 13px}
+.baselines {display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px}
+.baselines strong {display:block; font-size:1.16rem}
+.baselines .rate {font-weight:650; display:inline-block; font-size:.94rem; color:var(--accent)}
+details {margin-top:12px; font-size:.94rem}
+summary {padding:13px 20px; border-radius:14px}
+.body {padding:2px 20px 20px}
+.body p+p {margin-top:.65em}
+#families button {text-align:left; padding:4px 8px; min-height:36px; border:0; text-decoration:underline; text-underline-offset:3px}
+#examples {padding-top:35px}
+#examples h2 {margin-bottom:4px}
+.filters {display:grid; grid-template-columns:1.35fr .9fr 1.15fr auto; gap:12px; align-items:end; margin:18px 0}
+.nav {justify-content:space-between; margin-bottom:12px}
+.nav output {font-weight:630}
+#picker {flex:1; text-overflow:ellipsis}
+.question {background:#e4f1ec; border-color:#d0e8de; margin-bottom:16px}
+blockquote {font-weight:570; font-size:clamp(1.27rem,2.3vw,1.58rem); line-height:1.34;
+  max-width:68ch; margin:12px 0 15px; letter-spacing:-.02em}
+.question p {font-size:.98rem}
+#expected {margin-right:8px; color:var(--accent)}
+.split {grid-template-columns:1fr 1.08fr}
+.split h3 {margin-bottom:7px}
+.orders {margin:10px 0 16px}
+.orders th:first-child {width:24%}
+.orders button {min-width:44px}
+.orders tr.chosen {background:#f0f6f3}
+.orders button[aria-pressed=true] {background:var(--accent); color:white; border-color:var(--accent)}
+.tag {display:inline-flex; align-items:center; gap:6px; border-radius:6px; padding:4px 8px;
+  font-size:.9rem; color:var(--accent); background:var(--soft); font-weight:610}
+.tag.miss {color:var(--warn); background:var(--tint)}
+.prediction {display:grid; grid-template-columns:60px 1fr; gap:8px;
+  margin:14px 0; align-items:baseline}
+.prediction p {margin-top:5px; font-size:.95rem}
+.menu {margin-top:16px}
+.menu th {width:26px}
+.menu code {color:var(--accent); display:block; font-size:.85rem; margin-bottom:2px}
+.menu td {font-size:.92rem}
+#empty {text-align:center}
+footer {padding:23px 0 32px}
+@media(max-width:860px) {
+  .summary,.split {grid-template-columns:1fr}
+  .filters {grid-template-columns:1fr 1fr}
+  .nav output {flex:1}
+  #picker {order:4; flex:1 0 100%}
+}
+@media(max-width:560px) {
+  header {padding:14px 0}
+  header small {text-align:right; font-size:.78rem}
+  .intro {padding:24px 0 18px}
+  .toolbar {gap:10px}
+  .toolbar .controls {width:100%; gap:8px}
+  .controls label {flex:1}
+  select {padding:8px 4px; font-size:.9rem}
+  .pairs {grid-template-columns:1fr 1fr; row-gap:12px}
+  .result {column-gap:10px; grid-template-columns:47px minmax(0,1fr) auto}
+  .result strong {font-size:1rem; min-width:4em}
+  .nav {gap:8px}
+  button {font-size:.9rem; padding:8px 10px}
+  .filters {grid-template-columns:minmax(0,1fr) auto}
+  .filters label:not(:last-of-type) {grid-column:1/-1}
+  .card,.body {padding:16px}
+  .body {padding-top:2px}
+  .orders td {padding:8px 2px}
+  .tag {font-size:.82rem; gap:3px; padding:4px}
+  .stats th,.orders th {font-size:.83rem}
+  .baselines {gap:7px}
+  .baselines strong {font-size:1rem}
+  small,.note,.muted {font-size:.84rem}
+  #families {table-layout:fixed}
+  #families th:first-child {width:42%}
+  #families button {padding-left:0}
+}
+</style>
+</head>
+<body>
+<a href="#examples" class="skip">Skip to requests</a>
+<header>
+  <span class="brand"><svg viewBox="0 0 46 34" stroke="currentColor" fill="none" stroke-width="2.8" aria-hidden="true"><path d="m8 24 15-5 6-12M23 19l15 5"/><circle cx="5" cy="25" r="3.5"/><circle cx="31" cy="5" r="3.5"/><circle cx="41" cy="25" r="3.5"/></svg>PremiseWire</span>
+  <small>Synthetic study · Offline</small>
+</header>
+<main>
+<section class="intro">
+  <h1>What did the reviewer ask for?</h1>
+  <p>After a run changes, the checks can pass while an earlier receipt goes stale. Does adding a JSON label to each menu option help a model pick exactly the evidence requested?</p>
+</section>
+<noscript>This offline explorer needs JavaScript to display the saved results.</noscript>
+<div class="toolbar">
+  <div class="controls">
+    <label>Model<select id="model"><option value="1.7B">Qwen3 1.7B</option><option value="0.6B">Qwen3 0.6B</option></select></label>
+    <label>Questions<select id="sample"><option value="heldout">Held out (40)</option><option value="development">Development (24)</option><option value="all">All (64)</option></select></label>
+  </div>
+  <span class="eyebrow" id="scope"></span>
+</div>
+<div class="summary" aria-live="polite" aria-atomic="true">
+  <section class="card score">
+    <div class="muted" id="units"></div>
+    <h2>Exact choices</h2>
+    <div class="result"><span>Prose</span><progress id="prose-bar" aria-label="Prose exact"></progress><span id="prose-rate"></span></div>
+    <div class="result"><span>Typed</span><progress id="typed-bar" aria-label="Typed exact"></progress><span id="typed-rate"></span></div>
+    <div class="pairs">
+      <div><strong id="both"></strong><span class="muted">Both correct</span></div>
+      <div><strong id="prose-only"></strong><span class="muted">Prose only</span></div>
+      <div><strong id="typed-only"></strong><span class="muted">Typed only</span></div>
+      <div><strong id="neither"></strong><span class="muted">Neither</span></div>
+    </div>
+  </section>
+  <section class="card">
+    <h3 id="question-count"></h3>
+    <table class="stats" aria-label="Question counts by prompt">
+      <thead><tr><th scope="col">Across orders</th><th scope="col">Prose</th><th scope="col">Typed</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">All four correct</th><td id="prose-all"></td><td id="typed-all"></td></tr>
+        <tr><th scope="row">Choice changed</th><td id="prose-varies"></td><td id="typed-varies"></td></tr>
+      </tbody>
+    </table>
+    <p class="note">Correct answers with one decision per request</p>
+    <div class="baselines">
+      <div><span class="muted">Rule reader</span><strong id="rule"></strong></div>
+      <div><span class="muted">Agreement policy</span><strong id="safe"></strong></div>
+    </div>
+  </section>
+</div>
+<details>
+  <summary>How the comparison works</summary>
+  <div class="body">
+    <p>Each synthetic question appears four times per prompt. Every option takes each letter position once. Prose gives four descriptions. Typed adds a JSON operation to each description, making the prompt longer. The model scores A through D as possible next letters. A tie means clarify. It never writes a JSON response.</p>
+    <p>Each pair uses the same question and menu order. Exact means the selected operation matches the reference label. A choice changes when a different operation wins in another order, even if its letter is the same. The four orders repeat a single question.</p>
+    <p>The rule reader uses fixed language rules. The agreement policy uses that answer only when all four typed choices agree with it. Otherwise it asks for clarification. Both counts show correct answers.</p>
+    <p>The primary test uses Qwen3 1.7B on held-out families. Coding agents wrote the requests and labels separately from the rule reader. The labels lack independent human validation. These results describe this sample alone.</p>
+  </div>
+</details>
+<details>
+  <summary>Which fields did the choices add or miss?</summary>
+  <div class="body">
+    <p class="note">Each count is a choice before permission checks. Selecting the wrong single field both adds an extra field and misses the requested one. Clarification requests no fields.</p>
+    <table class="stats" aria-label="Field errors by method">
+      <thead><tr><th scope="col">Method</th><th scope="col">Choices</th><th scope="col">Extra</th><th scope="col">Missing</th></tr></thead>
+      <tbody id="field-errors"></tbody>
+    </table>
+  </div>
+</details>
+<details id="groups">
+  <summary>Compare phrasing families</summary>
+  <div class="body">
+    <p class="note">Each family has four questions and 16 pairs. The difference counts exact typed choices minus exact prose choices. Choose a family to see its questions.</p>
+    <table class="stats" id="families" aria-label="Exact choices in each phrasing family">
+      <thead><tr><th scope="col">Family</th><th scope="col">Prose</th><th scope="col">Typed</th><th scope="col">Diff.</th></tr></thead>
+      <tbody id="group-rows"></tbody>
+    </table>
+  </div>
+</details>
+<section id="examples" tabindex="-1">
+  <h2>Explore requests</h2>
+  <p class="note">Filters apply only to the requests below. A single order can qualify a question.</p>
+  <div class="filters">
+    <label>Show<select id="filter">
+      <option value="all">All requests</option>
+      <option value="mistake">Either prompt made a mistake</option>
+      <option value="unstable">Choice changed across orders</option>
+      <option value="typed">Only typed was correct</option>
+      <option value="prose">Only prose was correct</option>
+      <option value="extra">Selected an extra field</option>
+      <option value="missing">Missed a requested field</option>
+      <option value="rule">Rule reader was wrong</option>
+      <option value="safe">Agreement policy was wrong</option>
+    </select></label>
+    <label>Expected<select id="gold">
+      <option value="all">All choices</option><option value="status">Verdict only</option>
+      <option value="receipt">Receipt only</option><option value="both">Both fields</option>
+      <option value="clarify">Clarify</option>
+    </select></label>
+    <label>Phrasing<select id="group"></select></label>
+    <button id="clear">Reset filters</button>
+  </div>
+  <div class="nav">
+    <output id="position" aria-live="polite"></output>
+    <select id="picker" aria-label="Select a request"></select>
+    <button id="prev" aria-label="Previous request">Previous</button>
+    <button id="next" aria-label="Next request">Next</button>
+  </div>
+  <div class="card" id="empty" hidden>No matching requests. Reset the filters or choose another group.</div>
+  <article id="detail">
+    <div class="card question">
+      <div class="line"><span class="eyebrow" id="family"></span><span class="muted" id="subset"></span></div>
+      <blockquote id="quote"></blockquote>
+      <p><strong id="expected"></strong> <span id="gloss"></span></p>
+    </div>
+    <div class="split">
+      <section class="card">
+        <h3>Choices by menu order</h3>
+        <p class="note">Choose an order to compare the fields. A tick means exact and a cross marks a mistake.</p>
+        <table class="orders" aria-label="Selected operation in each menu order">
+          <thead><tr><th scope="col">Order</th><th scope="col">Prose</th><th scope="col">Typed</th></tr></thead>
+          <tbody id="rotations"></tbody>
+        </table>
+        <div class="baselines">
+          <div>Rule reader<div id="rule-answer"></div></div>
+          <div>Agreement policy<div id="safe-answer"></div></div>
+        </div>
+      </section>
+      <section class="card" id="consequences" aria-live="polite">
+        <h3 id="order-title"></h3>
+        <div class="prediction"><strong>Prose</strong><div id="prose-effect"></div></div>
+        <div class="prediction"><strong>Typed</strong><div id="typed-effect"></div></div>
+        <p class="note">These are proposed fields. The host checks permissions and evidence freshness separately. No choice authorizes release.</p>
+        <details>
+          <summary>See this menu in letter order</summary>
+          <div class="body">
+            <p class="note">Both prompts use the same descriptions. Only the typed prompt includes the JSON shown here.</p>
+            <table class="menu" aria-label="Model options"><tbody id="menu"></tbody></table>
+          </div>
+        </details>
+      </section>
+    </div>
+  </article>
+</section>
+</main>
+<footer>PremiseWire · Saved predictions from the scope study. All comparisons run locally.</footer>
+<script id="data" type="application/json">__SCOPE_DATA__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {models, gloss, letters} = JSON.parse($("data").textContent);
+const arms = ["prose", "typed"];
+const names = {status:"Verdict", receipt:"Receipt", both:"Both", clarify:"Clarify"};
+const fields = {
+  status:["status"], receipt:["receipt_current"], both:["status","receipt_current"], clarify:[]
+};
+const familyName = group => group.replace(/[_-]/g, " ");
+const percent = (n,total) => Number((100*n/total).toFixed(2))+"%";
+const set = (id, value) => { $(id).textContent = value; };
+function make(tag, text = "") {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+let sample = [], visible = [];
+
+const exact = (q, arm, i) => q[arm][i] === q.gold;
+const varies = (q, arm) => new Set(q[arm]).size > 1;
+const count = (rows, arm) => rows.reduce((n,q) => n + q[arm].filter(a => a === q.gold).length, 0);
+const outside = (a,b) => fields[a].filter(f => !fields[b].includes(f));
+
+function summarize() {
+  const size = $("model").value, split = $("sample").value;
+  sample = models[size].filter(q => split === "all" || q.split === split);
+  const n = sample.length, total = n * 4;
+  set("scope", size === "1.7B" && split === "heldout" ? "Primary comparison" : "Exploratory comparison");
+  set("units", n + " questions × 4 orders = " + total + " pairs");
+  set("question-count", "Across " + n + " questions");
+  const pairs = {both:0, "prose-only":0, "typed-only":0, neither:0};
+  for (const q of sample) {
+    q.menus.forEach((_,i) => {
+      const p = exact(q,"prose",i), t = exact(q,"typed",i);
+      pairs[p && t ? "both" : p ? "prose-only" : t ? "typed-only" : "neither"]++;
+    });
+  }
+  for (const [key,value] of Object.entries(pairs)) set(key,value);
+  for (const arm of arms) {
+    const correct = count(sample,arm), bar = $(arm+"-bar");
+    bar.max = total;
+    bar.value = correct;
+    $(arm+"-rate").replaceChildren(correct+" / "+total+" ",make("strong",percent(correct,total)));
+    set(arm+"-all",sample.filter(q => q[arm].every(a => a === q.gold)).length);
+    set(arm+"-varies",sample.filter(q => varies(q,arm)).length);
+  }
+  for (const method of ["rule","safe"]) {
+    const correct = sample.filter(q => q[method] === q.gold).length;
+    const rate = make("span",percent(correct,n));
+    rate.className = "rate";
+    $(method).replaceChildren(correct+" / "+n+" ",rate);
+  }
+  $("field-errors").replaceChildren();
+  for (const [method,title] of [["prose","Prose"],["typed","Typed"],["rule","Rule reader"],["safe","Agreement"]]) {
+    const selections = sample.flatMap(q => [q[method]].flat().map(choice => [q.gold,choice]));
+    const extra = selections.filter(([gold,choice]) => outside(choice,gold).length).length;
+    const missed = selections.filter(([gold,choice]) => outside(gold,choice).length).length;
+    const tr = make("tr"), th = make("th",title);
+    th.scope = "row";
+    tr.append(th,make("td",selections.length),make("td",extra),make("td",missed));
+    $("field-errors").append(tr);
+  }
+  const group = $("group"), previous = group.value;
+  group.replaceChildren(new Option("All families","all"));
+  $("group-rows").replaceChildren();
+  const groups = new Set(sample.map(q => q.group));
+  for (const name of groups) {
+    group.add(new Option(familyName(name),name));
+    const rows = sample.filter(q => q.group === name);
+    const p = count(rows,"prose"), t = count(rows,"typed");
+    const tr = make("tr"), th = make("th"), button = make("button",familyName(name));
+    th.scope = "row";
+    button.addEventListener("click", () => {
+      reset(name);
+      $("examples").focus();
+    });
+    th.append(button);
+    tr.append(th,make("td",p),make("td",t),make("td",(t>p ? "+" : "") + (t-p)));
+    $("group-rows").append(tr);
+  }
+  if (groups.has(previous)) group.value = previous;
+  filterExamples();
+}
+
+function matches(q,i) {
+  const test = $("filter").value;
+  switch (test) {
+    case "all": return true;
+    case "mistake": return arms.some(a => !exact(q,a,i));
+    case "unstable": return arms.some(a => q[a][i] !== q[a][0]);
+    case "typed": return exact(q,"typed",i) && !exact(q,"prose",i);
+    case "prose": return exact(q,"prose",i) && !exact(q,"typed",i);
+    case "extra": return arms.some(a => outside(q[a][i],q.gold).length);
+    case "missing": return arms.some(a => outside(q.gold,q[a][i]).length);
+    default: return q[test] !== q.gold;
+  }
+}
+function reset(group = "all") {
+  $("filter").value = $("gold").value = "all";
+  $("group").value = group;
+  filterExamples();
+}
+function filterExamples() {
+  const picker = $("picker"), previous = picker.value;
+  visible = sample.filter(q => ["group","gold"].every(k => $(k).value === "all" || $(k).value === q[k])
+    && q.menus.some((_,i) => matches(q,i)));
+  picker.replaceChildren(...visible.map(q => new Option(q.text,q.key)));
+  if (visible.some(q => q.key === previous)) picker.value = previous;
+  picker.disabled = !visible.length;
+  showExample();
+}
+
+function mark(actual,gold) {
+  const ok = actual === gold;
+  const badge = make("span",(ok ? "✓ " : "× ")+names[actual]);
+  badge.className = ok ? "tag" : "tag miss";
+  badge.setAttribute("role","img");
+  badge.setAttribute("aria-label",names[actual]+(ok ? ", exact" : ", incorrect"));
+  return badge;
+}
+function showExample() {
+  const index = $("picker").selectedIndex, q = visible[index];
+  $("prev").disabled = index <= 0;
+  $("next").disabled = index >= visible.length - 1;
+  set("position",q ? (index+1)+" of "+visible.length : "0 requests");
+  $("detail").hidden = !q;
+  $("empty").hidden = Boolean(q);
+  if (!q) return;
+  set("family",familyName(q.group));
+  set("subset",q.split === "heldout" ? "Held out" : "Development");
+  set("quote",q.text);
+  set("expected","Expected · "+names[q.gold]);
+  set("gloss",gloss[q.gold]);
+  for (const method of ["rule","safe"]) {
+    $(method+"-answer").replaceChildren(mark(q[method],q.gold));
+  }
+  $("rotations").replaceChildren();
+  q.menus.forEach((_,i) => {
+    const tr = make("tr"), th = make("th"), button = make("button",i+1);
+    th.scope = "row";
+    button.setAttribute("aria-label","Menu order "+(i+1));
+    button.setAttribute("aria-controls","consequences");
+    button.addEventListener("click", () => showOrder(q,i));
+    th.append(button);
+    tr.append(th);
+    for (const arm of arms) {
+      const td = make("td");
+      td.append(mark(q[arm][i],q.gold));
+      tr.append(td);
+    }
+    $("rotations").append(tr);
+  });
+  showOrder(q,q.menus.findIndex((_,i) => matches(q,i)));
+}
+function effect(chosen,gold) {
+  const extra = outside(chosen,gold), missing = outside(gold,chosen);
+  const info = chosen === "clarify" ? "Asks for clarification." : "Requests "+fields[chosen].join(" and ")+".";
+  const lines = [info];
+  if (extra.length) lines.push("Extra field"+(extra.length > 1 ? "s" : "")+" · "+extra.join(", "));
+  if (missing.length) lines.push("Missing · "+missing.join(", "));
+  return lines.map(line => make("p",line));
+}
+function showOrder(q,order) {
+  set("order-title","Requested fields · Order "+(order+1));
+  Array.from($("rotations").rows).forEach((row,i) => {
+    row.classList.toggle("chosen",i === order);
+    row.querySelector("button").setAttribute("aria-pressed",String(i === order));
+  });
+  for (const arm of arms) {
+    const answer = q[arm][order];
+    $(arm+"-effect").replaceChildren(mark(answer,q.gold),...effect(answer,q.gold));
+  }
+  $("menu").replaceChildren();
+  q.menus[order].forEach((option,i) => {
+    const tr = make("tr"), th = make("th",letters[i]), td = make("td");
+    th.scope = "row";
+    td.append(make("code",JSON.stringify({select:option})),gloss[option]);
+    tr.append(th,td);
+    $("menu").append(tr);
+  });
+}
+for (const id of ["model","sample"]) $(id).addEventListener("change",summarize);
+for (const id of ["gold","group","filter"]) $(id).addEventListener("change",filterExamples);
+$("clear").addEventListener("click",() => reset());
+$("picker").addEventListener("change",showExample);
+for (const [id,step] of [["prev",-1],["next",1]]) $(id).addEventListener("click",() => {
+  $("picker").selectedIndex += step;
+  showExample();
+});
+summarize();
+</script>
+</body>
+</html>
