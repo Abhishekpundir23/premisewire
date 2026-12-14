@@ -204,6 +204,18 @@ Open `scope.html` and compare answers to the same request under different option
 
 [Run a confirmed read](docs/scope.md) · [Inspect the locked design](experiments/scope/PLAN.md) · [Read the model comparison](experiments/scope/RESULTS.md)
 
+## Decide what to ask before seeing the model's suggestion
+
+```sh
+PYTHONPATH=src python3 -m experiments.intent.review > intent.html
+```
+
+Open `intent.html` and choose which evidence you would request. The page then reveals the synthetic label and three readers' proposals. Check when an agreement would still send the wrong question to the host. The exercise runs offline with no model installation. Choices disappear when you reload the page.
+
+On 48 fresh held-out questions, asking Qwen3 1.7B about each field separately reduced overbroad proposals from 26 to 14. Correct actions also fell from 22 to 10. The English rule selected 25 correct actions. Keep the caller's independent choice for real requests.
+
+[Try three judgments in the CLI](docs/intent.md) · [Read the comparison](experiments/intent/RESULTS.md) · [Inspect the registered design](experiments/intent/PLAN.md)
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -323,7 +335,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.20.0
+## Scope of v0.21.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

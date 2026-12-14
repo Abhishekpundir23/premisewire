@@ -363,3 +363,29 @@ assert.deepEqual(response.answer, { receipt_current: false });
 ```
 
 A different confirmation throws even if both choices are permitted. A matching confirmation cannot expand the grant. See the [field selection guide](../../docs/scope.md) for outcomes and wire limits.
+
+## Combine three judgments
+
+Run from the checkout. `proposeScope` requires the three judgments as plain data. It returns a standard scope request. The caller supplies an independent selection and the host keeps control of its grant and current observation.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+import { proposeScope } from './integrations/node/intent.mjs';
+import { resolveConfirmedScope } from './integrations/node/scope-confirm.mjs';
+
+const snapshot = name => JSON.parse(readFileSync('examples/rerun/' + name + '.json', 'utf8'));
+const baseline = snapshot('before').fingerprint;
+const request = proposeScope('parcel', baseline, {
+  status: 'yes', receipt: 'no', clarify: 'no',
+});
+const response = resolveConfirmedScope(encodeChallenge(request), {
+  caseId: 'parcel', baseline, confirmed: 'status', grant: 'both',
+  load: () => [snapshot('before'), snapshot('after')],
+  latest: () => snapshot('after').fingerprint,
+});
+assert.deepEqual(response.answer, { status: 'unknown' });
+```
+
+Any `unsure` judgment proposes clarification. See the [decision table and CLI walkthrough](../../docs/intent.md).

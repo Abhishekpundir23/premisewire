@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__SCRIPT_HASH__'; style-src '__STYLE_HASH__'; base-uri 'none'; form-action 'none'">
+<title>What should the agent check? · PremiseWire</title>
+<style>
+:root {
+  color-scheme:light;
+  --paper:#f7f7f1; --card:#fff; --ink:#162946; --muted:#4f5e74; --rule:#d3d9dc;
+  --blue:#224ac3; --pale:#edf2ff; --navy:#152e58; --gold:#ffe581;
+  --ok:#145f4e; --mint:#dcf4e8; --warn:#8b3218; --peach:#ffece2;
+  --radius:17px;
+  background:var(--paper); color:var(--ink);
+  font:16px/1.46 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums;
+  -webkit-text-size-adjust:100%;
+}
+* {box-sizing:border-box; min-width:0}
+body,h1,h2,h3,p,blockquote,dl,dd {margin:0}
+body {overflow-wrap:anywhere}
+[hidden] {display:none!important}
+button {font:inherit; cursor:pointer; background:none; color:inherit; border:0; padding:0; border-radius:9px; min-height:44px}
+button:focus-visible {outline:3px solid var(--blue); outline-offset:4px}
+h1:focus,h2:focus {outline:none}
+h1,h2,h3 {line-height:1.15; letter-spacing:-.033em; text-wrap:balance}
+h1 {font-size:clamp(1.88rem,4.5vw,2.5rem)}
+h2 {font-size:clamp(1.35rem,3vw,1.63rem)}
+h3 {font-size:1.15rem}
+small,.quiet,.hint,footer {font-size:.89rem; color:var(--muted)}
+header,main,footer {width:min(930px,92%); margin-inline:auto}
+.top,.brand,.offline,.row,.action,.totals-head,.controls,.mast,.choice,footer {
+  display:flex; align-items:center; gap:12px;
+}
+.top,.row,.controls,.mast,.totals-head,footer {justify-content:space-between}
+.top {padding:17px 0; border-bottom:1px solid var(--rule)}
+.brand {font-size:1.18rem; letter-spacing:-.04em; font-weight:730; gap:9px}
+.brand svg {width:31px; color:var(--blue)}
+.offline,.kicker {font-size:.8rem; font-weight:650}
+.offline {color:var(--muted); gap:6px}
+.icon {width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+.offline .icon {width:17px}
+.kicker {text-transform:uppercase; letter-spacing:.09em; color:var(--blue)}
+.intro {padding:27px 0 20px}
+.intro p {margin-top:9px; max-width:78ch; color:var(--muted)}
+.request {
+  background:var(--navy); color:white; border-radius:var(--radius); padding:22px 27px 25px;
+  position:relative; isolation:isolate; overflow:hidden; scroll-margin-top:16px;
+}
+.request::after {
+  position:absolute; z-index:-1; content:""; inset:0;
+  background:repeating-radial-gradient(circle at 112% 160%,transparent 0 17px,#7fa3f52e 18px 19px);
+  mask-image:linear-gradient(112deg, transparent 60%,black 100%);
+}
+.request .kicker {color:var(--gold); margin-right:auto; font-size:.79rem; letter-spacing:.1em}
+.mast {flex-wrap:wrap}
+.mast span {font-size:.84rem; font-weight:550; color:#d6e3ff}
+progress {appearance:none; width:115px; height:6px; border:0; border-radius:7px; background:#5470a0; color:var(--gold)}
+progress::-webkit-progress-bar {background:#5470a0; border-radius:7px}
+progress::-webkit-progress-value {background:var(--gold); border-radius:7px}
+progress::-moz-progress-bar {background:var(--gold); border-radius:7px}
+blockquote {margin-top:16px; font-size:clamp(1.33rem,3.5vw,1.68rem); letter-spacing:-.018em; font-weight:550; line-height:1.34; text-wrap:pretty}
+.instructions {margin:24px 0 12px; font-weight:630; font-size:1rem; letter-spacing:0}
+.grid,.pair,.judgments {display:grid; gap:13px}
+.grid,.pair {grid-template-columns:1fr 1fr}
+.choice {
+  border:1px solid #cdd3dd; border-radius:var(--radius); background:var(--card);
+  text-align:left; padding:20px 18px; gap:15px; width:100%; box-shadow:0 2px 1px #17284408;
+}
+.choice .stamp {width:43px; height:43px; flex:none; display:grid; place-items:center; border-radius:12px; background:var(--pale); color:var(--blue)}
+.stamp .icon {width:25px; height:25px}
+.choice strong,.pair dd {display:block; font-weight:680; font-size:1.09rem; letter-spacing:-.01em}
+.choice small {display:block; margin-top:3px; line-height:1.36}
+.choice>.icon {margin-left:auto; color:var(--muted)}
+.choice:focus-visible,.choice:active {border-color:var(--blue); background:#f5f8ff}
+.action {justify-content:center; gap:8px; background:var(--blue); color:white; padding:10px 18px; font-size:.95rem; font-weight:650}
+.link {font-size:.9rem; color:var(--blue); font-weight:640; text-decoration:underline; text-underline-offset:.22em}
+@media (hover:hover) {
+  .choice:hover {border-color:var(--blue); background:#f5f8ff; box-shadow:0 2px 9px #142e5920}
+  .choice:hover .stamp {background:var(--blue); color:white}
+  .choice:hover>.icon,.link:hover {color:var(--navy)}
+  .action:hover {background:#173691}
+}
+#result {scroll-margin-top:12px}
+.row,.controls,.totals-head,footer {flex-wrap:wrap}
+.row {margin-top:21px; scroll-margin-top:14px}
+.pill {display:inline-block; font-weight:660; font-size:.85rem; border-radius:7px; padding:5px 9px; background:#edf0f3; color:#394963}
+.good {color:var(--ok); background:var(--mint)}
+.alert {color:var(--warn); background:var(--peach)}
+.info {color:var(--blue); background:var(--pale)}
+.pair {background:white; margin-top:13px; border:1px solid var(--rule); border-radius:var(--radius); padding:14px 20px}
+.pair dt {font-size:.84rem; color:var(--muted)}
+.pair div+div {padding-left:20px; border-left:1px solid var(--rule)}
+.panel {background:white; padding:20px; border-radius:var(--radius); border:1px solid var(--rule); margin-top:13px}
+.panel p {margin-top:7px}
+table {width:100%; border-collapse:collapse; margin-top:12px; text-align:left; font-size:.94rem}
+th,td {border-bottom:1px solid #e0e4e8; padding:10px 0; vertical-align:middle}
+tr>*+* {padding-left:10px}
+thead th {font-size:.81rem; color:var(--muted); font-weight:610}
+tbody th {font-weight:640}
+tr:last-child td,tr:last-child th[scope="row"] {border-bottom:none}
+.compare th:first-child {width:30%}
+.compare th:nth-child(2) {width:29%}
+.judgments {grid-template-columns:repeat(3,1fr); background:#f2f5fb; padding:10px 12px; border-radius:10px; gap:7px; margin-top:3px}
+.judgments div {display:flex; gap:6px; flex-wrap:wrap; font-size:.86rem}
+.judgments dt {color:var(--muted)}
+.judgments dd {font-weight:680}
+.controls {margin-top:17px}
+.totals-head {gap:8px}
+.tally {text-align:right; table-layout:fixed}
+.tally th:first-child {text-align:left; width:21%}
+.tally .wrong {color:var(--warn); font-weight:700}
+.tally td {font-size:1.03rem}
+.tally th {vertical-align:bottom}
+.tally tbody th {vertical-align:middle}
+.notes {display:grid; gap:7px; padding-top:9px; border-top:1px solid var(--rule)}
+.notes p {margin:0}
+footer {margin-block:24px 18px; padding-top:13px; border-top:1px solid var(--rule); gap:7px 13px}
+footer p {max-width:76ch}
+dialog {max-width:min(92%,400px); border:none; border-radius:var(--radius); padding:22px; color:var(--ink); box-shadow:0 12px 60px #10204542}
+dialog::backdrop {background:#0e244a91}
+dialog p {margin-top:9px}
+@media (min-height:500px) {
+  #result .controls {
+    position:sticky; bottom:0; padding:10px 0; background:var(--paper);
+    border-top:1px solid var(--rule); z-index:1;
+  }
+}
+@media (max-width:770px) {
+  .grid {grid-template-columns:1fr; gap:10px}
+  .choice {padding:13px 15px}
+  .request {padding:18px 21px 22px}
+  .intro {padding:22px 0 16px}
+  .intro p {font-size:.94rem}
+  .instructions {margin:18px 0 10px}
+}
+@media (max-width:620px) {
+  .panel {padding:16px}
+  .pair {padding:13px 15px}
+  .pair div+div {padding-left:13px}
+  .tally,.tally tbody,.tally tr,.tally td,.tally tbody th,.compare,.compare tbody,.compare tr,.compare tbody th,.compare td {display:block; width:100%}
+  .tally thead,.compare thead {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+  .compare th:first-child,.tally th:first-child {width:100%}
+  .tally tbody th,.compare tbody th {font-size:.98rem; padding:0 0 3px; text-align:left; border:0}
+  .tally tbody tr,.compare tbody tr {padding:10px 0; border-top:1px solid var(--rule)}
+  .tally td,.compare td {display:flex; gap:10px; justify-content:space-between; align-items:center; border:0; padding:3px 0; text-align:right; font-weight:590}
+  .tally td::before,.compare td::before {content:attr(data-label); color:var(--muted); font-size:.86rem; font-weight:430; text-align:left; flex-shrink:0}
+  .judgments {margin-top:0}
+  .judgments div {display:block}
+  .judgments dt {font-size:.8rem}
+  dialog .controls .action {width:100%}
+  #result .controls {gap:7px}
+  #next {padding-inline:13px}
+  .mast {gap:7px}
+  .row {margin-top:16px; gap:7px}
+  footer {margin-top:17px; align-items:flex-start}
+}
+@media (max-width:425px) {
+  .top {padding:14px 0}
+  .brand {font-size:1.06rem; gap:5px}
+  .brand svg {width:26px}
+  .offline {gap:3px; font-size:.78rem}
+  progress {width:100%; height:4px}
+  .choice {padding:12px; gap:10px}
+  .choice .stamp {width:35px; height:35px; border-radius:10px}
+  .stamp .icon {width:22px; height:22px}
+  .choice>.icon {display:none}
+  .choice strong,.pair dd {font-size:1rem}
+  .choice small {font-size:.86rem}
+  .pair dt {font-size:.8rem}
+  .pair {gap:8px; padding:12px 10px}
+  .pair div+div {padding-left:9px}
+  .request {padding:16px 17px}
+  #next {font-size:.9rem; padding-inline:11px; gap:3px}
+  #remaining {font-size:.83rem}
+  .judgments {padding:9px; gap:5px}
+}
+@media (forced-colors:active) {
+  .choice,.action,.pill,progress {border:1px solid ButtonText}
+  button:focus-visible {outline:3px solid Highlight}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true">
+      <rect width="34" height="34" rx="10" fill="currentColor"/>
+      <path d="M8 21l9-12 9 12H8" fill="none" stroke="white" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="8" cy="21" r="3.5" fill="white"/><circle cx="26" cy="21" r="3.5" fill="white"/><circle cx="17" cy="9" r="3.5" fill="#ffe581"/>
+    </svg>
+    PremiseWire
+  </div>
+  <div class="offline">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M2 9l3-2m3-2a18 18 0 0114 4M6 13a9 9 0 014-2m5 0 3 2m-9 4a5 5 0 013-1m0 4h.01"/></svg>
+    Offline practice
+  </div>
+</header>
+<main>
+  <div class="intro">
+    <h1 id="title" tabindex="-1">What should the agent check?</h1>
+    <p>The release checks ran again. They can pass even if the earlier receipt is out of date. Read each request and choose exactly what it asks for.</p>
+  </div>
+  <noscript>Turn on JavaScript to run this offline exercise.</noscript>
+  <section id="exercise" hidden aria-label="Release request">
+    <div class="request" id="request">
+      <div class="mast">
+        <h2 id="number" class="kicker" tabindex="-1" aria-describedby="question"></h2>
+        <span id="count"></span>
+        <progress id="progress" value="0" max="1" aria-label="Requests answered"></progress>
+      </div>
+      <blockquote id="question"></blockquote>
+    </div>
+    <div id="options" role="group" aria-labelledby="instructions">
+      <h3 class="instructions" id="instructions">Choose one to see the comparison</h3>
+      <div class="grid">
+        <button class="choice" type="button" data-choice="status">
+          <span class="stamp"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4l3-8 4 14 3-8 2 2h2"/></svg></span>
+          <span><strong>Status only</strong><small>Get the current verdict on the required checks.</small></span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+        <button class="choice" type="button" data-choice="receipt">
+          <span class="stamp"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21ZM9 8h6m-6 4h4"/></svg></span>
+          <span><strong>Receipt only</strong><small>Check whether the earlier receipt is still current.</small></span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+        <button class="choice" type="button" data-choice="both">
+          <span class="stamp"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="13" height="13" rx="2.5"/><path d="M4 8H3v10a3 3 0 003 3h10v-1M11 10l2 2 4-5"/></svg></span>
+          <span><strong>Both fields</strong><small>Get the verdict and check the earlier receipt.</small></span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+        <button class="choice" type="button" data-choice="clarify">
+          <span class="stamp"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8a3 3 0 116 0c0 2-3 2-3 5m0 3h.01M7 20H3l1.5-4A9 9 0 1121 11a9 9 0 01-9 9Z"/></svg></span>
+          <span><strong>Clarify</strong><small>The request is unclear or asks for something else.</small></span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+    <section id="result" hidden aria-labelledby="review-title">
+      <div class="row">
+        <h2 id="review-title" tabindex="-1" aria-describedby="match"></h2>
+        <span id="match" class="pill"></span>
+      </div>
+      <dl class="pair">
+        <div><dt>Your choice</dt><dd id="selected"></dd></div>
+        <div><dt>Study label</dt><dd id="reference"></dd></div>
+      </dl>
+      <section class="panel" aria-labelledby="compare-title">
+        <h3 id="compare-title">What would pass confirmation?</h3>
+        <p class="hint">Your choice acts as the caller’s independent confirmation. The English rule makes one proposal. Qwen3 1.7B makes two others by picking from a menu and judging each field separately.</p>
+        <table class="compare" aria-labelledby="compare-title">
+          <thead><tr><th scope="col">Reader</th><th scope="col">Proposal</th><th scope="col">If you confirmed</th></tr></thead>
+          <tbody id="proposals"></tbody>
+        </table>
+        <dl class="judgments" aria-label="Individual judgments">
+          <div><dt>Status</dt><dd id="status-bit"></dd></div>
+          <div><dt>Receipt</dt><dd id="receipt-bit"></dd></div>
+          <div><dt>Clarify</dt><dd id="clarify-bit"></dd></div>
+        </dl>
+        <p class="hint">These judgments come from the model that considers each field separately. This exercise reads no release evidence.</p>
+      </section>
+      <section class="panel" aria-labelledby="totals-title">
+        <div class="totals-head">
+          <h3 id="totals-title">Session totals</h3>
+          <span class="pill info" id="score"></span>
+        </div>
+        <table class="tally" aria-labelledby="totals-title">
+          <thead>
+            <tr><th scope="col">Reader</th><th scope="col">Blocked</th><th scope="col">Both clarify</th><th scope="col">Check permission</th><th scope="col">Wrong actions</th></tr>
+          </thead>
+          <tbody id="counts"></tbody>
+        </table>
+        <div class="notes hint">
+          <p><strong>Blocked</strong> means the proposal and your choice differ. Matching choices either ask for clarification or send the requested fields to a permission check.</p>
+          <p><strong>Wrong actions</strong> count permission checks where you and the reader agreed on the same fields but differed from the study label. Shared clarification never counts as an action.</p>
+        </div>
+      </section>
+      <div class="controls">
+        <p class="hint" id="remaining"></p>
+        <button type="button" class="action" id="next">
+          <span id="advance"></span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </section>
+  </section>
+</main>
+<footer>
+  <p>This exercise uses synthetic requests and labels without human validation. Your choices stay in this tab until you restart, reload or close it.</p>
+  <button id="restart" type="button" class="link" hidden>Restart</button>
+</footer>
+<dialog id="confirm" aria-labelledby="reset-title" aria-describedby="reset-info">
+  <h2 id="reset-title">Start a new session?</h2>
+  <p id="reset-info">This clears your choices and shuffles the requests.</p>
+  <div class="controls">
+    <button type="button" id="cancel" class="link" autofocus>Keep this session</button>
+    <button type="button" id="reset" class="action">Start over</button>
+  </div>
+</dialog>
+<script id="study" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const names = {status:"Status only", receipt:"Receipt only", both:"Both fields", clarify:"Clarify"};
+const readers = {rule:"English rule", menu:"Menu", fields:"Separate fields"};
+const bits = {yes:"Yes", no:"No", unsure:"Unsure"};
+const source = JSON.parse(byId("study").textContent).rows;
+const total = source.length;
+const counts = {};
+let rows, answered, correct;
+const put = (id,value) => { byId(id).textContent = value; };
+const padded = n => String(n).padStart(2,"0");
+function focusSection(heading,section) {
+  byId(heading).focus({preventScroll:true});
+  byId(section).scrollIntoView({block:"start"});
+}
+function reset() {
+  rows = source.slice();
+  for (let i=total-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [rows[i],rows[j]] = [rows[j],rows[i]];
+  }
+  answered = correct = 0;
+  for (const key of Object.keys(readers)) counts[key] = [0,0,0,0];
+  showRequest();
+}
+function progress() {
+  put("count",answered+" of "+total+" answered");
+  byId("progress").value = answered;
+}
+function showRequest() {
+  byId("result").hidden = true;
+  byId("options").hidden = false;
+  byId("restart").hidden = !answered;
+  put("number","Request "+padded(answered+1));
+  put("question",rows[answered].text);
+  progress();
+}
+function addRow(body,label,values) {
+  const row = byId(body).insertRow();
+  const heading = document.createElement("th");
+  heading.scope = "row";
+  heading.textContent = label;
+  row.append(heading);
+  const headers = row.closest("table").tHead.rows[0].cells;
+  values.forEach((value,i) => {
+    const cell = row.insertCell();
+    cell.dataset.label = headers[i+1].textContent;
+    if (typeof value === "string") cell.textContent = value;
+    else cell.append(value);
+  });
+  return row;
+}
+function compare(key,label,row,choice) {
+  const proposal = row[key];
+  const blocked = proposal !== choice;
+  const clarify = proposal === "clarify";
+  const wrong = !blocked && !clarify && proposal !== row.gold;
+  const stamp = document.createElement("span");
+  stamp.className = "pill " + (blocked ? "" : wrong ? "alert" : clarify ? "info" : "good");
+  stamp.textContent = blocked ? "Mismatch · blocked" : clarify ? "Both clarify" : "Check permission";
+  if (wrong) stamp.textContent += " · wrong action";
+  addRow("proposals",label,[names[proposal],stamp]);
+  const tally = counts[key];
+  tally[blocked ? 0 : clarify ? 1 : 2]++;
+  if (wrong) tally[3]++;
+  const tr = addRow("counts",label,tally.map(String));
+  if (tally[3]) tr.lastChild.className = "wrong";
+}
+function choose(choice) {
+  if (byId("options").hidden) return;
+  const row = rows[answered++];
+  const matched = choice === row.gold;
+  if (matched) correct++;
+  progress();
+  byId("options").hidden = true;
+  byId("result").hidden = false;
+  byId("restart").hidden = answered === total;
+  put("review-title",answered === total ? "Session complete" : "Your comparison");
+  put("match",matched ? "Matches the study label" : "Differs from the study label");
+  byId("match").className = "pill " + (matched ? "good" : "alert");
+  put("selected",names[choice]);
+  put("reference",names[row.gold]);
+  put("proposals","");
+  put("counts","");
+  for (const [key,label] of Object.entries(readers)) compare(key,label,row,choice);
+  for (const key of Object.keys(row.bits)) put(key+"-bit",bits[row.bits[key]]);
+  put("score",correct+" of "+answered+" matched the label");
+  const left = total - answered;
+  put("remaining",left ? left+" request"+(left===1 ? "" : "s")+" left" : "You reviewed all "+total+" requests.");
+  put("advance",left ? "Next request" : "New session");
+  focusSection("review-title","result");
+}
+for (const button of document.querySelectorAll(".choice")) {
+  button.addEventListener("click",() => choose(button.dataset.choice));
+}
+const confirmReset = () => byId("confirm").showModal();
+byId("next").addEventListener("click",() => {
+  if (byId("result").hidden) return;
+  if (answered === total) return confirmReset();
+  showRequest();
+  focusSection("number","request");
+});
+byId("restart").addEventListener("click",confirmReset);
+byId("cancel").addEventListener("click",() => byId("confirm").close());
+byId("reset").addEventListener("click",() => {
+  byId("confirm").close();
+  reset();
+  byId("title").focus({preventScroll:true});
+  window.scrollTo(0,0);
+});
+byId("exercise").hidden = false;
+byId("progress").max = total;
+reset();
+</script>
+</body>
+</html>

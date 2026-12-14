@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [separate judgment study](intent/RESULTS.md) compares the four-option menu with asking three binary questions. Its offline review exercise lets you decide first, then see where you agree with a reader on the wrong request.
+
 The [scope study](scope/RESULTS.md) tests whether two local models can choose which evidence to request. It pairs prose and typed options in four orders, then replays the choices under four grants. An offline explorer shows every choice.
 
 The [refresh study](../docs/refresh-results.md) checks 137 three-capture sequences and compares reusing evidence with a restart and two pinned updates. It measures disclosure, transfer size and simulated review routing when evidence changes again.
