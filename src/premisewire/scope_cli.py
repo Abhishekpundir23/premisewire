@@ -3,6 +3,7 @@
 import sys
 
 from .challenge_cli import _Once
+from .intent import JUDGMENTS, QUESTIONS, propose_scope
 from .model import WireError
 from .protocol import MAX_PACKET, canonical, decode
 from .scope import GRANTS, MAX_REQUEST, SELECTIONS, resolve_scope, scope_request
@@ -12,12 +13,16 @@ from .scope_confirm import resolve_confirmed_scope
 def commands(parsers):
     root = parsers.add_parser("scope", help="ask for specific release fields under a host grant")
     ops = root.add_subparsers(dest="operation", required=True)
-    for action in ("request", "resolve", "confirm"):
+    for action in ("request", "propose", "resolve", "confirm"):
         cmd = ops.add_parser(action, allow_abbrev=False)
         cmd.add_argument("--case", action=_Once, required=True, metavar="ID")
         cmd.add_argument("--baseline", action=_Once, required=True, metavar="FINGERPRINT")
         if action == "request":
             cmd.add_argument("select", choices=SELECTIONS)
+            continue
+        if action == "propose":
+            for item in QUESTIONS:
+                cmd.add_argument("--" + item, required=True, action=_Once, choices=JUDGMENTS)
             continue
         if action == "confirm":
             cmd.add_argument("confirmed", choices=SELECTIONS, help="independent caller selection")
@@ -41,6 +46,10 @@ def commands(parsers):
 def run(args, read_bytes):
     if args.operation == "request":
         record = scope_request(args.case, args.baseline, args.select)
+    elif args.operation == "propose":
+        record = propose_scope(
+            args.case, args.baseline, {key: getattr(args, key) for key in QUESTIONS}
+        )
     else:
         if "-" in (args.before, args.after, args.observe):
             raise WireError("only the agent request can read stdin")
@@ -66,4 +75,4 @@ def run(args, read_bytes):
         else:
             record = resolve_scope(request, **context)
     sys.stdout.buffer.write((canonical(record) + "\n").encode())
-    return int(args.operation != "request" and record["outcome"] != "answered")
+    return int(args.operation in ("confirm", "resolve") and record["outcome"] != "answered")
