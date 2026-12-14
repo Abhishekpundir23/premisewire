@@ -251,10 +251,12 @@ def _parser():
     _archive_commands(commands)
     from .challenge_cli import commands as challenge_commands
     from .pilot_cli import commands as pilot_commands
+    from .scope_cli import commands as scope_commands
     from .trial_cli import commands as trial_commands
 
     challenge_commands(commands)
     pilot_commands(commands)
+    scope_commands(commands)
     trial_commands(commands)
     for action, help_text in (
         ("from-github", "convert a gh run view export to an evidence document"),
@@ -632,6 +634,10 @@ def run(args):
             )
         )
         return 0
+    if action == "scope":
+        from .scope_cli import run as scope_run
+
+        return scope_run(args, _read_bytes)
     if action == "challenge":
         from .challenge_cli import run as challenge_run
 

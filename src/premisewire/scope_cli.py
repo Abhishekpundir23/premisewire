@@ -1,0 +1,67 @@
+"""Exercise the agent and the host separately from local files."""
+
+import sys
+
+from .challenge_cli import _Once
+from .model import WireError
+from .protocol import MAX_PACKET, canonical, decode
+from .scope import GRANTS, MAX_REQUEST, SELECTIONS, resolve_scope, scope_request
+
+
+def commands(parsers):
+    root = parsers.add_parser("scope", help="ask for specific release fields under a host grant")
+    ops = root.add_subparsers(dest="operation", required=True)
+    for action in ("request", "resolve"):
+        cmd = ops.add_parser(action, allow_abbrev=False)
+        cmd.add_argument("--case", action=_Once, required=True, metavar="ID")
+        cmd.add_argument("--baseline", action=_Once, required=True, metavar="FINGERPRINT")
+        if action == "request":
+            cmd.add_argument("select", choices=SELECTIONS)
+            continue
+        cmd.add_argument("request", help="agent message or - for stdin")
+        cmd.add_argument("before", help="original capture file")
+        cmd.add_argument("after", help="later capture file")
+        cmd.add_argument("--grant", choices=GRANTS, required=True, action=_Once)
+        group = cmd.add_mutually_exclusive_group(required=True)
+        group.add_argument(
+            "--observe",
+            action=_Once,
+            metavar="FILE",
+            help="read the current fingerprint after replay",
+        )
+        group.add_argument(
+            "--latest", action=_Once, metavar="FINGERPRINT", help="replay a recorded observation"
+        )
+        group.add_argument("--unavailable", action="store_true")
+
+
+def run(args, read_bytes):
+    if args.operation == "request":
+        record = scope_request(args.case, args.baseline, args.select)
+    else:
+        if "-" in (args.before, args.after, args.observe):
+            raise WireError("only the agent request can read stdin")
+        request = read_bytes(args.request, MAX_REQUEST)
+
+        def load():
+            limit = MAX_PACKET - len(request)
+            a = read_bytes(args.before, limit)
+            b = read_bytes(args.after, limit - len(a))
+            return decode(a), decode(b)
+
+        def latest():
+            if args.observe is None:
+                return args.latest
+            head = read_bytes(args.observe, 65).removesuffix(b"\n").decode("ascii")
+            return None if head == "unavailable" else head
+
+        record = resolve_scope(
+            request,
+            case_id=args.case,
+            baseline=args.baseline,
+            grant=args.grant,
+            load=load,
+            latest=latest,
+        )
+    sys.stdout.buffer.write((canonical(record) + "\n").encode())
+    return int(args.operation == "resolve" and record["outcome"] != "answered")
