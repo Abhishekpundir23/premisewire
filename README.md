@@ -253,6 +253,18 @@ Open `tracked.html` to compare five methods across 18 scripted updates. A transa
 
 [Publish a revision](docs/tracked.md) · [Review the results](experiments/tracked/RESULTS.md) · [Run the Node.js example](integrations/node/README.md#finish-a-revision-tracked-turn)
 
+## Can a late pass hide a failed rerun?
+
+A release assistant receives the same three messages in different orders. On delivery 3 an old pass arrives after the failed rerun. Open `observer.html` and step through the replay to see which verdict survives, which receipt still counts and when a reviewer has to answer again.
+
+```sh
+PYTHONPATH=src python3 -m examples.observer_demo > observer.html
+```
+
+A trusted collector records captures in source order. Python and Node.js can verify the same history. The local observer can skip a missing delivery when a later one carries the intervening evidence. Across 31 simulated schedules, arrival order reversed the publication 28 times. The observer and a conventional trusted position check both prevented every reversal. Both missed two reruns hidden from all readers.
+
+[Set up the observer](docs/observer.md) · [Compare four delivery strategies](experiments/observer/RESULTS.md) · [Verify a feed in Node.js](integrations/node/README.md#verify-a-run-history)
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -372,7 +384,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.24.0
+## Scope of v0.25.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

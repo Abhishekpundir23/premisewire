@@ -250,12 +250,14 @@ def _parser():
     _inbox_commands(commands)
     _archive_commands(commands)
     from .challenge_cli import commands as challenge_commands
+    from .observer_cli import commands as observer_commands
     from .pilot_cli import commands as pilot_commands
     from .scope_cli import commands as scope_commands
     from .trial_cli import commands as trial_commands
     from .turns_cli import commands as turns_commands
 
     challenge_commands(commands)
+    observer_commands(commands)
     pilot_commands(commands)
     scope_commands(commands)
     trial_commands(commands)
@@ -636,6 +638,10 @@ def run(args):
             )
         )
         return 0
+    if action == "observer":
+        from .observer_cli import run as observer_run
+
+        return observer_run(args, _read_bytes)
     if action in ("turns", "tracked"):
         from .turns_cli import run as turns_run
 

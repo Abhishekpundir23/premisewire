@@ -538,3 +538,25 @@ try {
 ```
 
 The worker checks the case revision when claiming the turn and again in the transaction that would commit an answer. A newer publication already present at claim time consumes the turn without inspecting the reply or opening evidence. A published outage returns `unavailable`. A newer fingerprint publication returns `superseded`, including when the content matches again. Updates for other cases leave this binding unchanged. Keep supplying the independent `latest` reader. The store cannot catch changes that neither the reader nor the observer sees, or withdraw an answer that committed first.
+
+## Verify a run history
+
+A Node.js collector can build the same feed as Python. A receiver checks canonical bytes against a separately trusted digest. Run this example from the checkout with Node.js 22 or later. The fixed digest covers the two checked-in fixtures in order.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+import { buildRunFeed, verifyRunFeed } from './integrations/node/observer.mjs';
+
+const caseId = 'parcel';
+const expected = '3437df4ac91c8a2c97f3c6a481aeb97aeab036f48eae3af4222dcd2d2de48377';
+const samples = ['before', 'after'].map(name =>
+  JSON.parse(readFileSync('examples/rerun/' + name + '.json', 'utf8')));
+const wire = encodeChallenge(buildRunFeed({ caseId, samples }));
+const head = verifyRunFeed(wire, { caseId, expected });
+assert.deepEqual(head, { case: caseId, revision: 2,
+  fingerprint: samples[1].fingerprint, digest: expected });
+```
+
+Use `encodeChallenge` to preserve canonical key order even for job names like `10` and `2`. Use `null` for a recorded outage after the opening capture. Only a trusted collector may decide which sample comes next. `verifyRunFeed` returns the last observation **in this packet**. To decide whether that observation is current, send the wire and independent digest to the [stateful Python observer](../../docs/observer.md). Use [finishTrackedTurn](#finish-a-revision-tracked-turn) against that database.

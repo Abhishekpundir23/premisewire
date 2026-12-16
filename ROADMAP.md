@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.24.0
+## What works in 0.25.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -15,6 +15,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A [single clarification turn](docs/clarify.md) binds a reply to both captures and the opening choice. Python and Node.js reject a second attempt on the live handle. An update while the caller decides withholds the answer.
 - A [shared clarification store](docs/turns.md) lets Python and Node.js workers compete for the same question. It records the winning claim, prevents a duplicate read after restart and withholds answers to replaced turns.
 - A [tracked turn](docs/tracked.md) checks a case's published revision at claim and again when committing the answer. A later status query distinguishes a historical decision from its current publication.
+- The [offline run observer](docs/observer.md) verifies a trusted series of GitHub checks in Python or Node.js. A Python publisher handles missing or delayed deliveries, repeats and outages in the same SQLite file used by both workers.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
@@ -125,12 +126,16 @@ In [15 scripted schedules](experiments/turns/RESULTS.md), all four hosts returne
 
 Across [18 scripted schedules](experiments/tracked/RESULTS.md), the external reader returned eight answers that conflicted with published revisions. Checking a case revision before the final transaction reduced that count to five. Checking inside the transaction reduced it to zero in both the conventional per-case SQL control and the tracked store. Both still missed two source changes hidden from the reader and the observer. A global version caused two unnecessary retries for unrelated cases. [Process tests](tests/test_tracked_workers.py) verify the write lock under competition, including a publisher killed before commit.
 
-## Next engineering experiments
-
 ### 24. Give a release observer a trustworthy order
 
-An operator currently supplies every evidence revision. Build an offline observer that consumes an authorized sequence of GitHub run captures, validates their identity and ordering, and advances a tracked case without trusting arrival order. Cover duplicates, delayed attempts, a missing sample, an unavailable observer, incompatible snapshots, concurrent writers and restart. Compare last-arrival updates with checked ordering. Measure incorrect reversions, blocked legitimate progress and how many questions need to be asked again. Make the limits clear for changes the source never revealed.
+On [31 scripted schedules](experiments/observer/RESULTS.md), an arrival counter moved the publication backward 28 times. Requiring each packet separately delayed 15 valid advances. The observer accepted all 45 valid advances and matched the conventional highest-position check, including the two wrong final answers when the collector and reader missed the last rerun. Questions needing another turn fell from 73 to 42 compared with arrival order. [Worker tests](tests/test_observer_workers.py) exercise conflicting histories, a publisher killed before commit, a lost acknowledgement and publication while an answer is pending.
 
-### 25. Validate a paid pilot
+## Next engineering experiments
+
+### 25. Send only the missing observations when a reader falls behind
+
+The offline observer resends every earlier capture. Compare complete histories, an ordinary position plus a snapshot, and a transfer that checks the receiver's previous history digest before supplying new captures. Keep compatibility with existing cases and both worker runtimes. Measure bytes including recovery, extra requests and incorrect publications on the same schedules, plus a stale acknowledgement, a conflicting history with the same final fingerprint, a lost receiver and a long sequence. Check whether the savings remain after compression. Retain full histories as the reference.
+
+### 26. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

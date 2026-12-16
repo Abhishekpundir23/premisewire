@@ -46,6 +46,8 @@ Only the [canonical question and reply](clarify.md#wire-and-outcomes) travel to 
 
 ## Publication rules
 
+For saved GitHub run histories, the [offline observer](observer.md) validates the captures and derives revisions from a trusted sequence. The manual publication rules below apply to separate cases. A case cannot switch between the two publishers.
+
 - Each case denotes a single ordered evidence stream across all sessions in this store. Use a separate case for each independent stream. Use distinct stores for separate trust domains. No automatic mapping from repository names or workflow runs is performed.
 - The observer assigns a positive revision up to `9007199254740991`. Use the source's ordering. Renumbering by delivery time can make an old notification look new. A publication supplies the complete current fingerprint or explicitly marks it unavailable. Gaps are allowed. Publishing a raw fingerprint assumes the observer has already validated the source.
 - An exact repeat of the current publication succeeds without advancing the revision. Older revisions and different content at the same revision fail. The store retains the latest publication per case and the bound revision per question. It does not keep a full notification history.
