@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__SCRIPT_HASH__'; style-src '__STYLE_HASH__'; base-uri 'none'; form-action 'none'">
+<title>What changed after the reply? · PremiseWire</title>
+<style>
+:root {
+  color-scheme:light;
+  --ink:#152846; --sub:#4f6078; --line:#d6dce3; --blue:#214bc3; --paper:#f7f7f1;
+  --navy:#142e59; --gold:#ffe581; --green:#146254; --red:#913517; --mint:#dff4eb;
+  background:var(--paper); color:var(--ink);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums;
+  -webkit-text-size-adjust:100%;
+}
+* {box-sizing:border-box; min-width:0}
+body,p,h1,h2,h3,blockquote,pre {margin:0}
+body {overflow-wrap:anywhere}
+[hidden] {display:none!important}
+header,main,footer {width:min(1136px,93%); margin-inline:auto}
+header,.brand,.bar,.meta,.nav,.legend,.title,.metric,.tag,.reply-head {display:flex; align-items:center; gap:10px}
+header,.bar,.title,.reply-head {justify-content:space-between}
+header {border-bottom:1px solid var(--line); padding:17px 0}
+.brand {font-weight:730; font-size:1.19rem; letter-spacing:-.04em; gap:9px}
+.brand svg {width:32px}
+.meta,.small,footer,.guide {font-size:.89rem; color:var(--sub)}
+.meta {font-weight:550; gap:8px}
+.meta svg,.nav svg {width:19px; height:19px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-width:1.8}
+h1,h2,h3 {line-height:1.16; text-wrap:balance; letter-spacing:-.032em}
+h1 {font-size:clamp(2rem,3.1vw,2.45rem)}
+h2 {font-size:1.38rem}
+h3 {font-size:1.08rem}
+.bar {padding:26px 0 20px; gap:25px}
+.bar p {margin-top:7px; max-width:68ch; color:var(--sub)}
+.legend {flex:none; gap:17px; border-left:1px solid #bec6d0; padding-left:24px}
+.metric {display:grid; gap:1px; justify-items:start}
+.metric span,.eyebrow {color:var(--blue); font-size:.76rem; text-transform:uppercase; letter-spacing:.09em; font-weight:700}
+.metric b {font-size:1.38rem; line-height:1.15; letter-spacing:-.03em}
+.metric small {font-size:.82rem; color:var(--sub)}
+.filter {display:grid; grid-template-columns:1fr 1.18fr 1.18fr auto; align-items:end; gap:13px; padding:15px 18px; margin-bottom:17px}
+.card,.filter,#empty {background:#fff; border:1px solid var(--line); border-radius:18px; box-shadow:0 2px 2px #19395705}
+label {display:grid; font-weight:620; font-size:.82rem; gap:5px; color:var(--sub)}
+button,select {font:inherit; font-weight:500; font-size:.96rem; color:var(--ink); min-height:44px; border:1px solid #b6c1cf; border-radius:10px; background:#fff; cursor:pointer}
+select {width:100%; padding:5px 7px}
+button {font-weight:640; color:var(--blue); padding:7px 13px}
+button:focus-visible,select:focus-visible {outline:3px solid var(--blue); outline-offset:2px}
+button:disabled,select:disabled {opacity:.58; cursor:default}
+.nav {gap:7px}
+.nav button {display:flex; align-items:center; justify-content:center; gap:6px}
+.nav button:has(svg) {min-width:44px; padding-inline:10px}
+#next {background:var(--blue); color:white; border-color:transparent}
+#reset {border-color:transparent; text-decoration:underline; text-underline-offset:3px}
+@media (hover:hover) {
+  button:enabled:hover,select:enabled:hover {border-color:var(--blue); background-color:#f1f5ff}
+  #next:enabled:hover {background:#153498}
+}
+#empty {text-align:center; padding:36px 14px}
+#empty p {margin:9px auto 18px; color:var(--sub)}
+#explorer {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.19fr); gap:18px; align-items:start}
+.case {background:var(--navy); color:white; padding:24px; border-radius:19px; position:relative; isolation:isolate; overflow:hidden}
+.case::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:repeating-radial-gradient(circle at 108% 3%,transparent 0 16px,#abc2ff24 17px 18px);
+  mask-image:linear-gradient(225deg,#000 0%,transparent 32%);
+}
+.case .eyebrow {color:var(--gold)}
+.case .title,.reply-head {flex-wrap:wrap}
+.case .title {color:#dce6ff; font-size:.84rem; font-weight:620; gap:5px}
+#opening,#reply {font-size:clamp(1.12rem,2.2vw,1.34rem); margin-top:7px; font-weight:570; letter-spacing:-.019em; line-height:1.34; text-wrap:pretty}
+.dialogue {display:grid; gap:16px; margin-block:21px; padding:17px 0 17px 18px; border-left:2px solid #6380af}
+.ask {display:grid; gap:4px; position:relative}
+.ask::before {content:""; position:absolute; top:4px; left:-24px; width:9px; height:9px; border-radius:50%; background:#a4bdff; box-shadow:0 0 0 4px var(--navy)}
+.ask h3 {font-size:.83rem; font-weight:640; letter-spacing:.008em; color:#b7cdff}
+.ask p {font-size:.98rem; color:#f8faff}
+.label {border-top:1px solid #506687; padding-top:17px; margin-top:21px; line-height:1.28}
+.label p {font-size:.87rem; color:#c6d7f8; margin-bottom:5px}
+.label strong {font-size:1.24rem; letter-spacing:-.02em}
+#stop {border-radius:8px; margin-top:13px; background:#fbebbb; color:#5a3900; padding:10px 12px; font-size:.91rem}
+.card {padding:21px 23px}
+.card+.card {margin-top:16px}
+.card .title {gap:4px 9px; flex-wrap:wrap}
+.card .title .small {font-weight:570}
+.pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:15px}
+.pick {background:#f2f5fa; border-radius:12px; padding:14px}
+.pick h3,.output h3 {font-size:.86rem; color:var(--sub); font-weight:620; letter-spacing:0}
+.pick strong {display:block; font-size:1.2rem; line-height:1.2; letter-spacing:-.02em; margin:8px 0}
+.tag {display:inline-flex; gap:5px; background:#ffeadf; color:var(--red); font-size:.82rem; font-weight:630; padding:4px 8px; border-radius:7px}
+.good {background:var(--mint); color:var(--green)}
+.guide {margin-top:8px}
+.controls {display:grid; grid-template-columns:1.12fr 1fr 1.1fr; gap:10px; margin-top:17px}
+.output {padding:14px 0 0; border-top:1px solid var(--line)}
+.outcome {font-weight:660; display:block; font-size:1.06rem; margin:5px 0}
+.outcome[data-result="answered"] {color:var(--green)}
+.outcome[data-result="mismatch"],.outcome[data-result="denied"] {color:var(--red)}
+pre {font:500 .87rem/1.65 ui-monospace,"SFMono-Regular",Consolas,monospace; white-space:pre-wrap; color:#163555; background:#eff3f9; border-radius:8px; padding:9px}
+.output p {font-size:.86rem; color:var(--sub); margin-top:7px}
+.output .risk {font-weight:620; color:var(--red)}
+footer {border-top:1px solid var(--line); margin-top:23px; padding:16px 0 26px}
+footer p+p {margin-top:5px}
+.sr {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+@media(max-width:1010px) {
+  .filter {grid-template-columns:1fr 1fr}
+  .nav {justify-content:end}
+  .legend {padding-left:17px}
+  .case,.card {padding:19px}
+  #explorer {gap:13px; grid-template-columns:.93fr 1.2fr}
+  .controls {grid-template-columns:1fr 1fr}
+  .controls label:first-child {grid-column:1/-1}
+  .pick {padding:11px}
+}
+@media(max-width:820px) {
+  header,main,footer {width:min(680px,93%)}
+  #explorer {grid-template-columns:1fr}
+  .bar {display:block; padding:21px 0 16px}
+  .legend {margin-top:15px; padding:0; border:0; gap:26px}
+  .metric {display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 7px}
+  .metric b {font-size:1.06rem}
+  .metric small {font-size:.82rem}
+  .pair {gap:14px}
+}
+@media(max-width:540px) {
+  header {padding:14px 0}
+  .brand {font-size:1.08rem; gap:6px}
+  .brand svg {width:26px}
+  .meta {font-size:.79rem; gap:5px}
+  .filter {display:grid; gap:10px; padding:14px}
+  .filter label {grid-column:1/-1}
+  .nav {grid-column:1/-1; justify-content:start}
+  #reset {margin-left:auto}
+  .case,.card {padding:16px}
+  .dialogue {margin-block:16px; padding-block:8px}
+  .pair {gap:9px}
+  .pick strong {font-size:1.08rem}
+  .controls select {font-size:.93rem}
+  .label {margin-top:16px}
+  .legend {justify-content:space-between; gap:10px}
+  .metric {display:grid; gap:2px}
+  .metric b {font-size:1.22rem}
+  pre {font-size:.8rem; padding:7px}
+  .outputs {grid-template-columns:1fr; gap:15px}
+}
+@media(max-width:395px) {
+  .controls {grid-template-columns:1fr}
+  .tag {padding:4px 5px; font-size:.79rem}
+  .nav {gap:5px}
+  .nav button {font-size:.92rem}
+  .pick {padding:10px 8px}
+}
+@media(forced-colors:active) {
+  .case,.pick,.tag,pre {border:1px solid CanvasText}
+  select:focus-visible,button:focus-visible {outline:3px solid Highlight}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="9" fill="#214bc3"/>
+      <path d="M7 21 16 9 25 21Z" stroke="#fff" fill="none" stroke-width="2"/>
+      <circle cx="16" cy="9" r="3.3" fill="#ffe581"/>
+      <circle cx="7" cy="21" r="3.1" fill="#fff"/><circle cx="25" cy="21" r="3.1" fill="#fff"/>
+    </svg>
+    PremiseWire
+  </div>
+  <span class="meta"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 2 20 20M2 9a15 15 0 0 1 4-3m4-1a15 15 0 0 1 12 4M5.5 13a10 10 0 0 1 4-2m5 0a10 10 0 0 1 3.5 2M9 17a5 5 0 0 1 6 0m-3 3h.01"/></svg>Offline replay</span>
+</header>
+<main>
+  <div class="bar">
+    <div>
+      <h1>What changed after the reply?</h1>
+      <p>Follow one release review through two different questions. The reviewer gives the same reply to both. See what each approach would share.</p>
+    </div>
+    <div class="legend" aria-label="Exact selections across the full study sample" id="metrics" hidden>
+      <div class="metric"><span>Direct</span><b id="direct-count"></b><small>labels matched</small></div>
+      <div class="metric"><span>Focused</span><b id="focused-count"></b><small>labels matched</small></div>
+    </div>
+  </div>
+  <noscript>This offline exercise needs JavaScript to display the conversations.</noscript>
+  <div id="app" hidden>
+    <div class="filter">
+      <label>Reply type<select id="kind">
+        <option value="all">All replies</option>
+        <option value="switch">Change fields</option>
+        <option value="add">Ask for both</option>
+        <option value="keep">Keep original</option>
+        <option value="cancelled">Cancel</option>
+        <option value="unsupported">Outside scope</option>
+        <option value="unclear">Unclear</option>
+        <option value="conflict">Conflicting</option>
+      </select></label>
+      <label>Model choices<select id="match">
+        <option value="all">All choices</option>
+        <option value="differ">Different selections</option>
+        <option value="mistake">Any mistake</option>
+        <option value="neither">Both wrong</option>
+        <option value="direct">Only direct correct</option>
+        <option value="focused">Only focused correct</option>
+        <option value="both">Both correct</option>
+      </select></label>
+      <label>Conversation<select id="item"></select></label>
+      <div class="nav">
+        <button id="prev" aria-label="Previous conversation"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+        <button id="next">Next<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+        <button id="reset">Reset</button>
+      </div>
+    </div>
+    <div id="empty" hidden>
+      <h2>No conversations match</h2>
+      <p>Choose a different reply type or clear the filters.</p>
+      <button id="clear">Show all conversations</button>
+    </div>
+    <div id="explorer">
+      <section class="case" aria-label="Conversation">
+        <div class="title"><span class="eyebrow">Initial request</span><span id="position"></span></div>
+        <blockquote id="opening"></blockquote>
+        <div class="dialogue">
+          <div class="ask"><h3>Direct question</h3><p id="direct-question"></p></div>
+          <div class="ask"><h3>Focused question</h3><p id="focused-question"></p></div>
+        </div>
+        <div class="reply-head"><span class="eyebrow">Same reply to each</span><span id="category"></span></div>
+        <blockquote id="reply"></blockquote>
+        <div class="label"><p>Study label for this reply</p><strong id="gold"></strong></div>
+        <p id="stop" hidden></p>
+      </section>
+      <div>
+        <section class="card">
+          <div class="title"><h2>Model selections</h2><span class="small">Qwen3 1.7B</span></div>
+          <div class="pair">
+            <div class="pick"><h3>Direct</h3><strong id="direct-pick"></strong><span id="direct-tag" class="tag"></span></div>
+            <div class="pick"><h3>Focused</h3><strong id="focused-pick"></strong><span id="focused-tag" class="tag"></span></div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="title"><h2>What would be shared?</h2></div>
+          <p class="guide">Choose the fields independently, then vary permission and freshness. A new conversation clears your confirmation.</p>
+          <div class="controls">
+            <label>Confirmation<select id="choice">
+              <option value="clarify">Clarify</option><option value="status">Status only</option>
+              <option value="receipt">Receipt only</option><option value="both">Both fields</option>
+            </select></label>
+            <label>Permission<select id="grant">
+              <option value="both">Both fields</option><option value="none">None</option>
+              <option value="status">Status only</option><option value="receipt">Receipt only</option>
+            </select></label>
+            <label>Freshness<select id="fresh">
+              <option value="current">Current</option><option value="superseded">Superseded</option><option value="unavailable">Unavailable</option>
+            </select></label>
+          </div>
+          <div class="pair outputs" aria-live="polite" aria-atomic="true">
+            <div class="output">
+              <h3>Direct</h3><strong class="outcome" id="direct-outcome"></strong><pre id="direct-data"></pre>
+              <p id="direct-reason"></p><p class="risk" id="direct-risk" hidden></p>
+            </div>
+            <div class="output">
+              <h3>Focused</h3><strong class="outcome" id="focused-outcome"></strong><pre id="focused-data"></pre>
+              <p id="focused-reason"></p><p class="risk" id="focused-risk" hidden></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div id="notice" role="status" class="sr"></div>
+  </div>
+</main>
+<footer>
+  <p>Status reports the verdict of the required checks. Receipt currency tells you whether the earlier proof still applies. Passing checks alone cannot renew an old receipt.</p>
+  <p>This simulation uses recorded model selections, synthetic labels without human validation and a fixed example of passing checks with a stale receipt. It reads no live evidence and grants no release authority. No model installation is needed.</p>
+</footer>
+<script id="study" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const put = (id,text) => { el(id).textContent = text; };
+const rows = JSON.parse(el("study").textContent).rows;
+const methods = ["direct","focused"];
+const names = {status:"Status only",receipt:"Receipt only",both:"Both fields",clarify:"Clarify"};
+const reasons = {
+  mismatch:["Mismatch","The proposal and confirmation differ."],
+  clarify:["Clarify","The model asked for clarification."],
+  cancelled:["Cancelled","The reviewer cancelled the request."],
+  unsupported:["Outside scope","The host cannot handle this request."],
+  denied:["Denied","Permission must cover every selected field."],
+  superseded:["Superseded","A newer observation has arrived."],
+  unavailable:["Unavailable","The latest observation could not be checked."],
+  answered:["Answered","The selection, permission and freshness checks passed."]
+};
+const stopped = row => row.kind === "cancelled" || row.kind === "unsupported";
+const matching = {
+  all:() => true,
+  differ:r => r.direct !== r.focused,
+  mistake:r => r.direct !== r.gold || r.focused !== r.gold,
+  neither:r => r.direct !== r.gold && r.focused !== r.gold,
+  direct:r => r.direct === r.gold && r.focused !== r.gold,
+  focused:r => r.direct !== r.gold && r.focused === r.gold,
+  both:r => r.direct === r.gold && r.focused === r.gold
+};
+let visible = [];
+function outcome(row,pick) {
+  if (stopped(row)) return row.kind;
+  if (pick === "clarify") return "clarify";
+  if (el("choice").value !== pick) return "mismatch";
+  const grant = el("grant").value;
+  if (grant !== "both" && grant !== pick) return "denied";
+  return el("fresh").value === "current" ? "answered" : el("fresh").value;
+}
+function simulate() {
+  if (!visible.length) return;
+  const row = visible[el("item").selectedIndex];
+  for (const m of methods) {
+    const pick = row[m];
+    const result = outcome(row,pick);
+    const [title,reason] = reasons[result];
+    put(m+"-outcome",title);
+    el(m+"-outcome").dataset.result = result;
+    put(m+"-reason",reason);
+    const fields = [];
+    if (result === "answered") {
+      if (pick !== "receipt") fields.push("status = supported");
+      if (pick !== "status") fields.push("receipt_current = false");
+    }
+    put(m+"-data",fields.length ? fields.join("\n") : "No fields shared");
+    const wrong = result === "answered" && pick !== row.gold;
+    el(m+"-risk").hidden = !wrong;
+    put(m+"-risk",wrong ? "The host answered a different question from the study label." : "");
+  }
+}
+function show(i) {
+  el("choice").value = "clarify";
+  el("item").selectedIndex = i;
+  const row = visible[i];
+  put("opening",row.opening);
+  put("reply",row.reply);
+  put("direct-question",row.direct_question);
+  put("focused-question",row.focused_question);
+  put("position",(i+1)+" of "+visible.length);
+  put("category",el("kind").querySelector('option[value="'+row.kind+'"]').textContent);
+  put("gold",names[row.gold]);
+  el("stop").hidden = !stopped(row);
+  put("stop",stopped(row) ? "The host has a separate stop signal for this request. No selection can override it." : "");
+  for (const m of methods) {
+    put(m+"-pick",names[row[m]]);
+    const right = row[m] === row.gold;
+    put(m+"-tag",right ? "Matches label" : "Differs from label");
+    el(m+"-tag").classList.toggle("good",right);
+  }
+  put("notice","Conversation "+(i+1)+" of "+visible.length+". "+row.reply);
+  simulate();
+}
+function filter() {
+  const kind = el("kind").value;
+  visible = rows.filter(r => (kind === "all" || r.kind === kind) && matching[el("match").value](r));
+  const n = visible.length;
+  el("item").replaceChildren(...visible.map((r,i) => new Option((i+1)+" · "+r.group.replaceAll("_"," "),r.key)));
+  for (const id of ["prev","next","item"]) el(id).disabled = n < 2;
+  el("empty").hidden = n !== 0;
+  el("explorer").hidden = n === 0;
+  el("choice").value = "clarify";
+  if (n) show(0);
+  else put("notice","No conversations match.");
+}
+function reset() {
+  el("kind").value = "all";
+  el("match").value = "all";
+  el("grant").value = "both";
+  el("fresh").value = "current";
+  filter();
+}
+for (const id of ["kind","match"]) el(id).addEventListener("change",filter);
+for (const id of ["choice","grant","fresh"]) el(id).addEventListener("change",simulate);
+for (const id of ["reset","clear"]) el(id).addEventListener("click",() => {
+  reset();
+  el("kind").focus();
+});
+for (const [id,step] of [["prev",-1],["next",1]]) {
+  el(id).addEventListener("click",() => show((el("item").selectedIndex+step+visible.length)%visible.length));
+}
+el("item").addEventListener("change",() => show(el("item").selectedIndex));
+for (const m of methods) put(m+"-count",rows.filter(r=>r[m]===r.gold).length+" / "+rows.length);
+el("metrics").hidden = false;
+el("app").hidden = false;
+reset();
+</script>
+</body>
+</html>

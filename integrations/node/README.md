@@ -389,3 +389,33 @@ assert.deepEqual(response.answer, { status: 'unknown' });
 ```
 
 Any `unsure` judgment proposes clarification. See the [decision table and CLI walkthrough](../../docs/intent.md).
+
+## Ask one follow-up
+
+Run from the checkout. A reviewer changes the request from a verdict to checking the earlier receipt. The host binds the question to both observed fingerprints and a unique turn, then checks the current confirmation and grant before reading the captures.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+import { openClarification, clarificationReply } from './integrations/node/clarify.mjs';
+
+const capture = name => JSON.parse(readFileSync('examples/rerun/' + name + '.json', 'utf8'));
+const turn = openClarification({
+  caseId: 'parcel', turn: 'review-42',
+  baseline: capture('before').fingerprint,
+  observed: capture('after').fingerprint,
+  anchor: 'status', mode: 'focused',
+});
+const question = encodeChallenge(turn.question);
+const reply = encodeChallenge(clarificationReply(question, 'switch'));
+const result = turn.finish(reply, {
+  state: 'active', confirmed: 'receipt', grant: 'both',
+  load: () => [capture('before'), capture('after')],
+  latest: () => capture('after').fingerprint,
+});
+assert.deepEqual(result, { outcome: 'answered', answer: { receipt_current: false } });
+assert.throws(() => turn.finish(reply, {}));
+```
+
+A handle allows one call even when that call fails. Keep the original handle in one process and never reuse the turn ID. The [host guide](../../docs/clarify.md) covers cancellations, stale observations, distribution limits and the CLI reply format.

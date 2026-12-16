@@ -216,6 +216,18 @@ On 48 fresh held-out questions, asking Qwen3 1.7B about each field separately re
 
 [Try three judgments in the CLI](docs/intent.md) · [Read the comparison](experiments/intent/RESULTS.md) · [Inspect the registered design](experiments/intent/PLAN.md)
 
+## Follow a correction without reusing an old answer
+
+A reviewer asks for the verdict and then switches to checking the earlier receipt. Give the reviewer one turn to keep, add or switch fields, or to leave the question open. The host checks their independent choice and current permission. It withholds the answer if the evidence changed while they were replying. Each live handle accepts one attempt.
+
+```sh
+PYTHONPATH=src python3 -m experiments.clarify.demo > clarify.html
+```
+
+Open `clarify.html` to compare two follow-up questions on the same 48 synthetic conversations. Change the caller's choice, permission or freshness and inspect the resulting fields. On these conversations Qwen3 1.7B interpreted 28 direct replies and 21 focused replies correctly. Prefer the explicit selection controls for actual reads.
+
+[Handle a follow-up](docs/clarify.md) · [Read the experiment](experiments/clarify/RESULTS.md)
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -335,7 +347,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.21.0
+## Scope of v0.22.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
