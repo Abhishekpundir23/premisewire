@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [shared turn comparison](turns/RESULTS.md) measures duplicate reads, obsolete answers and recovery work under 15 interruptions and controls. It includes a separate check of what a narrower grant costs.
+
 The [clarification trial](clarify/RESULTS.md) compares a direct selection with one focused follow-up on 64 conversations. An offline explorer shows how a correction, caller choice, grant and changed evidence affect the answer.
 
 The [separate judgment study](intent/RESULTS.md) compares the four-option menu with asking three binary questions. Its offline review exercise lets you decide first, then see where you agree with a reader on the wrong request.

@@ -75,7 +75,7 @@ The CLI emits a reply and exits 0 on success. Invalid input exits 2 with a diagn
 4. For an active answer supply synchronous `load` and `latest` functions, even for a grant that might deny the read. The [confirmed read](scope.md) validates A, the loaded later capture and their relationship. To deliver an answer, the later capture, the final observed head and B at question time must all agree. A newer valid capture is withheld even when its verdict is identical.
 5. Treat the result as an in-process decision. Keep the authenticated session binding when delivering it. A digest correlates the reply to the exact question. Anyone who knows a question can compute its digest.
 
-**Lifetime limit.** One-use enforcement belongs to the live handle in one process. Reconstructing a handle with the same identifiers, forking a process or handling the same turn on two workers can defeat that guarantee. A multi-worker host needs its own atomic claim and durable record for each turn, including cancellation and restart behavior. Do not reuse turn IDs. An update after the last observation or an unobserved change and reversal can still escape detection.
+**Lifetime limit.** One-use enforcement belongs to the live handle in one process. Reconstructing a handle with the same identifiers, forking a process or handling the same turn on two workers can defeat that guarantee. A multi-worker host needs its own atomic claim and durable record for each turn, including cancellation and restart behavior. The [shared turn store](turns.md) provides that lifecycle for cooperating local workers. Do not reuse turn IDs. An update after the last observation or an unobserved change and reversal can still escape detection.
 
 ## Wire and outcomes
 

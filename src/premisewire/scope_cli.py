@@ -47,6 +47,24 @@ def commands(parsers):
         group.add_argument("--unavailable", action="store_true")
 
 
+def evidence_readers(args, read_bytes, message_size):
+    """Defer both file reads until the configured field checks allow access."""
+
+    def load():
+        limit = MAX_PACKET - message_size
+        a = read_bytes(args.before, limit)
+        b = read_bytes(args.after, limit - len(a))
+        return decode(a), decode(b)
+
+    def latest():
+        if args.observe is None:
+            return args.latest
+        head = read_bytes(args.observe, 65).removesuffix(b"\n").decode("ascii")
+        return None if head == "unavailable" else head
+
+    return load, latest
+
+
 def run(args, read_bytes):
     if args.operation == "reply":
         record = clarification_reply(read_bytes(args.question, MAX_MESSAGE), args.choice)
@@ -61,18 +79,7 @@ def run(args, read_bytes):
             raise WireError("only the agent request can read stdin")
         request = read_bytes(args.request, MAX_REQUEST)
 
-        def load():
-            limit = MAX_PACKET - len(request)
-            a = read_bytes(args.before, limit)
-            b = read_bytes(args.after, limit - len(a))
-            return decode(a), decode(b)
-
-        def latest():
-            if args.observe is None:
-                return args.latest
-            head = read_bytes(args.observe, 65).removesuffix(b"\n").decode("ascii")
-            return None if head == "unavailable" else head
-
+        load, latest = evidence_readers(args, read_bytes, len(request))
         context = dict(
             case_id=args.case, baseline=args.baseline, grant=args.grant, load=load, latest=latest
         )

@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.22.0
+## What works in 0.23.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -13,6 +13,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A [confirmed read](docs/scope.md) checks that the agent asked for exactly the fields the caller selected. Python and Node.js also enforce the host grant before opening evidence.
 - [Three judgments](docs/intent.md) about the current verdict, receipt currency and ambiguity produce a standard field request. The CLI, Python and Node.js withhold a proposed action on any unsure judgment.
 - A [single clarification turn](docs/clarify.md) binds a reply to both captures and the opening choice. Python and Node.js reject a second attempt on the live handle. An update while the caller decides withholds the answer.
+- A [shared clarification store](docs/turns.md) lets Python and Node.js workers compete for the same question. It records the winning claim, prevents a duplicate read after restart and withholds answers to replaced turns.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
@@ -115,12 +116,16 @@ The [separate judgment study](experiments/intent/RESULTS.md) compared 1,280 loca
 
 The [clarification trial](experiments/clarify/RESULTS.md) compared two follow-ups on 64 conversations. Qwen3 1.7B recognized 28 of 48 held-out replies with direct choices and 21 with focused wording. It recognized 11 additions with direct choices and two with focused wording. Explicit caller selection remains the default. The two explicit controls agreed with the reference on 2,048 host cases. A live handle prevents reuse in one process. The host still owns persistence across workers and restarts.
 
-## Next engineering experiments
-
 ### 22. Keep a clarification closed across workers and restarts
 
-Build a local, transactional host for the same question and reply wire format. Have Python and Node.js clients compete for a single turn. Persist cancellation, replacement and expiration. Test process failure before and after claim, retry after lost acknowledgement, a changed permission, new evidence and duplicate replies. Measure successful reads, duplicate callbacks, withheld stale answers and the cost of recovering an abandoned turn. Compare against the in-memory host and a simple transactional baseline. Never let an interrupted read reopen a consumed turn automatically.
+In [15 scripted schedules](experiments/turns/RESULTS.md), all four hosts returned the seven eligible answers. Reconstructed handles repeated four callbacks. A SQLite claim eliminated duplicates but released five obsolete answers. The shared store and a claim with an independent final policy check each withheld all five. Recovering a paused owner cost one new confirmation, one load and one freshness check. The [process tests](tests/test_turn_workers.py) race Python and Node.js, interrupt a commit, kill a reader, drop an acknowledgement and stop in-flight workers.
 
-### 23. Validate a paid pilot
+## Next engineering experiments
+
+### 23. Catch an evidence update during the final commit
+
+The worker checks the latest evidence before reacquiring the local write lock. A correction can arrive during that wait. Let a trusted observer publish the current evidence revision for a case to the same authority. Compare the existing external read, a simple version check and a transactional check with notifications arriving before, during and after completion. Measure outdated answers, avoidable retries, unrelated case interference and the effect of missed or out-of-order updates. Do not infer freshness beyond the latest trusted publication.
+
+### 24. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

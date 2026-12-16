@@ -419,3 +419,59 @@ assert.throws(() => turn.finish(reply, {}));
 ```
 
 A handle allows one call even when that call fails. Keep the original handle in one process and never reuse the turn ID. The [host guide](../../docs/clarify.md) covers cancellations, stale observations, distribution limits and the CLI reply format.
+
+## Finish a shared clarification
+
+A Python authority can issue one question for two local workers. Both can submit a reply. Only the worker that commits the claim can consult evidence. The worker stores the outcome and returns the answer after the final transaction commits.
+
+Run this from the checkout with Python 3.11+ and Node.js with `node:sqlite`. This example was tested on Node.js 22.18 and 26.5. The temporary directory holds the shared database. The Python process exits before Node.js loads the reply.
+
+```js
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+import { clarificationReply } from './integrations/node/clarify.mjs';
+import { finishTurn } from './integrations/node/turns.mjs';
+
+const dir = mkdtempSync(join(tmpdir(), 'turn-demo-'));
+const path = join(dir, 'desk.db');
+try {
+  const question = execFileSync('python3', ['-c', `
+import json, sys, time
+from pathlib import Path
+from premisewire import canonical
+from premisewire.turns import TurnStore
+
+def pin(name):
+    return json.loads(Path(f"examples/rerun/{name}.json").read_bytes())["fingerprint"]
+
+store = TurnStore.create(Path(sys.argv[1]))
+print(canonical(store.issue(
+    session="desk", turn="review-42", case_id="parcel", anchor="status", mode="focused",
+    baseline=pin("before"), observed=pin("after"), grant="both",
+    expires_at=time.time_ns() // 1_000_000 + 60_000,
+)))
+`, path], { env: { ...process.env, PYTHONPATH: 'src' } });
+
+  const capture = name => JSON.parse(readFileSync('examples/rerun/' + name + '.json', 'utf8'));
+  const host = {
+    session: 'desk', turn: 'review-42', confirmed: 'receipt',
+    wire: encodeChallenge(clarificationReply(question, 'switch')),
+    load: () => [capture('before'), capture('after')],
+    latest: () => capture('after').fingerprint,
+  };
+  assert.deepEqual(finishTurn(path, host), {
+    outcome: 'answered', answer: { receipt_current: false },
+  });
+  assert.throws(() => finishTurn(path, host), /already consumed/);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+```
+
+Use an existing trusted local database with a stable path. The host authenticates the session, selects the turn and supplies `confirmed` independently of the incoming `wire`. The store controls the grant. The optional synchronous `clock` returns Unix milliseconds and defaults to `Date.now`. Reserve the synchronous worker for a process that can wait on local reads and SQLite locks.
+
+A worker failure after claiming can leave a turn closed with no answer. A retry cannot recover the answer or repeat the read. Inspect the turn with the [Python authority](../../docs/turns.md) and ask a fresh question if still needed.

@@ -228,6 +228,18 @@ Open `clarify.html` to compare two follow-up questions on the same 48 synthetic 
 
 [Handle a follow-up](docs/clarify.md) · [Read the experiment](experiments/clarify/RESULTS.md)
 
+## Keep a correction across restarts
+
+Run a Python worker and a Node.js worker against one temporary SQLite file. While the first worker checks a verdict, the reviewer changes the request. Node.js answers only the new question about the earlier receipt. The original worker withholds its result and a duplicate attempt never reaches the reader.
+
+```sh
+PYTHONPATH=src python3 -m examples.turns_demo
+```
+
+This offline example requires Node.js with `node:sqlite`, tested on 22.18 and 26.5. The `premisewire turns` commands also work with Python alone. A worker failure after claiming a turn requires explicit recovery. The host can replace the turn with a new question and a fresh confirmation.
+
+[Try the operator commands](docs/turns.md) · [Compare four recovery policies](experiments/turns/RESULTS.md)
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -347,7 +359,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.22.0
+## Scope of v0.23.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

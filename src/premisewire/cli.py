@@ -253,11 +253,13 @@ def _parser():
     from .pilot_cli import commands as pilot_commands
     from .scope_cli import commands as scope_commands
     from .trial_cli import commands as trial_commands
+    from .turns_cli import commands as turns_commands
 
     challenge_commands(commands)
     pilot_commands(commands)
     scope_commands(commands)
     trial_commands(commands)
+    turns_commands(commands)
     for action, help_text in (
         ("from-github", "convert a gh run view export to an evidence document"),
         ("capture-github", "capture required checks from a specific GitHub run attempt"),
@@ -634,6 +636,10 @@ def run(args):
             )
         )
         return 0
+    if action == "turns":
+        from .turns_cli import run as turns_run
+
+        return turns_run(args, _read_bytes)
     if action == "scope":
         from .scope_cli import run as scope_run
 
