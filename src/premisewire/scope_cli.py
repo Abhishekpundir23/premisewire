@@ -3,6 +3,7 @@
 import sys
 
 from .challenge_cli import _Once
+from .clarify import MAX_MESSAGE, clarification_reply
 from .intent import JUDGMENTS, QUESTIONS, propose_scope
 from .model import WireError
 from .protocol import MAX_PACKET, canonical, decode
@@ -13,6 +14,9 @@ from .scope_confirm import resolve_confirmed_scope
 def commands(parsers):
     root = parsers.add_parser("scope", help="ask for specific release fields under a host grant")
     ops = root.add_subparsers(dest="operation", required=True)
+    reply = ops.add_parser("reply", allow_abbrev=False, help="answer one clarification question")
+    reply.add_argument("choice", help="direct selection or keep, add, switch or clarify")
+    reply.add_argument("question", help="canonical clarification question file or - for stdin")
     for action in ("request", "propose", "resolve", "confirm"):
         cmd = ops.add_parser(action, allow_abbrev=False)
         cmd.add_argument("--case", action=_Once, required=True, metavar="ID")
@@ -44,7 +48,9 @@ def commands(parsers):
 
 
 def run(args, read_bytes):
-    if args.operation == "request":
+    if args.operation == "reply":
+        record = clarification_reply(read_bytes(args.question, MAX_MESSAGE), args.choice)
+    elif args.operation == "request":
         record = scope_request(args.case, args.baseline, args.select)
     elif args.operation == "propose":
         record = propose_scope(
