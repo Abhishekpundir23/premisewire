@@ -265,6 +265,18 @@ A trusted collector records captures in source order. Python and Node.js can ver
 
 [Set up the observer](docs/observer.md) · [Compare four delivery strategies](experiments/observer/RESULTS.md) · [Verify a feed in Node.js](integrations/node/README.md#verify-a-run-history)
 
+## How much evidence needs to travel?
+
+A release assistant has already verified the first five observations. It can acknowledge that history, receive just the sixth observation and reconstruct the same evidence as a reader of all six. A missing cache requires a complete copy. A conflicting history stops the update.
+
+```sh
+PYTHONPATH=src python3 -m experiments.feed_delta.explorer > transfer.html
+```
+
+Open `transfer.html` to vary the number of attempts, switch compression on or off and inspect recovery. Including replies, incremental transfers saved **91.8% of compressed bytes** on a 64-attempt synthetic history and **0.8%** across 31 short schedules. A numbered snapshot used fewer bytes but missed both conflicting histories. Use the complete feed to get started.
+
+[Send an update](docs/feed-delta.md) · [Inspect the measurements](experiments/feed_delta/RESULTS.md) · [Use Node.js](integrations/node/README.md#send-and-restore-a-run-delta)
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -384,7 +396,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.25.0
+## Scope of v0.26.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

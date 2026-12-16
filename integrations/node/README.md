@@ -560,3 +560,27 @@ assert.deepEqual(head, { case: caseId, revision: 2,
 ```
 
 Use `encodeChallenge` to preserve canonical key order even for job names like `10` and `2`. Use `null` for a recorded outage after the opening capture. Only a trusted collector may decide which sample comes next. `verifyRunFeed` returns the last observation **in this packet**. To decide whether that observation is current, send the wire and independent digest to the [stateful Python observer](../../docs/observer.md). Use [finishTrackedTurn](#finish-a-revision-tracked-turn) against that database.
+
+## Send and restore a run delta
+
+A receiver that retains an earlier full feed can check the new observations locally. Both functions accept full messages as objects, canonical JSON strings or UTF-8 bytes. Use the exact `observer head` object for `since`. This example supplies the two fixture digests separately.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+import { buildRunFeed, verifyRunFeed, buildFeedDelta, restoreRunFeed } from './integrations/node/observer.mjs';
+
+const caseId = 'parcel';
+const opening = 'ae5f8d2994af23356c19fb2df5fc08303752cdde1cf3dfd42f5199c9830f7775';
+const expected = '3437df4ac91c8a2c97f3c6a481aeb97aeab036f48eae3af4222dcd2d2de48377';
+const samples = ['before', 'after'].map(name =>
+  JSON.parse(readFileSync('examples/rerun/' + name + '.json', 'utf8')));
+const base = buildRunFeed({ caseId, samples: samples.slice(0, 1) });
+const target = buildRunFeed({ caseId, samples });
+const since = verifyRunFeed(encodeChallenge(base), { caseId, expected: opening });
+const wire = encodeChallenge(buildFeedDelta(target, { since }));
+assert.deepEqual(restoreRunFeed(wire, { base, caseId, expected }), target);
+```
+
+The example uses a stateless reader to simulate an acknowledgement. In a live exchange the receiver should acknowledge only its committed head. `NeedFullFeed` indicates an absent or short cache. Treat other errors separately and keep the accepted evidence. The restored feed is the target of this packet, which can be older than the local head. The [Python authority](../../docs/feed-delta.md) controls publication.

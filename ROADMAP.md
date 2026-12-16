@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.25.0
+## What works in 0.26.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -16,6 +16,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A [shared clarification store](docs/turns.md) lets Python and Node.js workers compete for the same question. It records the winning claim, prevents a duplicate read after restart and withholds answers to replaced turns.
 - A [tracked turn](docs/tracked.md) checks a case's published revision at claim and again when committing the answer. A later status query distinguishes a historical decision from its current publication.
 - The [offline run observer](docs/observer.md) verifies a trusted series of GitHub checks in Python or Node.js. A Python publisher handles missing or delayed deliveries, repeats and outages in the same SQLite file used by both workers.
+- An [incremental run feed](docs/feed-delta.md) lets a collector send only the observations after a receiver's acknowledged history. Python and Node.js can reconstruct the full target. The publisher checks the committed history again before advancing the case.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
@@ -130,12 +131,16 @@ Across [18 scripted schedules](experiments/tracked/RESULTS.md), the external rea
 
 On [31 scripted schedules](experiments/observer/RESULTS.md), an arrival counter moved the publication backward 28 times. Requiring each packet separately delayed 15 valid advances. The observer accepted all 45 valid advances and matched the conventional highest-position check, including the two wrong final answers when the collector and reader missed the last rerun. Questions needing another turn fell from 73 to 42 compared with arrival order. [Worker tests](tests/test_observer_workers.py) exercise conflicting histories, a publisher killed before commit, a lost acknowledgement and publication while an answer is pending.
 
-## Next engineering experiments
-
 ### 25. Send only the missing observations when a reader falls behind
 
-The offline observer resends every earlier capture. Compare complete histories, an ordinary position plus a snapshot, and a transfer that checks the receiver's previous history digest before supplying new captures. Keep compatibility with existing cases and both worker runtimes. Measure bytes including recovery, extra requests and incorrect publications on the same schedules, plus a stale acknowledgement, a conflicting history with the same final fingerprint, a lost receiver and a long sequence. Check whether the savings remain after compression. Retain full histories as the reference.
+Across [31 short schedules](experiments/feed_delta/RESULTS.md), compressed updates saved 5,935 payload bytes and spent 5,184 more bytes on acknowledgements. On 64 consecutive attempts the total saving reached 91.8%. A lost receiver needed one extra request and a complete retry. The full and incremental readers rejected both conflicting histories. A numbered snapshot missed both. The [process tests](tests/test_feed_delta_workers.py) exercise a rollback between an acknowledgement and the next delivery, including recovery with a full feed.
 
-### 26. Validate a paid pilot
+## Next engineering experiments
+
+### 26. Which corrections require a reviewer to answer again?
+
+The tracked worker closes a question after any new revision. Measure the cost of that rule on a release review across multiple updates. Compare asking again on every revision, reusing a passing verdict and recomputing only the requested fields from checked evidence. Separate a changed receipt from a changed verdict. Include outages, restored checks, narrower permissions and missing confirmations. Count stale statements, extra disclosures, legitimate answers withheld and follow-up requests. Start with an offline comparison. Preserve single-use turns and require an independent grant for any new answer.
+
+### 27. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

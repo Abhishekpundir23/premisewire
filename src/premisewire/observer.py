@@ -1,4 +1,4 @@
-"""Receive authorized prefixes of a single GitHub run's capture history offline."""
+"""Receive full or incremental histories of one authorized GitHub run offline."""
 
 import sqlite3
 from pathlib import Path
@@ -7,10 +7,12 @@ from .challenge import _pin
 from .github import _relation, _restore
 from .model import WireError
 from .protocol import MAX_PACKET, _hash, canonical, decode
-from .tracked import TrackedTurnStore, _case, _head
+from .tracked import TrackedTurnStore, _case, _head, _revision
 
 _FORMAT = "premisewire/run-feed/1"
+_DELTA = "premisewire/run-delta/1"
 MAX_SAMPLES = 256
+_Message = dict | str | bytes
 
 # Keep only fingerprints and outage markers. The short history lets us distinguish
 # a delayed prefix from a conflicting branch, even after a restart.
@@ -90,24 +92,108 @@ def build_feed(*, case_id: str, samples: list[dict | None]) -> dict:
     return feed
 
 
-def _verify(feed: dict | str | bytes, case_id: str, expected: str) -> list:
-    _pin(expected)
-    if isinstance(feed, dict):
-        feed = _bounded(feed)
-    if not isinstance(feed, str | bytes):
-        raise WireError("expected a run feed")
-    data = decode(feed)
-    wire = feed.encode() if isinstance(feed, str) else feed
-    if not isinstance(data, dict) or set(data) != {"format", "case", "samples", "digest"}:
+class NeedFullFeed(WireError):
+    """Receiver lacks an acknowledged prefix. Ask the collector for a full feed."""
+
+
+def _message(value: _Message) -> dict:
+    if isinstance(value, dict):
+        value = _bounded(value)
+    if not isinstance(value, str | bytes):
+        raise WireError("expected a run feed message")
+    data = decode(value)
+    wire = value.encode() if isinstance(value, str) else value
+    if not isinstance(data, dict) or _bounded(data) != wire.removesuffix(b"\n"):
+        raise WireError("expected a canonical run feed message")
+    return data
+
+
+def _checked(feed: _Message, *, authorized: tuple[str, str] | None = None) -> tuple[dict, list]:
+    data = _message(feed)
+    if set(data) != {"format", "case", "samples", "digest"} or data["format"] != _FORMAT:
         raise WireError("invalid run feed fields")
-    if data["format"] != _FORMAT or data["case"] != case_id:
-        raise WireError("unexpected run feed format or case")
-    if data["digest"] != expected:
-        raise WireError("run feed does not match the authorized digest")
-    rebuilt, pins = _build(case_id, data["samples"])
-    if rebuilt["digest"] != expected or _bounded(rebuilt) != wire.removesuffix(b"\n"):
+    if authorized is not None and (data["case"], data["digest"]) != authorized:
+        raise WireError("run feed does not match the authorized case and digest")
+    rebuilt, pins = _build(_case(data["case"]), data["samples"])
+    # Each capture has been rebuilt by _restore. Reject repeated samples on the wire.
+    if rebuilt["digest"] != data["digest"] or len(pins) != len(data["samples"]):
         raise WireError("run feed does not match the recomputed history")
-    return pins
+    return rebuilt, pins
+
+
+def feed_delta(feed: _Message, *, since: dict) -> dict:
+    """Send only captures after an exact acknowledged head of this trusted feed."""
+    if type(since) is not dict or set(since) != {"case", "revision", "fingerprint", "digest"}:
+        raise WireError("expected an observer head")
+    offset = _revision(since["revision"])
+    full, pins = _checked(feed)
+    case_id = full["case"]
+    if (
+        _case(since["case"]) != case_id
+        or offset > len(pins)
+        or since["fingerprint"] != pins[offset - 1]
+        or since["digest"] != _digest(case_id, pins[:offset])
+    ):
+        raise WireError("acknowledgement does not match the source history")
+    delta = dict(
+        format=_DELTA,
+        case=case_id,
+        offset=offset,
+        base=since["digest"],
+        digest=full["digest"],
+        samples=full["samples"][offset:],
+    )
+    _bounded(delta)
+    return delta
+
+
+def _restore_delta(
+    delta: _Message, base: _Message | None, case_id: str, expected: str
+) -> tuple[dict, list, int]:
+    _case(case_id)
+    _pin(expected)
+    data = _message(delta)
+    if (
+        set(data) != {"format", "case", "offset", "base", "digest", "samples"}
+        or data["format"] != _DELTA
+        or data["case"] != case_id
+        or data["digest"] != expected
+    ):
+        raise WireError("unexpected run delta fields, case or authorized digest")
+    offset = _revision(data["offset"])
+    _pin(data["base"])
+    samples = data["samples"]
+    if not isinstance(samples, list) or offset + len(samples) > MAX_SAMPLES:
+        raise WireError("invalid run delta length")
+    if base is None:
+        raise NeedFullFeed("missing cached history, request the full feed")
+    cached, prior = _checked(base)
+    if cached["case"] != case_id:
+        raise WireError("wrong case for cached history")
+    if len(prior) < offset:
+        raise NeedFullFeed("cached history is behind, request the full feed")
+    if data["base"] != _digest(case_id, prior[:offset]):
+        raise WireError("run delta base conflicts with cached history")
+
+    # Recheck the boundary, including outages, earlier job IDs and the normalized
+    # sample count. Neither digest alone proves that the splice is valid.
+    full, pins = _build(case_id, cached["samples"][:offset] + samples)
+    if full["digest"] != expected or len(pins) != offset + len(samples):
+        raise WireError("run delta does not match the authorized history")
+    _bounded(full)
+    _match(prior, pins)
+    return full, pins, offset
+
+
+def restore_feed(delta: _Message, *, base: _Message | None, case_id: str, expected: str) -> dict:
+    """Reconstruct the packet's target, which can be older than the local cache."""
+    return _restore_delta(delta, base, case_id, expected)[0]
+
+
+def _match(current: list, incoming: list) -> None:
+    common = min(len(current), len(incoming))
+    if current[:common] != incoming[:common]:
+        raise WireError("conflicting run history for this case")
 
 
 def _current(db: sqlite3.Connection, case_id: str) -> list:
@@ -131,7 +217,7 @@ def _current(db: sqlite3.Connection, case_id: str) -> list:
 
 
 class RunObserver:
-    """Apply complete, independently pinned prefixes to a local tracked turn store."""
+    """Publish independently pinned histories to a local tracked turn store."""
 
     def __init__(self, path: str | Path):
         self._store = TrackedTurnStore(path)
@@ -148,17 +234,28 @@ class RunObserver:
                     return _head(db, case_id) | dict(digest=_digest(case_id, pins))
             raise WireError("no observed history for this case")
 
-    def apply(self, feed: dict | str | bytes, *, case_id: str, expected: str) -> dict:
+    def apply(self, feed: _Message, *, case_id: str, expected: str) -> dict:
         """Match the common prefix and publish only the newest observation atomically."""
         _case(case_id)
-        incoming = _verify(feed, case_id, expected)
+        _pin(expected)
+        _, incoming = _checked(feed, authorized=(case_id, expected))
+        return self._publish(case_id, incoming, expected, 0)
+
+    def apply_delta(
+        self, delta: _Message, *, base: _Message | None, case_id: str, expected: str
+    ) -> dict:
+        """Check the cached evidence and the durable prefix before advancing the case."""
+        _, incoming, offset = _restore_delta(delta, base, case_id, expected)
+        return self._publish(case_id, incoming, expected, offset)
+
+    def _publish(self, case_id: str, incoming: list, expected: str, offset: int) -> dict:
         with self._store._transaction() as db:
             db.execute(_STREAMS)
             db.execute(_GUARD)
             current = _current(db, case_id)
-            common = min(len(current), len(incoming))
-            if current[:common] != incoming[:common]:
-                raise WireError("conflicting run history for this case")
+            _match(current, incoming)
+            if len(current) < offset:
+                raise NeedFullFeed("committed history is behind, request the full feed")
             if len(incoming) > len(current):
                 values = (len(incoming), incoming[-1], case_id)
                 if current:

@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [incremental transfer study](feed_delta/RESULTS.md) accounts for compressed messages, replies and recovery across 36 schedules. [Explore the comparison](../docs/feed-delta.md) to see when sending new observations costs more than a complete history.
+
 The [delivery order study](observer/RESULTS.md) compares four ways to handle late evidence across 31 schedules. The [offline replay](../docs/observer.md) shows an old pass hiding a failure and a delayed outage hiding a recovery.
 
 The [evidence revision study](tracked/RESULTS.md) compares five ways to handle updates when the source changes between reading and committing. Try [the offline walkthrough](../docs/tracked.md) to see where two stale answers still escape.
