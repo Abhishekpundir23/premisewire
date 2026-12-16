@@ -636,7 +636,7 @@ def run(args):
             )
         )
         return 0
-    if action == "turns":
+    if action in ("turns", "tracked"):
         from .turns_cli import run as turns_run
 
         return turns_run(args, _read_bytes)

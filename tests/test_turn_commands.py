@@ -80,7 +80,7 @@ class TurnCommands(unittest.TestCase):
         )
 
     def test_switch_and_lost_ack(self):
-        self.head.write_text(HEAD + "\n")
+        self.head.write_bytes((HEAD + "\n").encode())
         q = self.issue()
         reply = subprocess.check_output(
             [sys.executable, "-m", "premisewire", "scope", "reply", "switch", "-"],

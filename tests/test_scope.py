@@ -161,7 +161,7 @@ class ScopeTest(unittest.TestCase):
             self.cli(*cmd, "--grant", "receipt", "--grant", "both", data=request, expected=2)
             a.write_text(canonical(self.a))
             b.write_text(canonical(self.b))
-            head.write_text(self.head + "\n")
+            head.write_bytes((self.head + "\n").encode())
             out = self.cli(*cmd, "--grant", "both", data=request)
             self.assertEqual(json.loads(out), resolve_scope(self.q, **self.opts))
             for pin, want in ((self.pin, "superseded"), ("unavailable", "unavailable")):

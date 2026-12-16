@@ -4,6 +4,7 @@ import sqlite3
 import time
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager, suppress
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
 
@@ -89,12 +90,22 @@ def _set(db: sqlite3.Connection, row: sqlite3.Row, state: str, *, successor: str
     return state
 
 
+@dataclass(frozen=True)
+class _Publication:
+    bound: int
+    current: int
+    stop: str | None
+
+
 class TurnStore:
     """Use one trusted file per authority. The host authenticates sessions and sets time.
 
     No transaction spans an evidence reader. Only the process that committed a claim
     may finish it. A crashed owner leaves a consumed turn, never a retryable lease.
     """
+
+    _version = 1
+    _extra_tables: tuple[str, ...] = ()
 
     def __init__(self, path: str | Path, *, clock: Callable[[], int] = _now):
         if not isinstance(path, str | Path) or str(path) in ("", ":memory:", "-"):
@@ -127,13 +138,15 @@ class TurnStore:
                 db.execute("BEGIN IMMEDIATE")
                 if create:
                     db.execute(f"PRAGMA application_id={_APPLICATION}")
-                    db.execute("PRAGMA user_version=1")
+                    db.execute(f"PRAGMA user_version={self._version}")
                     db.execute(_SCHEMA)
+                    for statement in self._extra_tables:
+                        db.execute(statement)
                 if (
                     db.execute("PRAGMA application_id").fetchone()[0] != _APPLICATION
-                    or db.execute("PRAGMA user_version").fetchone()[0] != 1
+                    or db.execute("PRAGMA user_version").fetchone()[0] != self._version
                 ):
-                    raise WireError("expected a PremiseWire turn store v1")
+                    raise WireError(f"expected a PremiseWire turn store v{self._version}")
                 yield db
         except sqlite3.Error as exc:
             raise WireError(f"turn database: {exc}") from exc
@@ -142,6 +155,14 @@ class TurnStore:
         if row["state"] in _ACTIVE and _millis(self._clock()) >= _millis(row["expires_at"]):
             return _set(db, row, "expired")
         return row["state"]
+
+    def _bind(self, db: sqlite3.Connection, question: dict, revision: int | None) -> None:
+        if revision is not None:
+            raise WireError("a revision requires a tracked turn store")
+
+    def _check(self, db: sqlite3.Connection, row: sqlite3.Row) -> _Publication | None:
+        """V1 has no local observer. Tracked stores supply a revision check."""
+        return None
 
     def issue(
         self,
@@ -156,6 +177,7 @@ class TurnStore:
         grant: str,
         expires_at: int,
         replaces: str | None = None,
+        revision: int | None = None,
     ) -> dict:
         """Commit before sending the question. Replacement closes the old turn atomically."""
         _id(session)
@@ -188,6 +210,7 @@ class TurnStore:
                 )
                 if not inserted.rowcount:
                     raise WireError("turn ID already used")
+                self._bind(db, question, revision)
                 if old is not None:
                     _set(db, old, "replaced", successor=turn)
                 return question
@@ -197,13 +220,21 @@ class TurnStore:
         """Inspect host metadata after a lost acknowledgement. Never replay an answer."""
         with self._transaction() as db:
             row = _lookup(db, session, turn)
-            return dict(
+            publication = self._check(db, row)
+            record = dict(
                 state=self._state(db, row),
                 question=_handle(row).question,
                 grant=row["permission"],
                 expires_at=row["expires_at"],
                 successor=row["successor"],
             )
+            if publication:
+                record.update(
+                    revision=publication.bound,
+                    published_revision=publication.current,
+                    publication=publication.stop or "matched",
+                )
+            return record
 
     def close(self, *, session: str, turn: str, reason: str) -> str:
         """Stop a pending or in-flight turn. Return the state that actually won."""
@@ -244,6 +275,9 @@ class TurnStore:
                 raise WireError("clarification turn already consumed")
             if self._state(db, row) == "expired":
                 return dict(outcome="expired", answer=None)
+            claim = self._check(db, row)
+            if claim and claim.stop:
+                return dict(outcome=_set(db, row, claim.stop), answer=None)
             _set(db, row, "claimed")
 
         try:
@@ -265,6 +299,14 @@ class TurnStore:
                     for k in ("permission", "expires_at", "question", "successor")
                 ):
                     raise WireError("clarification claim changed")
+                if claim and result["outcome"] == "answered":
+                    # No intervening writer can change the publication between this
+                    # check and the commit. External readers have already returned.
+                    current = self._check(db, owned)
+                    if not current or current.bound != claim.bound:
+                        raise WireError("turn binding changed during the read")
+                    if current.stop:
+                        return dict(outcome=_set(db, owned, current.stop), answer=None)
                 _set(db, owned, result["outcome"])
             return result
         except Exception:

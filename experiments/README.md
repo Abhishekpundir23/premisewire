@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [evidence revision study](tracked/RESULTS.md) compares five ways to handle updates when the source changes between reading and committing. Try [the offline walkthrough](../docs/tracked.md) to see where two stale answers still escape.
+
 The [shared turn comparison](turns/RESULTS.md) measures duplicate reads, obsolete answers and recovery work under 15 interruptions and controls. It includes a separate check of what a narrower grant costs.
 
 The [clarification trial](clarify/RESULTS.md) compares a direct selection with one focused follow-up on 64 conversations. An offline explorer shows how a correction, caller choice, grant and changed evidence affect the answer.

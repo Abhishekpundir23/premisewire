@@ -475,3 +475,66 @@ print(canonical(store.issue(
 Use an existing trusted local database with a stable path. The host authenticates the session, selects the turn and supplies `confirmed` independently of the incoming `wire`. The store controls the grant. The optional synchronous `clock` returns Unix milliseconds and defaults to `Date.now`. Reserve the synchronous worker for a process that can wait on local reads and SQLite locks.
 
 A worker failure after claiming can leave a turn closed with no answer. A retry cannot recover the answer or repeat the read. Inspect the turn with the [Python authority](../../docs/turns.md) and ask a fresh question if still needed.
+
+## Finish a revision-tracked turn
+
+Use `finishTrackedTurn(path, host)` when the [Python authority](../../docs/tracked.md) has created a v2 store and published evidence revisions for the case. `finishTurn` accepts v1 stores only. Each worker rejects the other store version before claiming. The question and reply stay identical to the [single-turn protocol](../../docs/clarify.md).
+
+The example below runs from the checkout with the same prerequisites as the shared clarification example. The observer publishes an outage and then restores the very same fingerprint. The final reader still sees that fingerprint. The worker withholds the answer because the turn was issued at an earlier revision.
+
+```js
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+import { clarificationReply } from './integrations/node/clarify.mjs';
+import { finishTrackedTurn } from './integrations/node/turns.mjs';
+
+const dir = mkdtempSync(join(tmpdir(), 'tracked-demo-'));
+const path = join(dir, 'desk.db');
+const authority = action => execFileSync('python3', ['-c', `
+import json, sys, time
+from pathlib import Path
+from premisewire import canonical
+from premisewire.tracked import TrackedTurnStore
+
+def pin(name):
+    return json.loads(Path(f"examples/rerun/{name}.json").read_bytes())["fingerprint"]
+
+path, action = sys.argv[1:]
+if action == "issue":
+    store = TrackedTurnStore.create(path)
+    store.publish(case_id="parcel", revision=7, fingerprint=pin("after"))
+    print(canonical(store.issue(
+        session="desk", turn="review-7", case_id="parcel", anchor="status", mode="focused",
+        baseline=pin("before"), observed=pin("after"), revision=7,
+        grant="receipt", expires_at=time.time_ns() // 1_000_000 + 60_000,
+    )))
+else:
+    store = TrackedTurnStore(path)
+    store.publish(case_id="parcel", revision=8, fingerprint=None)
+    store.publish(case_id="parcel", revision=9, fingerprint=pin("after"))
+`, path, action], { env: { ...process.env, PYTHONPATH: 'src' } });
+
+try {
+  const capture = name => JSON.parse(readFileSync('examples/rerun/' + name + '.json', 'utf8'));
+  const question = authority('issue');
+  const result = finishTrackedTurn(path, {
+    session: 'desk', turn: 'review-7', confirmed: 'receipt',
+    wire: encodeChallenge(clarificationReply(question, 'switch')),
+    load: () => [capture('before'), capture('after')],
+    latest() {
+      const observed = capture('after').fingerprint;
+      authority('restore');
+      return observed;
+    },
+  });
+  assert.deepEqual(result, { outcome: 'superseded', answer: null });
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+```
+
+The worker checks the case revision when claiming the turn and again in the transaction that would commit an answer. A newer publication already present at claim time consumes the turn without inspecting the reply or opening evidence. A published outage returns `unavailable`. A newer fingerprint publication returns `superseded`, including when the content matches again. Updates for other cases leave this binding unchanged. Keep supplying the independent `latest` reader. The store cannot catch changes that neither the reader nor the observer sees, or withdraw an answer that committed first.

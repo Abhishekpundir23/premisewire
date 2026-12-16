@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { encodeChallenge } from './challenge.mjs';
 import { clarificationReply, openClarification } from './clarify.mjs';
-import { finishTurn } from './turns.mjs';
+import { finishTrackedTurn, finishTurn } from './turns.mjs';
 
 const capture = name => JSON.parse(readFileSync(
   new URL('../../examples/rerun/' + name + '.json', import.meta.url), 'utf8'));
@@ -162,4 +162,126 @@ test('worker cannot initialize missing or unrelated stores', t => {
   db.exec('PRAGMA user_version=1; PRAGMA application_id=0');
   assert.throws(() => finishTurn(path, host), /turn store/);
   assert.equal(state(), 'pending');
+});
+
+function tracked(t) {
+  const context = fixture(t);
+  const { db } = context;
+  db.exec(`PRAGMA user_version=2;
+    CREATE TABLE heads(case_id TEXT PRIMARY KEY, revision INTEGER, fingerprint TEXT);
+    CREATE TABLE bindings(turn TEXT PRIMARY KEY, case_id TEXT, revision INTEGER);`);
+  db.prepare('INSERT INTO heads VALUES(?,7,?)').run(question.case, question.observed);
+  db.prepare('INSERT INTO bindings VALUES(?,?,7)').run(question.turn, question.case);
+  const publish = (revision, pin) => db.prepare(
+    'UPDATE heads SET revision=?, fingerprint=? WHERE case_id=?'
+  ).run(revision, pin, question.case);
+  return { ...context, publish };
+}
+
+test('workers require the corresponding store version before claiming', t => {
+  const old = fixture(t);
+  const current = tracked(t);
+  assert.throws(() => finishTrackedTurn(old.path, host), /store v2/);
+  assert.throws(() => finishTurn(current.path, host), /store v1/);
+  assert.equal(old.state(), 'pending');
+  assert.equal(current.state(), 'pending');
+});
+
+test('a write to another case leaves the selected case current', t => {
+  const { db, path, state, publish } = tracked(t);
+  const result = finishTrackedTurn(path, {
+    ...host,
+    latest() {
+      assert.equal(state(), 'claimed');
+      db.exec("INSERT INTO heads VALUES('other',88,NULL)");
+      return b.fingerprint;
+    },
+  });
+  assert.deepEqual(result, { outcome: 'answered', answer: { receipt_current: false } });
+  publish(8, null);
+  assert.equal(state(), 'answered');
+  assert.throws(() => finishTrackedTurn(path, host), /already consumed/);
+});
+
+test('a pre-claim publication consumes the turn without inspecting the reply', t => {
+  for (const pin of [a.fingerprint, b.fingerprint, null]) {
+    const { path, state, publish } = tracked(t);
+    publish(11, pin);
+    const outcome = pin === null ? 'unavailable' : 'superseded';
+    const result = finishTrackedTurn(path, {
+      ...host, get wire() { assert.fail('wire inspected'); }, load: assert.fail, latest: assert.fail,
+    });
+    assert.deepEqual(result, { outcome, answer: null });
+    assert.equal(state(), outcome);
+    assert.throws(() => finishTrackedTurn(path, host), /already consumed/);
+  }
+});
+
+test('the final transaction catches an update even when the old content returns', t => {
+  for (const pin of [a.fingerprint, b.fingerprint, null]) {
+    const { path, state, publish } = tracked(t);
+    const result = finishTrackedTurn(path, {
+      ...host,
+      latest() {
+        const snapshot = b.fingerprint;
+        publish(8, a.fingerprint);
+        publish(9, pin);
+        return snapshot;
+      },
+    });
+    const outcome = pin === null ? 'unavailable' : 'superseded';
+    assert.deepEqual(result, { outcome, answer: null });
+    assert.equal(state(), outcome);
+  }
+});
+
+test('expiration, cancellation and non-answers take priority over an intervening update', t => {
+  for (const outcome of ['expired', 'cancelled', 'unavailable', 'mismatch']) {
+    const { db, path, state, publish } = tracked(t);
+    let now = 20;
+    const result = finishTrackedTurn(path, {
+      ...host, clock: () => now,
+      get confirmed() {
+        publish(8, a.fingerprint);
+        return outcome === 'mismatch' ? 'status' : host.confirmed;
+      },
+      latest() {
+        if (outcome === 'expired') now = 30;
+        if (outcome === 'cancelled') db.exec("UPDATE turns SET state='cancelled'");
+        return outcome === 'unavailable' ? null : b.fingerprint;
+      },
+    });
+    assert.deepEqual(result, { outcome, answer: null });
+    assert.equal(state(), outcome);
+  }
+});
+
+test('missing, inconsistent or malformed revision metadata blocks the claim', t => {
+  for (const sql of [
+    'DELETE FROM heads', 'DELETE FROM bindings', 'UPDATE heads SET revision=6',
+    "UPDATE bindings SET case_id='other'; UPDATE heads SET case_id='other'",
+    'UPDATE heads SET fingerprint=NULL', 'UPDATE heads SET revision=7.5',
+    'UPDATE bindings SET revision=0', 'UPDATE heads SET revision=9007199254740992',
+    "UPDATE heads SET revision=8, fingerprint='oops'",
+  ]) {
+    const { db, path, state } = tracked(t);
+    db.exec(sql);
+    assert.throws(() => finishTrackedTurn(path, {
+      ...host, get wire() { assert.fail('wire inspected'); },
+    }), /binding|range|represented/i);
+    assert.equal(state(), 'pending');
+  }
+});
+
+test('retargeting a binding mid-read cannot make a newer publication look current', t => {
+  const { db, path, state, publish } = tracked(t);
+  assert.throws(() => finishTrackedTurn(path, {
+    ...host,
+    latest() {
+      publish(8, b.fingerprint);
+      db.exec('UPDATE bindings SET revision=8');
+      return b.fingerprint;
+    },
+  }), /binding/);
+  assert.equal(state(), 'failed');
 });
