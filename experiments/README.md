@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [queue study](cause_queue/RESULTS.md) compares repeated explanation checks, a single shared history and local job calculations. [Try a duplicate delivery](../docs/cause-queue.md) across two reviewers who saw the same event.
+
 The [review cause study](review_cause/RESULTS.md) compares the first relevant change with the last two observations, the selected interval and a replay of all required jobs. [Explore a handoff](../docs/review-cause.md) with different permissions and previous displays.
 
 The [shared desk study](review_desk/RESULTS.md) compares three ways to acknowledge partial pages, retries and late replies across ten schedules. [Try the local example](../docs/review-desk.md) to compare two reviewers.

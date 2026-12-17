@@ -122,7 +122,7 @@ function assess(feed, caseId, expected, notes, updates = false) {
     }
     return { ...result, attention, checkpoint };
   });
-  return { results, samples };
+  return { results, samples, receipt };
 }
 
 /** Compare selected facts throughout the window, even if a later rerun restores the verdict. */
@@ -176,12 +176,7 @@ export function reviewUpdates(feed, options) {
   return reviewQueue(feed, options, true);
 }
 
-/** Internal host snapshot for the cause reader. Never send this private evidence to an agent. */
-export function checkedReviewWindow(feed, options) {
-  if (!exact(options, ['caseId', 'expected', 'reviewer', 'note'])) {
-    throw new Error('Expected explicit cause options');
-  }
-  const { caseId, expected, reviewer, note } = options;
+function causeRequest(caseId, reviewer, note) {
   if (!name(reviewer) || !exact(note, ['id', ...noteKeys, 'instance', 'seen', 'version'])) {
     throw new Error('Expected a reviewer and one versioned note');
   }
@@ -191,7 +186,46 @@ export function checkedReviewWindow(feed, options) {
   }
   const request = { id, instance, version, ...prepare(caseId, note) };
   request.seen = previousDisplay(request, note.seen);
-  const { results, samples } = assess(feed, caseId, expected, [request], true);
-  const { held, ...snapshot } = request;
-  return { caseId, expected, reviewer, note: snapshot, samples, held, attention: results[0].attention };
+  return request;
+}
+
+/** Private host state for computing causes. Return only projections to authorized readers. */
+export function checkedReviewWindows(feed, options) {
+  if (!exact(options, ['caseId', 'expected', 'reviews'])) {
+    throw new Error('Expected explicit cause queue options');
+  }
+  const { caseId, expected, reviews } = options;
+  const size = Array.isArray(reviews) ? reviews.length : 0;
+  if (size < 1 || size > 256 || Reflect.ownKeys(reviews).length !== size + 1) {
+    throw new Error('Expected an array of 1 to 256 reviews');
+  }
+  const keys = new Set(), queue = [], reviewers = [];
+  for (let i = 0; i < size; i++) {
+    if (!Object.hasOwn(reviews, i)) throw new Error('Missing review');
+    const item = reviews[i];
+    if (!exact(item, ['reviewer', 'note'])) throw new Error('Invalid review entry');
+    const { reviewer, note } = item;
+    const request = causeRequest(caseId, reviewer, note);
+    // Neither name can contain a slash. A new instance still occupies the same slot.
+    const key = reviewer + '/' + request.id;
+    if (keys.has(key)) throw new Error('Duplicate reviewer and note ID');
+    keys.add(key);
+    queue.push(request);
+    reviewers.push(reviewer);
+  }
+  const { results, samples, receipt } = assess(feed, caseId, expected, queue, true);
+  const windows = queue.map(({ held, ...note }, i) => ({
+    caseId, expected, reviewer: reviewers[i], note, samples: held ? [] : samples,
+    held, attention: results[i].attention
+  }));
+  return { windows, receipt };
+}
+
+/** Internal host snapshot for the cause reader. Never send this private evidence to an agent. */
+export function checkedReviewWindow(feed, options) {
+  if (!exact(options, ['caseId', 'expected', 'reviewer', 'note'])) {
+    throw new Error('Expected explicit cause options');
+  }
+  const { caseId, expected, reviewer, note } = options;
+  return checkedReviewWindows(feed, { caseId, expected, reviews: [{ reviewer, note }] }).windows[0];
 }

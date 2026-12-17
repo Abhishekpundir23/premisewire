@@ -331,6 +331,18 @@ The checked explanations matched a job calculation on 396 synthetic reviews, inc
 
 [Send and verify a cause](docs/review-cause.md) · [Use Node.js](integrations/node/README.md#verify-the-cause-of-a-review-flag) · [Compare four messages](experiments/review_cause/RESULTS.md)
 
+## Can a receiver check the whole queue in one pass?
+
+```sh
+PYTHONPATH=src python3 -m examples.cause_queue_demo > queue.html
+```
+
+In `queue.html`, select Jo's row and choose **Duplicate**. Mira and Jo saw the same failure and both need the same update. Copying Mira's packet into Jo's slot still rejects the entire delivery. Choose **Rebuild and verify** to recover. The host verifies the history once and keeps each reviewer's display and permission separate.
+
+On 256 simulated reviews over 12 observations, 192 required evidence. The shared verifier took 5.87 ms against 307.95 ms for separate calls in one local comparison. The ordered JSON array added 257 bytes. Each element remains a standard v1 packet. Keep queues private to the trusted host and send each reviewer only their permitted result.
+
+[Verify a queue](docs/cause-queue.md) · [Node.js example](integrations/node/README.md#verify-a-queue-of-review-causes) · [Study design and measurements](experiments/cause_queue/RESULTS.md)
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -462,7 +474,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.32.0
+## Scope of v0.33.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

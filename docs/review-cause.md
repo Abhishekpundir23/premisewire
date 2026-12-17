@@ -120,3 +120,7 @@ For a new flag, apply the following rules in order.
 3. On a selected change, report `kind` equal to `change`, the `revision` and a `fields` object containing only selected fields that changed at that same boundary. Each value is an ordered pair. `status` is the build verdict. `receipt_current` compares each observation's receipt to the note's original baseline. A display never resets that baseline.
 
 The context hash detects mismatches. Anyone with the inputs can calculate it. It provides no sender authentication, secrecy, proof of human attention or authority to deploy. Restrict packet access because a packet can reveal the revision, attention and permitted values. The receiver needs the trusted history locally for any eligible comparison. If the application only needs the answer locally, it can compute it without sending a message. [See the size and verification measurements](../experiments/review_cause/RESULTS.md).
+
+## Verify several packets together
+
+A trusted host can [check a queue](cause-queue.md) of up to 256 packets against one build history in Python, Node.js or the CLI. A missing packet or a mismatch anywhere rejects the entire queue. The shared desk can also check a set of pending tickets before and after verification.

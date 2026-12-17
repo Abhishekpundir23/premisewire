@@ -722,3 +722,48 @@ assert.deepEqual(verified.cause, {
 Use a [review update](#what-changed-since-the-last-display) note plus a positive safe integer `version`. Supply the last confirmed display for this reviewer as `seen`. Keep host inputs private and choose them independently of the incoming message. The verifier accepts up to 1,024 bytes of canonical JSON as a string or UTF-8 bytes, with one optional final newline. It throws on disagreement and returns a freshly computed result on success.
 
 Only a new flag carries a cause. The first selected transition can precede a later reversal. A lost or restored observation interrupts the comparison. A change in access or confirmation takes precedence over field changes. Withheld comparisons skip the feed. A matching cause neither authenticates a sender nor confirms a display or authorizes a release.
+
+## Verify a queue of review causes
+
+Run this example from the checkout with Node.js 22 or later. Two reviewers have the same note ID and see the same change. Their messages still belong to different recipients. The third review has no access to the evidence.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+import { buildRunFeed, verifyRunFeed } from './integrations/node/observer.mjs';
+import { explainReviews, verifyReviewCauses } from './integrations/node/review-cause.mjs';
+
+function localQueue() {
+  const caseId = 'parcel';
+  const first = 'ae5f8d2994af23356c19fb2df5fc08303752cdde1cf3dfd42f5199c9830f7775';
+  const expected = '3437df4ac91c8a2c97f3c6a481aeb97aeab036f48eae3af4222dcd2d2de48377';
+  const samples = ['before', 'after'].map(key =>
+    JSON.parse(readFileSync('examples/rerun/' + key + '.json', 'utf8')));
+  const base = buildRunFeed({ caseId, samples: samples.slice(0, 1) });
+  const opening = verifyRunFeed(encodeChallenge(base), { caseId, expected: first });
+  const reviews = ['mira', 'dev', 'jo'].map(reviewer => ({
+    reviewer,
+    note: {
+      id: 'brief', instance: 'first', version: 1, seen: null, opening,
+      baseline: opening.fingerprint, select: 'status', confirmed: 'status',
+      grant: reviewer === 'jo' ? 'none' : 'status'
+    }
+  }));
+  return [buildRunFeed({ caseId, samples }), { caseId, expected, reviews }];
+}
+
+const sent = explainReviews(...localQueue());
+const checked = verifyReviewCauses(encodeChallenge(sent), ...localQueue());
+assert.deepEqual(checked[0].cause, checked[1].cause);
+assert.notEqual(checked[0].context, checked[1].context);
+assert.deepEqual(checked[2].cause, { kind: 'withheld' });
+const repeated = sent.with(1, sent[0]);
+assert.throws(() => verifyReviewCauses(encodeChallenge(repeated), ...localQueue()));
+```
+
+Supply a dense array of 1 to 256 entries with exactly `reviewer` and `note`. Each note uses the [single cause fields](#verify-the-cause-of-a-review-flag). A reviewer can appear more than once with different note IDs. Each reviewer and note ID pair must be unique, even across instances. The host checks all entries before reading the feed, shares one verified history across eligible comparisons and skips the feed if every comparison is withheld.
+
+The wire is a canonical JSON array of the ordinary v1 cause packets in host order. Send UTF-8 bytes or a string up to 262,144 bytes including one optional final line feed. Derive the expected membership, order, grants and prior displays independently on the receiving host. Any disagreement rejects the entire array. A valid array can be verified again while the host state is unchanged. Verification leaves displays untouched.
+
+Keep the complete array between trusted hosts authorized for every entry. Give each reviewer only their own results. Recheck permissions before delivery.

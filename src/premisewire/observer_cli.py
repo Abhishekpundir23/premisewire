@@ -6,13 +6,14 @@ from .challenge_cli import _Once
 from .model import WireError
 from .observer import MAX_SAMPLES, NeedFullFeed, RunObserver, build_feed, feed_delta, restore_feed
 from .protocol import MAX_PACKET, canonical, decode
-from .recheck import _assess, _batch
-from .review_cause import MAX_CAUSE, _explain, _verify
+from .recheck import MAX_REVIEWS, _assess, _batch
+from .review_cause import MAX_CAUSE, MAX_CAUSES, _explain, _explain_many, _verify, _verify_many
 from .review_desk import ReviewDesk
 from .scope import _FIELDS, GRANTS
 
 _QUEUES = ("recheck-batch", "review-updates", "prepare-display")
-_CAUSES = ("explain-review", "verify-cause")
+_CAUSE_BATCHES = ("explain-reviews", "verify-causes")
+_CAUSES = ("explain-review", "verify-cause", *_CAUSE_BATCHES)
 _DISPLAYS = ("prepare-display", "confirm-display")
 
 
@@ -29,6 +30,8 @@ def commands(parsers):
         ("review-updates", "mark new and open items since each note was displayed"),
         ("explain-review", "explain the first relevant change since a display"),
         ("verify-cause", "recompute a review explanation against independent evidence"),
+        ("explain-reviews", "explain an ordered queue against one verified feed"),
+        ("verify-causes", "verify an entire queue of causes or reject it"),
         ("prepare-display", "prepare a review queue without marking it seen"),
         ("confirm-display", "confirm the subset displayed to one reviewer"),
         ("restore", "reconstruct a complete target feed without publishing"),
@@ -39,19 +42,35 @@ def commands(parsers):
         if op == "build":
             parser.add_argument("files", nargs="+", help="capture files or JSON null for an outage")
         if op in _CAUSES:
+            batch = op in _CAUSE_BATCHES
             source = parser.add_mutually_exclusive_group(required=True)
             source.add_argument(
-                "--note", action=_Once, help="trusted versioned note with seen or -"
+                "--reviews" if batch else "--note",
+                dest="records",
+                action=_Once,
+                help="trusted array of reviewer and note pairs or -"
+                if batch
+                else "trusted versioned note with seen or -",
             )
             source.add_argument(
-                "--pending", action=_Once, help="private pending ID and ticket file or -"
+                "--pending",
+                action=_Once,
+                help="private array of reviewer, ID and ticket records or -"
+                if batch
+                else "private pending ID and ticket file or -",
             )
             parser.add_argument("--database", action=_Once, help="local v2 store for --pending")
-            if op == "verify-cause":
+            if op in ("verify-cause", "verify-causes"):
                 parser.add_argument(
-                    "--packet", action=_Once, required=True, help="review cause JSON or -"
+                    "--packets" if batch else "--packet",
+                    dest="packet",
+                    action=_Once,
+                    required=True,
+                    help="canonical array of review causes or -"
+                    if batch
+                    else "review cause JSON or -",
                 )
-        if op in (*_DISPLAYS, *_CAUSES):
+        if op in _DISPLAYS or op in ("explain-review", "verify-cause"):
             parser.add_argument(
                 "--reviewer", action=_Once, required=True, help="trusted reviewer ID"
             )
@@ -118,16 +137,30 @@ def _transfer(args, read_bytes):
 def _cause(args, read_bytes):
     if (args.pending is None) != (args.database is None):
         raise WireError("use --database and --pending together")
-    verify = args.operation == "verify-cause"
-    source = args.note if args.note is not None else args.pending
+    batch = args.operation in _CAUSE_BATCHES
+    verify = args.operation in ("verify-cause", "verify-causes")
+    source = args.records if args.records is not None else args.pending
     if [args.feed, source, args.packet if verify else None].count("-") > 1:
         raise WireError("only one input can use stdin")
-    record = decode(read_bytes(source, 4096))
-    packet = read_bytes(args.packet, MAX_CAUSE) if verify else None
-    host = dict(case_id=args.case, reviewer=args.reviewer, expected=args.expected)
+    record = decode(read_bytes(source, 4096 * (MAX_REVIEWS if batch else 1)))
+    packet = read_bytes(args.packet, MAX_CAUSES if batch else MAX_CAUSE) if verify else None
+    host = dict(case_id=args.case, expected=args.expected)
 
     def load():
         return read_bytes(args.feed)
+
+    if batch:
+
+        def check_many(reviews):
+            if verify:
+                return _verify_many(packet, load, **host, reviews=reviews)
+            return _explain_many(load, **host, reviews=reviews)
+
+        if args.pending is None:
+            return check_many(record)
+        return ReviewDesk(args.database)._using_pending_many(check_many, **host, pending=record)
+
+    host["reviewer"] = args.reviewer
 
     def check(note):
         if verify:

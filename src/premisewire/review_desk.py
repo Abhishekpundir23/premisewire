@@ -14,7 +14,7 @@ from .model import WireError
 from .observer import _current, _digest, _Message
 from .protocol import canonical, decode
 from .recheck import MAX_REVIEWS, _Comparison, _display_for, _History, _name, _versioned_note
-from .review_cause import explain_review, verify_review_cause
+from .review_cause import explain_review, explain_reviews, verify_review_cause, verify_review_causes
 from .tracked import TrackedTurnStore, _case
 
 # One current slot per reviewer and note. Replace the ticket on publication
@@ -189,6 +189,59 @@ class ReviewDesk:
                 results.append(dict(id=key, **decision, ticket=ticket))
         return results
 
+    def _using_pending_many(
+        self,
+        operation: Callable[[list[dict]], list[dict]],
+        *,
+        case_id: str,
+        expected: str,
+        pending: list[dict],
+    ) -> list[dict]:
+        """Read all pending rows together on both sides of the unlocked verification."""
+        _case(case_id)
+        _pin(expected)
+        _size(pending)
+        tickets = {}
+        for item in pending:
+            if type(item) is not dict or set(item) != {"reviewer", "id", "ticket"}:
+                raise WireError("expected a reviewer, pending note ID and ticket")
+            key = _name(item["reviewer"]), _name(item["id"])
+            if key in tickets:
+                raise WireError("duplicate reviewer and note ID")
+            tickets[key] = _pin(item["ticket"])
+
+        def snapshot():
+            with self._store._transaction() as db:
+                pins, digest = _published(db, case_id)
+                if digest != expected:
+                    raise WireError("expected the current published history")
+                reviews = []
+                for (reviewer, key), ticket in tickets.items():
+                    row = _slot(db, reviewer, case_id, key)
+                    if (
+                        row is None
+                        or row["confirmed"]
+                        or row["ticket"] != ticket
+                        or row["digest"] != digest
+                    ):
+                        raise WireError("expected a current unconfirmed ticket")
+                    note, request = _stored(row)
+                    display = _display_for(note, None)
+                    position = (
+                        (len(pins), digest) if isinstance(request, _Comparison) else (None, None)
+                    )
+                    if canonical(display.checkpoint(*position)) != row["pending"]:
+                        raise WireError("invalid pending display checkpoint")
+                    previous = decode(row["seen"]) if row["seen"] is not None else None
+                    reviews.append(dict(reviewer=reviewer, note=dict(note, seen=previous)))
+                return reviews
+
+        reviews = snapshot()
+        result = operation(reviews)
+        if snapshot() != reviews:
+            raise WireError("display changed while explaining the review")
+        return result
+
     def _using_pending(
         self,
         operation: Callable[[dict], dict],
@@ -198,40 +251,40 @@ class ReviewDesk:
         expected: str,
         pending: dict,
     ) -> dict:
-        """Use one unconfirmed row, checking its lifetime on both sides of feed I/O."""
-        _case(case_id)
-        _name(reviewer)
-        _pin(expected)
         if type(pending) is not dict or set(pending) != {"id", "ticket"}:
             raise WireError("expected a pending note ID and ticket")
-        key = _name(pending["id"])
-        ticket = _pin(pending["ticket"])
+        return self._using_pending_many(
+            lambda reviews: [operation(reviews[0]["note"])],
+            case_id=case_id,
+            expected=expected,
+            pending=[dict(pending, reviewer=reviewer)],
+        )[0]
 
-        def snapshot():
-            with self._store._transaction() as db:
-                pins, digest = _published(db, case_id)
-                if digest != expected:
-                    raise WireError("expected the current published history")
-                row = _slot(db, reviewer, case_id, key)
-                if (
-                    row is None
-                    or row["confirmed"]
-                    or row["ticket"] != ticket
-                    or row["digest"] != digest
-                ):
-                    raise WireError("expected a current unconfirmed ticket")
-                note, request = _stored(row)
-                display = _display_for(note, None)
-                position = (len(pins), digest) if isinstance(request, _Comparison) else (None, None)
-                if canonical(display.checkpoint(*position)) != row["pending"]:
-                    raise WireError("invalid pending display checkpoint")
-                return dict(note, seen=decode(row["seen"]) if row["seen"] is not None else None)
+    def explain_pending_reviews(
+        self, feed: _Message, *, case_id: str, expected: str, pending: list[dict]
+    ) -> list[dict]:
+        """Explain a host queue of pending reviewer, ID and ticket triples without saving it."""
+        host = dict(case_id=case_id, expected=expected)
+        return self._using_pending_many(
+            lambda reviews: explain_reviews(feed, **host, reviews=reviews), **host, pending=pending
+        )
 
-        note = snapshot()
-        result = operation(note)
-        if snapshot() != note:
-            raise WireError("display changed while explaining the review")
-        return result
+    def verify_pending_causes(
+        self,
+        packets: str | bytes,
+        feed: _Message,
+        *,
+        case_id: str,
+        expected: str,
+        pending: list[dict],
+    ) -> list[dict]:
+        """Verify the whole queue and return nothing if a ticket changed during the read."""
+        host = dict(case_id=case_id, expected=expected)
+        return self._using_pending_many(
+            lambda reviews: verify_review_causes(packets, feed, **host, reviews=reviews),
+            **host,
+            pending=pending,
+        )
 
     def explain_pending(
         self, feed: _Message, *, case_id: str, reviewer: str, expected: str, pending: dict
