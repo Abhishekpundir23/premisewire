@@ -289,6 +289,16 @@ Open `recheck.html` and switch **Note covers** from **Verdict** to **First recei
 
 [Try the command line](docs/recheck.md) · [Compare six methods](experiments/recheck/RESULTS.md) · [Use Node.js](integrations/node/README.md#recheck-an-existing-note)
 
+## Which notes need attention after a rerun?
+
+```sh
+PYTHONPATH=src python3 -m examples.review_batch_demo > review-desk.html
+```
+
+Open `review-desk.html` and compare **QA handoff** with **Archive entry**. Both were written at revision 2. The handoff cited a then-current receipt that just expired. The archive already called its receipt obsolete. Only the handoff needs another look. Switch to **Restored** to see why a passing build can still require review.
+
+[Check a queue in Python or the CLI](docs/review-batch.md) · [Use Node.js](integrations/node/README.md#review-a-queue-of-notes) · [See timings and correctness checks](experiments/review_batch/RESULTS.md)
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -420,7 +430,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.28.0
+## Scope of v0.29.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

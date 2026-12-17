@@ -6,7 +6,7 @@ from .challenge_cli import _Once
 from .model import WireError
 from .observer import MAX_SAMPLES, NeedFullFeed, RunObserver, build_feed, feed_delta, restore_feed
 from .protocol import MAX_PACKET, canonical, decode
-from .recheck import _assess
+from .recheck import _assess, _batch
 from .scope import _FIELDS, GRANTS
 
 
@@ -19,6 +19,7 @@ def commands(parsers):
         ("head", "show the latest accepted revision and history digest"),
         ("delta", "send observations after an acknowledged history"),
         ("recheck", "check whether a saved review needs another question"),
+        ("recheck-batch", "review multiple saved notes against one history"),
         ("restore", "reconstruct a complete target feed without publishing"),
         ("apply-delta", "check the cache and committed history before publishing a delta"),
     ):
@@ -28,8 +29,15 @@ def commands(parsers):
             parser.add_argument("files", nargs="+", help="capture files or JSON null for an outage")
         if op in ("head", "apply", "apply-delta"):
             parser.add_argument("database", help="local v2 tracked turn database")
-        if op in ("apply", "delta", "recheck"):
+        if op in ("apply", "delta", "recheck", "recheck-batch"):
             parser.add_argument("feed", help="complete run feed JSON path or - for stdin")
+        if op == "recheck-batch":
+            parser.add_argument(
+                "--notes",
+                action=_Once,
+                required=True,
+                help="trusted host JSON array or - for stdin",
+            )
         if op == "recheck":
             parser.add_argument(
                 "--opening", action=_Once, required=True, help="original observer head"
@@ -47,7 +55,7 @@ def commands(parsers):
         if op in ("apply-delta", "restore"):
             parser.add_argument("delta", help="run delta JSON path or - for stdin")
             parser.add_argument("--base", action=_Once, required=True, help="cached full feed")
-        if op in ("apply", "apply-delta", "restore", "recheck"):
+        if op in ("apply", "apply-delta", "restore", "recheck", "recheck-batch"):
             parser.add_argument(
                 "--expected", action=_Once, required=True, help="trusted target digest"
             )
@@ -87,6 +95,15 @@ def run(args, read_bytes):
         result = RunObserver(args.database).apply(
             read_bytes(args.feed), case_id=args.case, expected=args.expected
         )
+    elif args.operation == "recheck-batch":
+        if args.notes == args.feed == "-":
+            raise WireError("only one input can use stdin")
+        result = _batch(
+            lambda: read_bytes(args.feed),
+            case_id=args.case,
+            expected=args.expected,
+            notes=decode(read_bytes(args.notes)),
+        )
     elif args.operation == "recheck":
         if args.opening == args.feed == "-":
             raise WireError("only one input can use stdin")
@@ -109,4 +126,6 @@ def run(args, read_bytes):
             print(f"premisewire: {exc}", file=sys.stderr)
             return 3
     sys.stdout.buffer.write((canonical(result) + "\n").encode())
+    if args.operation == "recheck-batch":
+        return int(any(row["action"] != "retain" for row in result))
     return int(args.operation == "recheck" and result["action"] != "retain")

@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.28.0
+## What works in 0.29.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -18,6 +18,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - The [offline run observer](docs/observer.md) verifies a trusted series of GitHub checks in Python or Node.js. A Python publisher handles missing or delayed deliveries, repeats and outages in the same SQLite file used by both workers.
 - An [incremental run feed](docs/feed-delta.md) lets a collector send only the observations after a receiver's acknowledged history. Python and Node.js can reconstruct the full target. The publisher checks the committed history again before advancing the case.
 - A [review check](docs/recheck.md) in Python, Node.js and the CLI compares only the fields a note covered across every observation since it was written. It cannot issue a fresh answer.
+- A [release desk](docs/review-batch.md) checks up to 256 notes against one verified history. The CLI, Python and Node.js preserve separate permissions, confirmations and original receipts.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
@@ -144,12 +145,16 @@ Across [108 synthetic reviews](experiments/recheck/RESULTS.md), the checker matc
 
 The [two-model study](experiments/routing/RESULTS.md) used 16 new synthetic runs, with 12 held out. On Qwen3 1.7B, supplying selected values saved 19.5% of prompt tokens and tied job records at 8 of 48 exact decisions. Both caused 39 unsafe keeps. Supplying the checked decision itself gave 10 exact decisions. The smaller model kept every held-out note. Most unrestricted first tokens from the larger model fell outside the seven-letter menu. Keep direct host control. Any later model study should first test the response format on separate development examples.
 
-## Next engineering experiments
-
 ### 28. Can a release desk check a queue of notes at once?
 
-A host may have many notes about one run. Today it has to revalidate the same history separately for each note. Compare a single offline batch with repeated individual checks and a direct calculation from job records. Require exact agreement on the original receipt, permission, confirmation and requested fields for each note. Measure time and peak memory by history length and queue size. Include mixed permissions, stale openings, interrupted histories and duplicate note identifiers. Check that an unrelated note cannot expand access. Keep the output read-only and issue no new answers.
+The [batch reader](experiments/review_batch/RESULTS.md) matched both repeated calls and a calculation from job records on 64 synthetic notes. In 83 changes to one note's access or confirmation, all 249 neighboring decisions stayed the same. Checking 16 eligible notes against 256 observations took 53 ms together and 845 ms individually on one local Python installation. These are execution times. We have yet to measure human review effort.
 
-### 29. Validate a paid pilot
+## Next engineering experiments
+
+### 29. Which follow-ups are new since the last review?
+
+Keep all unresolved notes visible. Mark a follow-up as new only when the verified interval since the previous display warrants it. A failure and a recovery can each give the same instruction to ask about status. Comparing the instructions alone can hide the recovery. Compare showing every flag, flagging each note once, suppressing identical results and reading the interval against a direct calculation from jobs. Measure repeat flags and missed changes separately. Test restored values, additional affected fields, interruptions, changed grants, missing confirmations, forked histories and reused IDs. Require no missed changes or disclosure outside the current grant. Keep this read-only and distinguish fewer repeat flags from any effect on reviewer time.
+
+### 30. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

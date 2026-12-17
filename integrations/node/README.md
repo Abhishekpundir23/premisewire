@@ -611,3 +611,26 @@ assert.deepEqual(result, { action: 'ask', changed: ['receipt_current', 'status']
 ```
 
 The feed may be an object, canonical JSON string or UTF-8 bytes. Use `null` for an absent confirmation. A denied or unconfirmed comparison skips validation of the feed.
+
+## Review a queue of notes
+
+Run the [release desk commands](../../docs/review-batch.md#run-the-same-six-checks) first. In the same shell, run `export DESK_DIR="$d"` and execute this module from the repository root with Node.js 22 or later.
+
+```js
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { assessReviews } from './integrations/node/recheck.mjs';
+
+const read = file => readFileSync(join(process.env.DESK_DIR, file));
+const notes = JSON.parse(read('notes.json').toString('utf8'));
+const rows = assessReviews(read('feed.json'), {
+  caseId: 'desk',
+  expected: '30417efb57300867b1e06e855593210a851c6a6ea99b6210fefde62bbf8c2beb',
+  notes
+});
+console.log(JSON.stringify(rows));
+```
+
+Use a dense array of 1 to 256 trusted host records. Keep grants, confirmations, openings and the target digest independent of incoming evidence. Use plain data objects for both review APIs. Version 0.29 checks all own keys of options, openings and note records, including symbols and non-enumerable properties. Extra keys cause an error.
+
+The function returns decisions in input order or throws without returning a partial queue. A mixed queue verifies the feed once and compares eligible notes only. If every note lacks permission or matching confirmation, the function skips feed verification. The example reads the files eagerly. See the [host contract](../../docs/review-batch.md#integrate-with-a-host) for the exact records and what each decision allows.

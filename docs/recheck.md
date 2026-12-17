@@ -101,3 +101,7 @@ assert result == dict(action="ask", changed=["receipt_current", "status"], reaso
 ```
 
 Read the [comparison with five alternatives](../experiments/recheck/RESULTS.md) for the effect of changing this rule.
+
+## Several notes about one run
+
+Use the [batch reader](review-batch.md) to compare up to 256 notes against the same verified history. Each note retains its own opening, original receipt, grant and caller selection.

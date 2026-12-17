@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [batch review study](review_batch/RESULTS.md) checks 64 notes against job records, varies permissions and measures the cost of reading a shared history once. [Try the offline desk](../docs/review-batch.md) to inspect individual decisions.
+
 The [routing comparison](routing/RESULTS.md) tests two local models against the same review policy. Replay 2,688 recorded calls offline and inspect how answer order affected individual notes.
 
 The [review study](recheck/RESULTS.md) compares six ways to decide whether an existing note needs follow-up across 108 synthetic reviews. The [offline walkthrough](../docs/recheck.md) shows why a passing rerun can still change the answer.

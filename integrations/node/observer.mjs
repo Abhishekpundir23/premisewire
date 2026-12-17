@@ -101,6 +101,23 @@ function prefixHead(feed, revision) {
   return { case: feed.case, revision, fingerprint: pins.at(-1), digest: digestOf(feed.case, pins) };
 }
 
+/** Rebuild one private snapshot and check every authorized review checkpoint against it. */
+export function checkedReviewHistory(feed, { caseId, expected, openings }) {
+  count(openings);
+  const target = checkedFeed(packetText(feed), { caseId, expected });
+  const prefixes = new Map();
+  for (const { opening, id } of openings) {
+    const { revision } = opening;
+    if (revision <= target.samples.length && !prefixes.has(revision)) {
+      prefixes.set(revision, bounded(prefixHead(target, revision)));
+    }
+    if (bounded(opening) !== prefixes.get(revision)) {
+      throw new Error(id ? `Invalid opening for review note ${id}` : 'Invalid review opening');
+    }
+  }
+  return target.samples;
+}
+
 /** Send observations after a receiver checkpoint matching the trusted collector's history. */
 export function buildFeedDelta(feed, { since }) {
   const target = checkedFeed(packetText(feed));
