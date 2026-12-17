@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [review cause study](review_cause/RESULTS.md) compares the first relevant change with the last two observations, the selected interval and a replay of all required jobs. [Explore a handoff](../docs/review-cause.md) with different permissions and previous displays.
+
 The [shared desk study](review_desk/RESULTS.md) compares three ways to acknowledge partial pages, retries and late replies across ten schedules. [Try the local example](../docs/review-desk.md) to compare two reviewers.
 
 The [review updates study](review_updates/RESULTS.md) compares four ways to flag activity across 198 simulated note displays. [Explore a missed recovery](../docs/review-updates.md) without closing an open note.

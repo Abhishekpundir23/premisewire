@@ -91,3 +91,7 @@ Preparation checks previously published access and the current head before openi
 Confirmation takes a SQLite writer lock and verifies every ticket against the reviewer, case, note and current head. A single stale, foreign or duplicate input ID rejects the whole list. A retry of an already committed ticket at the same version and head returns `duplicate`. If the response was lost, retry the same list. If the head or version advanced, prepare again and show the current result. Never copy an acknowledgement to a newer ticket.
 
 An unconfirmed display can produce a repeat flag. In the [scripted comparison](../experiments/review_desk/RESULTS.md), the desk repeated seven flags while missing no new activity. This is a local SQLite authority for cooperating processes on one machine. It provides no cross-device transport, notification service or automatic proof of display.
+
+## Explain a pending row
+
+Before confirming a displayed row, its host can [verify why it needs attention](review-cause.md#use-a-pending-desk-ticket). The operation reads the last saved position and never acknowledges the ticket. A concurrent confirmation, withdrawal or publication invalidates the pending check.

@@ -64,7 +64,7 @@ function previousDisplay(note, seen) {
   if (!valid || tag !== displayTag(note, grant, confirmed, revision, digest)) {
     throw new Error('Invalid display checkpoint for this note');
   }
-  return { grant, confirmed, revision, digest };
+  return { grant, confirmed, revision, digest, tag };
 }
 
 function assess(feed, caseId, expected, notes, updates = false) {
@@ -101,7 +101,7 @@ function assess(feed, caseId, expected, notes, updates = false) {
     }
     return changed.length ? decision('ask', 'changed', changed) : decision('retain', 'unchanged');
   }
-  return notes.map(note => {
+  const results = notes.map(note => {
     const { held, opening, grant, confirmed, seen } = note;
     const result = held ?? compare(note, opening.revision);
     if (!updates) return result;
@@ -122,6 +122,7 @@ function assess(feed, caseId, expected, notes, updates = false) {
     }
     return { ...result, attention, checkpoint };
   });
+  return { results, samples };
 }
 
 /** Compare selected facts throughout the window, even if a later rerun restores the verdict. */
@@ -130,7 +131,7 @@ export function assessReview(feed, options) {
     throw new Error('Expected explicit review options');
   }
   const { caseId, expected } = options;
-  return assess(feed, caseId, expected, [prepare(caseId, options)])[0];
+  return assess(feed, caseId, expected, [prepare(caseId, options)]).results[0];
 }
 
 function reviewQueue(feed, options, updates) {
@@ -161,7 +162,7 @@ function reviewQueue(feed, options, updates) {
       throw new Error(`Review note ${id}: ${error.message}`);
     }
   }
-  const results = assess(feed, caseId, expected, queue, updates);
+  const { results } = assess(feed, caseId, expected, queue, updates);
   return results.map((result, i) => ({ id: queue[i].id, ...result }));
 }
 
@@ -173,4 +174,24 @@ export function assessReviews(feed, options) {
 /** Keep each decision and flag new attention since that note's last trusted display. */
 export function reviewUpdates(feed, options) {
   return reviewQueue(feed, options, true);
+}
+
+/** Internal host snapshot for the cause reader. Never send this private evidence to an agent. */
+export function checkedReviewWindow(feed, options) {
+  if (!exact(options, ['caseId', 'expected', 'reviewer', 'note'])) {
+    throw new Error('Expected explicit cause options');
+  }
+  const { caseId, expected, reviewer, note } = options;
+  if (!name(reviewer) || !exact(note, ['id', ...noteKeys, 'instance', 'seen', 'version'])) {
+    throw new Error('Expected a reviewer and one versioned note');
+  }
+  const { id, instance, version } = note;
+  if (!name(id) || !Number.isSafeInteger(version) || version < 1) {
+    throw new Error('Invalid note ID or version');
+  }
+  const request = { id, instance, version, ...prepare(caseId, note) };
+  request.seen = previousDisplay(request, note.seen);
+  const { results, samples } = assess(feed, caseId, expected, [request], true);
+  const { held, ...snapshot } = request;
+  return { caseId, expected, reviewer, note: snapshot, samples, held, attention: results[0].attention };
 }

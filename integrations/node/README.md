@@ -684,3 +684,41 @@ assert.deepEqual(result, [{ id: 'brief', outcome: 'duplicate' }]);
 ```
 
 The CLI already committed this ticket. A first confirmation would return `saved`. Provide a dense array of 1 to 256 objects with only `id` and `ticket`. Use the host's authenticated reviewer and case IDs. One unknown or stale ticket rejects the entire list. See [freshness and recovery](../../docs/review-desk.md#freshness-and-recovery) before retrying a failed request. The synchronous function can wait for the SQLite writer. Run it in a worker when that wait would block other requests.
+
+## Verify the cause of a review flag
+
+Run this module from the checkout with Node.js 22 or later. The receiver rebuilds the first event using its own copy of the feed, both trusted digests and its own reviewer record. This example uses the checked-in fixtures and asks only for the status change.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+import { buildRunFeed, verifyRunFeed } from './integrations/node/observer.mjs';
+import { explainReview, verifyReviewCause } from './integrations/node/review-cause.mjs';
+
+function localState() {
+  const caseId = 'parcel';
+  const first = 'ae5f8d2994af23356c19fb2df5fc08303752cdde1cf3dfd42f5199c9830f7775';
+  const expected = '3437df4ac91c8a2c97f3c6a481aeb97aeab036f48eae3af4222dcd2d2de48377';
+  const samples = ['before', 'after'].map(name =>
+    JSON.parse(readFileSync('examples/rerun/' + name + '.json', 'utf8')));
+  const base = buildRunFeed({ caseId, samples: samples.slice(0, 1) });
+  const opening = verifyRunFeed(encodeChallenge(base), { caseId, expected: first });
+  const note = {
+    id: 'brief', instance: 'first', version: 1, seen: null, opening,
+    baseline: opening.fingerprint, select: 'status', confirmed: 'status', grant: 'status'
+  };
+  return [buildRunFeed({ caseId, samples }), { caseId, expected, reviewer: 'mira', note }];
+}
+
+const wire = encodeChallenge(explainReview(...localState()));
+const verified = verifyReviewCause(wire, ...localState());
+assert.equal(verified.attention, 'new');
+assert.deepEqual(verified.cause, {
+  kind: 'change', revision: 2, fields: { status: ['refuted', 'unknown'] }
+});
+```
+
+Use a [review update](#what-changed-since-the-last-display) note plus a positive safe integer `version`. Supply the last confirmed display for this reviewer as `seen`. Keep host inputs private and choose them independently of the incoming message. The verifier accepts up to 1,024 bytes of canonical JSON as a string or UTF-8 bytes, with one optional final newline. It throws on disagreement and returns a freshly computed result on success.
+
+Only a new flag carries a cause. The first selected transition can precede a later reversal. A lost or restored observation interrupts the comparison. A change in access or confirmation takes precedence over field changes. Withheld comparisons skip the feed. A matching cause neither authenticates a sender nor confirms a display or authorizes a release.

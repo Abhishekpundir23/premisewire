@@ -12,9 +12,10 @@ from pathlib import Path
 from .challenge import _pin
 from .model import WireError
 from .observer import _current, _digest, _Message
-from .protocol import NAME, canonical, decode
-from .recheck import _NOTE_KEYS, MAX_REVIEWS, _Comparison, _display, _History, _prepare
-from .tracked import TrackedTurnStore, _case, _revision
+from .protocol import canonical, decode
+from .recheck import MAX_REVIEWS, _Comparison, _display_for, _History, _name, _versioned_note
+from .review_cause import explain_review, verify_review_cause
+from .tracked import TrackedTurnStore, _case
 
 # One current slot per reviewer and note. Replace the ticket on publication
 # change or metadata change. Keep the last confirmed display across prepares.
@@ -30,36 +31,12 @@ _DISPLAYS = """CREATE TABLE IF NOT EXISTS review_displays (
     confirmed INTEGER NOT NULL CHECK(confirmed IN (0,1)),
     PRIMARY KEY(reviewer, case_id, note_id)
 )"""
-_KEYS = _NOTE_KEYS | {"instance", "version"}
 _BINDING = ("opening", "baseline", "select")
-
-
-def _name(value: str) -> str:
-    if type(value) is not str or not NAME.fullmatch(value):
-        raise WireError("expected a lowercase reviewer, note or instance ID")
-    return value
 
 
 def _size(items: list) -> None:
     if type(items) is not list or not 1 <= len(items) <= MAX_REVIEWS:
         raise WireError(f"expected 1 to {MAX_REVIEWS} display rows")
-
-
-def _note(case_id: str, note: dict) -> tuple[dict, _Comparison | dict]:
-    if type(note) is not dict or set(note) != _KEYS:
-        raise WireError("invalid display note fields")
-    options = note.copy()
-    key = _name(options.pop("id"))
-    instance = _name(options.pop("instance"))
-    version = _revision(options.pop("version"))
-    request = _prepare(case_id, **options)
-    options["opening"] = options["opening"].copy()
-    return dict(id=key, instance=instance, version=version, **options), request
-
-
-def _display_for(note: dict, seen: dict | None):
-    options = {k: note[k] for k in _NOTE_KEYS if k != "id"}
-    return _display(note["id"], note["instance"], options, seen)
 
 
 def _published(db: sqlite3.Connection, case_id: str) -> tuple[list, str]:
@@ -82,7 +59,7 @@ def _slot(db: sqlite3.Connection, reviewer: str, case_id: str, key: str):
 
 
 def _stored(row: sqlite3.Row) -> tuple[dict, _Comparison | dict]:
-    note, request = _note(row["case_id"], decode(row["note"]))
+    note, request = _versioned_note(row["case_id"], decode(row["note"]))
     if (
         note["id"] != row["note_id"]
         or canonical(note) != row["note"]
@@ -171,7 +148,7 @@ class ReviewDesk:
         _size(notes)
         requests = {}
         for original in notes:
-            note, request = _note(case_id, original)
+            note, request = _versioned_note(case_id, original)
             key = note["id"]
             if key in requests:
                 raise WireError("duplicate display note ID")
@@ -211,6 +188,77 @@ class ReviewDesk:
                 )
                 results.append(dict(id=key, **decision, ticket=ticket))
         return results
+
+    def _using_pending(
+        self,
+        operation: Callable[[dict], dict],
+        *,
+        case_id: str,
+        reviewer: str,
+        expected: str,
+        pending: dict,
+    ) -> dict:
+        """Use one unconfirmed row, checking its lifetime on both sides of feed I/O."""
+        _case(case_id)
+        _name(reviewer)
+        _pin(expected)
+        if type(pending) is not dict or set(pending) != {"id", "ticket"}:
+            raise WireError("expected a pending note ID and ticket")
+        key = _name(pending["id"])
+        ticket = _pin(pending["ticket"])
+
+        def snapshot():
+            with self._store._transaction() as db:
+                pins, digest = _published(db, case_id)
+                if digest != expected:
+                    raise WireError("expected the current published history")
+                row = _slot(db, reviewer, case_id, key)
+                if (
+                    row is None
+                    or row["confirmed"]
+                    or row["ticket"] != ticket
+                    or row["digest"] != digest
+                ):
+                    raise WireError("expected a current unconfirmed ticket")
+                note, request = _stored(row)
+                display = _display_for(note, None)
+                position = (len(pins), digest) if isinstance(request, _Comparison) else (None, None)
+                if canonical(display.checkpoint(*position)) != row["pending"]:
+                    raise WireError("invalid pending display checkpoint")
+                return dict(note, seen=decode(row["seen"]) if row["seen"] is not None else None)
+
+        note = snapshot()
+        result = operation(note)
+        if snapshot() != note:
+            raise WireError("display changed while explaining the review")
+        return result
+
+    def explain_pending(
+        self, feed: _Message, *, case_id: str, reviewer: str, expected: str, pending: dict
+    ) -> dict:
+        """Explain a prepared ticket without exposing or changing its private checkpoint."""
+        host = dict(case_id=case_id, reviewer=reviewer, expected=expected)
+        return self._using_pending(
+            lambda note: explain_review(feed, **host, note=note), **host, pending=pending
+        )
+
+    def verify_pending_cause(
+        self,
+        packet: str | bytes,
+        feed: _Message,
+        *,
+        case_id: str,
+        reviewer: str,
+        expected: str,
+        pending: dict,
+    ) -> dict:
+        """Recheck a handoff while its trusted local ticket remains pending."""
+        host = dict(case_id=case_id, reviewer=reviewer, expected=expected)
+        return self._using_pending(
+            lambda note: verify_review_cause(packet, feed, **host, note=note),
+            **host,
+            pending=pending,
+        )
 
     def confirm(self, *, reviewer: str, case_id: str, shown: list[dict]) -> list[dict]:
         """Commit only the displayed subset. A single invalid row aborts the whole call."""

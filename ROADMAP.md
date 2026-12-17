@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.31.0
+## What works in 0.32.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -21,6 +21,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A [release desk](docs/review-batch.md) checks up to 256 notes against one verified history. The CLI, Python and Node.js preserve separate permissions, confirmations and original receipts.
 - [Review updates](docs/review-updates.md) distinguish a repeat from fresh activity since each note was last shown. A trusted host can exchange display checkpoints between Python, Node.js and the CLI.
 - A [shared review desk](docs/review-desk.md) issues tickets for one reviewer and published build. Python, Node.js and the CLI confirm just the rows shown, including retries after a lost response.
+- Two agents can [explain the first change](docs/review-cause.md) after a particular reviewer's last display. Python and Node.js readers independently check the event, the permitted fields and the display context. The Python desk also checks that the ticket is still pending.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
@@ -159,12 +160,16 @@ In a [comparison of four methods](experiments/review_updates/RESULTS.md), readin
 
 Across [ten simulated schedules](experiments/review_desk/RESULTS.md), marking the full prepared queue hid 24 of 67 fresh flags. Accepting replies in arrival order missed one and wrote one display to the wrong reviewer. Confirming the displayed subset against the current publication and host metadata caught all 67. It repeated seven flags while confirmations were missing, pending or too late. The host still has to authenticate the reviewer and identify the rows shown.
 
-## Next engineering experiments
-
 ### 31. Can an agent explain a fresh flag to another agent?
 
-Today a host can distinguish a new event from a repeated request. The next question is which observation caused it. Compare the last two observations, a full job replay and a compact explanation of the first relevant transition since the previous display. Measure missed changes, irrelevant fields disclosed, message bytes and verification cost. Include a pass between two failures, two fields changing at different times, a prior obsolete receipt, an interruption, access changes and substituted display checkpoints. Require a second reader to validate the explanation against the independently trusted history and current grant. Never turn a display into a release authorization.
+Across [396 synthetic reviews](experiments/review_cause/RESULTS.md), the last two observations missed 70 events and identified a later event in 140 more. The checked cause, full job replay and selected interval agreed on all 322 first events and 74 absences. Checked causes used 73,284 bytes against 79,604 for the selected interval, though the interval was smaller on 138 reviews. These figures exclude distributing local evidence. Five local verification calls over 256 observations had a median cost of 34.20 ms each.
 
-### 32. Validate a paid pilot
+## Next engineering experiments
+
+### 32. Can a receiver check a queue of explanations efficiently?
+
+The first reader checks the entire local feed for every note. Many review requests concern the same publication. Compare individual calls, a shared verified feed and a direct calculation from job facts for 1 to 256 notes. Count total bytes and verified histories and measure time and peak memory. Preserve independent grants, reviewer identity, display positions and baseline receipts. Test stale, missing, repeated and reassigned messages, and reject the entire batch on disagreement. Include a control where both readers can compute locally without sending any messages. Use these measurements to decide when a queue helps.
+
+### 33. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

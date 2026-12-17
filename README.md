@@ -319,6 +319,18 @@ Open `desk.html`. Mira sees the first row of a three-note queue. The other two s
 
 [Use the shared review desk](docs/review-desk.md) · [Confirm from Node.js](integrations/node/README.md#confirm-displayed-rows) · [Compare three acknowledgement policies](experiments/review_desk/RESULTS.md)
 
+## Can a second agent verify the first change?
+
+```sh
+PYTHONPATH=src python3 -m examples.review_cause_demo > cause.html
+```
+
+Open `cause.html`. Mira last saw a failure at R2. The last two builds failed as well. Agent A reports a brief recovery at R3. Select R3 as the last display and the explanation moves to the next failure at R4. Give Agent B a different display record or withdraw access to see it reject the original message.
+
+The checked explanations matched a job calculation on 396 synthetic reviews, including 74 with no fresh event. Sending all selected observations since the last display preserved the same information about the first change. The checked packets used 7.9% fewer bytes overall. Both agents need trusted local evidence to verify them.
+
+[Send and verify a cause](docs/review-cause.md) · [Use Node.js](integrations/node/README.md#verify-the-cause-of-a-review-flag) · [Compare four messages](experiments/review_cause/RESULTS.md)
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -450,7 +462,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.31.0
+## Scope of v0.32.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

@@ -131,6 +131,29 @@ def _display(key: str, instance: str, options: dict, seen: dict | None) -> _Disp
     return _Display(identity, options["grant"], options["confirmed"], seen)
 
 
+def _name(value: str) -> str:
+    if type(value) is not str or not NAME.fullmatch(value):
+        raise WireError("expected a lowercase reviewer, note or instance ID")
+    return value
+
+
+def _versioned_note(case_id: str, note: dict) -> tuple[dict, _Comparison | dict]:
+    if type(note) is not dict or set(note) != _NOTE_KEYS | {"instance", "version"}:
+        raise WireError("invalid display note fields")
+    options = note.copy()
+    key = _name(options.pop("id"))
+    instance = _name(options.pop("instance"))
+    version = _revision(options.pop("version"))
+    request = _prepare(case_id, **options)
+    options["opening"] = options["opening"].copy()
+    return dict(id=key, instance=instance, version=version, **options), request
+
+
+def _display_for(note: dict, seen: dict | None) -> _Display:
+    options = {k: note[k] for k in _NOTE_KEYS if k != "id"}
+    return _display(note["id"], note["instance"], options, seen)
+
+
 class _History:
     """One checked snapshot. Share only facts derived from that snapshot within this call."""
 
@@ -152,6 +175,13 @@ class _History:
         if self.prefixes[revision] != digest:
             raise WireError("history is not a prefix of the authorized target")
 
+    def value(self, note: _Comparison, sample: dict, field: str) -> str | bool:
+        if field == "status":
+            return sample["status"]
+        # A later display never replaces the question's original receipt.
+        baseline = self.first_seen[note.baseline]
+        return self.samples[baseline - 1]["receipt"] == sample["receipt"]
+
     def _changes(self, note: _Comparison, start: int) -> list[str] | None:
         """Selected changes since a revision, or None for a gap in the interval."""
         if start == len(self.pins):
@@ -159,18 +189,10 @@ class _History:
         window = self.samples[start - 1 :]
         if None in window:
             return None
-        baseline = self.first_seen[note.baseline]
-
-        def value(sample: dict, field: str):
-            if field == "status":
-                return sample["status"]
-            # A later display never replaces the question's original receipt.
-            return self.samples[baseline - 1]["receipt"] == sample["receipt"]
-
         changed = []
         for field in _FIELDS[note.select]:
-            initial = value(window[0], field)
-            if any(value(step, field) != initial for step in window[1:]):
+            initial = self.value(note, window[0], field)
+            if any(self.value(note, step, field) != initial for step in window[1:]):
                 changed.append(field)
         return changed
 
