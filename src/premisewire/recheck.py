@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from .challenge import _pin
 from .model import WireError
 from .observer import MAX_SAMPLES, _checked, _digest, _Message
-from .protocol import NAME
+from .protocol import NAME, _hash
 from .scope import _FIELDS, GRANTS
 from .tracked import _case, _revision
 
@@ -23,6 +23,21 @@ class _Comparison:
     prefix: str
     baseline: str
     select: str
+
+
+def _gate(select: str, grant: str, confirmed: str | None) -> dict | None:
+    if type(grant) is not str or grant not in GRANTS:
+        raise WireError("expected an independent grant for this review")
+    if confirmed is not None and (type(confirmed) is not str or confirmed not in _FIELDS):
+        raise WireError("expected a confirmed selection or None")
+
+    if grant not in (select, "both"):
+        return dict(action="deny", reason="denied", changed=[])
+    if confirmed is None:
+        return dict(action="ask", reason="unconfirmed", changed=[])
+    if confirmed != select:
+        return dict(action="ask", reason="mismatch", changed=[])
+    return None
 
 
 def _prepare(
@@ -44,18 +59,76 @@ def _prepare(
     prefix = _pin(opening["digest"])
     if type(select) is not str or select not in _FIELDS:
         raise WireError("expected the original selection")
-    if type(grant) is not str or grant not in GRANTS:
-        raise WireError("expected an independent grant for this review")
-    if confirmed is not None and (type(confirmed) is not str or confirmed not in _FIELDS):
-        raise WireError("expected a confirmed selection or None")
-
-    if grant not in (select, "both"):
-        return dict(action="deny", reason="denied", changed=[])
-    if confirmed is None:
-        return dict(action="ask", reason="unconfirmed", changed=[])
-    if confirmed != select:
-        return dict(action="ask", reason="mismatch", changed=[])
+    held = _gate(select, grant, confirmed)
+    if held is not None:
+        return held
     return _Comparison(revision, original, prefix, baseline, select)
+
+
+_UPDATE_KEYS = _NOTE_KEYS | {"instance", "seen"}
+_CHECKPOINT_KEYS = {"grant", "confirmed", "revision", "digest", "tag"}
+
+
+@dataclass(frozen=True)
+class _Display:
+    """Trusted host display state. The tag detects a record attached to a different note."""
+
+    identity: tuple
+    grant: str
+    confirmed: str | None
+    seen: dict | None
+
+    def checkpoint(self, revision: int | None, digest: str | None) -> dict:
+        tag = _hash([*self.identity, self.grant, self.confirmed, revision, digest])
+        return dict(
+            grant=self.grant, confirmed=self.confirmed, revision=revision, digest=digest, tag=tag
+        )
+
+    def result(self, decision: dict, checkpoint: dict, advanced: bool) -> dict:
+        prior = self.seen
+        if decision["action"] == "retain":
+            attention = "clear"
+        elif (
+            prior is None
+            or self.grant != prior["grant"]
+            or self.confirmed != prior["confirmed"]
+            or advanced
+        ):
+            attention = "new"
+        else:
+            attention = "open"
+        return dict(**decision, attention=attention, checkpoint=checkpoint)
+
+
+def _display(key: str, instance: str, options: dict, seen: dict | None) -> _Display:
+    if type(instance) is not str or not NAME.fullmatch(instance):
+        raise WireError("expected a note instance ID")
+    opening = options["opening"].copy()
+    identity = (
+        "premisewire/review-display/1",
+        key,
+        instance,
+        opening,
+        options["baseline"],
+        options["select"],
+    )
+    if seen is not None:
+        if type(seen) is not dict or set(seen) != _CHECKPOINT_KEYS:
+            raise WireError("expected the previous display checkpoint or null")
+        seen = seen.copy()
+        grant, confirmed = seen["grant"], seen["confirmed"]
+        held = _gate(options["select"], grant, confirmed)
+        revision, digest = seen["revision"], seen["digest"]
+        if held is None:
+            if not opening["revision"] <= _revision(revision) <= MAX_SAMPLES:
+                raise WireError("display revision outside the review window")
+            _pin(digest)
+        elif revision is not None or digest is not None:
+            raise WireError("withheld display checkpoint cannot include a history position")
+        prior = _Display(identity, grant, confirmed, None)
+        if _pin(seen["tag"]) != prior.checkpoint(revision, digest)["tag"]:
+            raise WireError("display checkpoint does not match this note")
+    return _Display(identity, options["grant"], options["confirmed"], seen)
 
 
 class _History:
@@ -71,37 +144,66 @@ class _History:
             if pin is not None:
                 self.first_seen.setdefault(pin, i)
 
-    def compare(self, note: _Comparison) -> dict:
-        revision = note.revision
-        if revision > len(self.pins) or self.pins[revision - 1] != note.original:
-            raise WireError("the reviewed history is not a prefix of the authorized target")
+    def _prefix(self, revision: int, digest: str) -> None:
+        if revision > len(self.pins):
+            raise WireError("history is not a prefix of the authorized target")
         if revision not in self.prefixes:
             self.prefixes[revision] = _digest(self.case_id, self.pins[:revision])
-        if self.prefixes[revision] != note.prefix:
-            raise WireError("the reviewed history is not a prefix of the authorized target")
-        baseline = self.first_seen.get(note.baseline)
-        if baseline is None or baseline > revision:
-            raise WireError("original baseline missing from opening history")
-        if self.samples[-1] is None:
-            return dict(action="wait", reason="unavailable", changed=[])
-        later = self.samples[revision:]
-        if None in later:
-            return dict(action="ask", reason="interrupted", changed=[])
+        if self.prefixes[revision] != digest:
+            raise WireError("history is not a prefix of the authorized target")
+
+    def _changes(self, note: _Comparison, start: int) -> list[str] | None:
+        """Selected changes since a revision, or None for a gap in the interval."""
+        if start == len(self.pins):
+            return []
+        window = self.samples[start - 1 :]
+        if None in window:
+            return None
+        baseline = self.first_seen[note.baseline]
 
         def value(sample: dict, field: str):
             if field == "status":
                 return sample["status"]
-            # Compare currency against the same receipt throughout the interval.
+            # A later display never replaces the question's original receipt.
             return self.samples[baseline - 1]["receipt"] == sample["receipt"]
 
         changed = []
         for field in _FIELDS[note.select]:
-            initial = value(self.samples[revision - 1], field)
-            if any(value(step, field) != initial for step in later):
+            initial = value(window[0], field)
+            if any(value(step, field) != initial for step in window[1:]):
                 changed.append(field)
-        if changed:
-            return dict(action="ask", reason="changed", changed=changed)
-        return dict(action="retain", reason="unchanged", changed=[])
+        return changed
+
+    def compare(self, note: _Comparison, display: _Display | None = None) -> dict:
+        self._prefix(note.revision, note.prefix)
+        if self.pins[note.revision - 1] != note.original:
+            raise WireError("the reviewed history is not a prefix of the authorized target")
+        baseline = self.first_seen.get(note.baseline)
+        if baseline is None or baseline > note.revision:
+            raise WireError("original baseline missing from opening history")
+        changed = self._changes(note, note.revision)
+        if self.samples[-1] is None:
+            decision = dict(action="wait", reason="unavailable", changed=[])
+        elif changed is None:
+            decision = dict(action="ask", reason="interrupted", changed=[])
+        elif changed:
+            decision = dict(action="ask", reason="changed", changed=changed)
+        else:
+            decision = dict(action="retain", reason="unchanged", changed=[])
+
+        if display is None:
+            return decision
+        prior = display.seen
+        advanced = False
+        if prior is not None and prior["revision"] is not None:
+            self._prefix(prior["revision"], prior["digest"])
+            # Crossing either side of a gap requires attention even with identical endpoints.
+            recent = self._changes(note, prior["revision"])
+            advanced = recent is None or bool(recent)
+        revision = len(self.pins)
+        return display.result(
+            decision, display.checkpoint(revision, self.prefixes[revision]), advanced
+        )
 
 
 def _assess(load: Callable[[], _Message], *, case_id: str, expected: str, **options) -> dict:
@@ -143,7 +245,12 @@ def assess_review(
 
 
 def _batch(
-    load: Callable[[], _Message], *, case_id: str, expected: str, notes: list[dict]
+    load: Callable[[], _Message],
+    *,
+    case_id: str,
+    expected: str,
+    notes: list[dict],
+    updates: bool = False,
 ) -> list[dict]:
     _case(case_id)
     _pin(expected)
@@ -152,9 +259,10 @@ def _batch(
 
     # Validate every host record before invoking even a lazy file reader. Each
     # gated record is already a complete decision and never enters compare().
+    keys = _UPDATE_KEYS if updates else _NOTE_KEYS
     requests = {}
     for position, note in enumerate(notes, 1):
-        if type(note) is not dict or set(note) != _NOTE_KEYS:
+        if type(note) is not dict or set(note) != keys:
             raise WireError(f"invalid fields in review note {position}")
         options = note.copy()
         key = options.pop("id")
@@ -163,20 +271,26 @@ def _batch(
         if key in requests:
             raise WireError(f"duplicate review note ID {key}")
         try:
-            requests[key] = _prepare(case_id, **options)
+            if updates:
+                instance, seen = options.pop("instance"), options.pop("seen")
+            request = _prepare(case_id, **options)
+            display = _display(key, instance, options, seen) if updates else None
+            requests[key] = (request, display)
         except WireError as exc:
             raise WireError(f"review note {key}: {exc}") from exc
 
     history = None
     decisions = []
-    for key, request in requests.items():
+    for key, (request, display) in requests.items():
         if isinstance(request, _Comparison):
             if history is None:
                 history = _History(load(), case_id, expected)
             try:
-                request = history.compare(request)
+                request = history.compare(request, display)
             except WireError as exc:
                 raise WireError(f"review note {key}: {exc}") from exc
+        elif display is not None:
+            request = display.result(request, display.checkpoint(None, None), False)
         decisions.append(dict(id=key, **request))
     return decisions
 
@@ -190,3 +304,14 @@ def assess_reviews(feed: _Message, *, case_id: str, expected: str, notes: list[d
     notes lack permission or confirmation, the feed remains unread.
     """
     return _batch(lambda: feed, case_id=case_id, expected=expected, notes=notes)
+
+
+def review_updates(feed: _Message, *, case_id: str, expected: str, notes: list[dict]) -> list[dict]:
+    """Mark each unresolved item new or open relative to its last trusted display.
+
+    Supply the batch note plus an instance ID and seen (None on first display).
+    Save a returned checkpoint privately only after showing that row. The tag
+    binds it to the note and does not authenticate the host or prove delivery.
+    A withheld comparison cannot checkpoint any evidence. No state is written.
+    """
+    return _batch(lambda: feed, case_id=case_id, expected=expected, notes=notes, updates=True)

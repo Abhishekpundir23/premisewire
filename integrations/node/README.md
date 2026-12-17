@@ -634,3 +634,31 @@ console.log(JSON.stringify(rows));
 Use a dense array of 1 to 256 trusted host records. Keep grants, confirmations, openings and the target digest independent of incoming evidence. Use plain data objects for both review APIs. Version 0.29 checks all own keys of options, openings and note records, including symbols and non-enumerable properties. Extra keys cause an error.
 
 The function returns decisions in input order or throws without returning a partial queue. A mixed queue verifies the feed once and compares eligible notes only. If every note lacks permission or matching confirmation, the function skips feed verification. The example reads the files eagerly. See the [host contract](../../docs/review-batch.md#integrate-with-a-host) for the exact records and what each decision allows.
+
+## What changed since the last display?
+
+Use the files from [Replay R5 after R3](../../docs/review-updates.md#replay-r5-after-r3). In the same shell, run `export DESK_DIR="$d"` and execute the module below from the checkout with Node.js 22 or later.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { reviewUpdates } from './integrations/node/recheck.mjs';
+
+const read = file => readFileSync(join(process.env.DESK_DIR, file));
+const feed = read('feed.json');
+const notes = JSON.parse(read('notes.json').toString('utf8'));
+const caseId = 'desk';
+const expected = 'ad44f0ad1d74a2515f64a0640458485d2061a1df5dffea6d6913effe9269fdf1';
+const rows = reviewUpdates(feed, { caseId, expected, notes });
+console.log(JSON.stringify(rows));
+assert.deepEqual(rows.map(r => r.attention), ['new', 'open', 'new']);
+
+// Simulate the host confirming that all three rows were displayed.
+const shown = new Map(rows.map(r => [r.id, r.checkpoint]));
+const again = notes.map(n => ({ ...n, seen: shown.get(n.id) }));
+const repeat = reviewUpdates(feed, { caseId, expected, notes: again });
+assert.deepEqual(repeat.map(r => r.attention), ['open', 'open', 'open']);
+```
+
+Start a lifetime with a fresh `instance` and `seen: null`. Keep the checkpoint private. Save it separately for each reviewer and only after confirming that row's display. The CLI and Python accept the same checkpoints. See [what a checkpoint proves](../../docs/review-updates.md#what-a-checkpoint-proves), especially when access is withdrawn.

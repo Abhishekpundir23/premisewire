@@ -78,3 +78,7 @@ The result for each note has `id`, `action`, `reason` and `changed`. See the [de
 - A retained note may stay on file. No row authorizes sending an answer. The host still needs fresh evidence, permission and confirmation for a new turn. An offline snapshot can miss later events.
 
 The [comparison study](../experiments/review_batch/RESULTS.md) measures repeated checks, per-note independence and the cost of full-history verification.
+
+## Returning to the queue
+
+Use [review updates](review-updates.md) to distinguish an existing unresolved request from new activity since the last display. A recovery between two identical instructions can require another look.

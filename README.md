@@ -299,6 +299,16 @@ Open `review-desk.html` and compare **QA handoff** with **Archive entry**. Both 
 
 [Check a queue in Python or the CLI](docs/review-batch.md) · [Use Node.js](integrations/node/README.md#review-a-queue-of-notes) · [See timings and correctness checks](experiments/review_batch/RESULTS.md)
 
+## What changed since I last looked?
+
+```sh
+PYTHONPATH=src python3 -m examples.review_updates_demo > updates.html
+```
+
+Open `updates.html`. The checks failed at R3 and R5. The instruction **Review verdict** looks identical, but the build passed at R4. The release brief has new activity. The audit record only tracks the original receipt, which stayed obsolete. Its review remains open. Choose **Mark as seen** to see the difference between seeing a request and resolving it.
+
+[Integrate review updates](docs/review-updates.md) · [Use Node.js](integrations/node/README.md#what-changed-since-the-last-display) · [Compare four ways to flag updates](experiments/review_updates/RESULTS.md)
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -430,7 +440,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.29.0
+## Scope of v0.30.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

@@ -106,13 +106,18 @@ export function checkedReviewHistory(feed, { caseId, expected, openings }) {
   count(openings);
   const target = checkedFeed(packetText(feed), { caseId, expected });
   const prefixes = new Map();
-  for (const { opening, id } of openings) {
+  function prefix(revision) {
+    if (!prefixes.has(revision)) prefixes.set(revision, prefixHead(target, revision));
+    return prefixes.get(revision);
+  }
+  for (const { opening, id, seen } of openings) {
     const { revision } = opening;
-    if (revision <= target.samples.length && !prefixes.has(revision)) {
-      prefixes.set(revision, bounded(prefixHead(target, revision)));
-    }
-    if (bounded(opening) !== prefixes.get(revision)) {
+    if (revision > target.samples.length || bounded(opening) !== bounded(prefix(revision))) {
       throw new Error(id ? `Invalid opening for review note ${id}` : 'Invalid review opening');
+    }
+    if (seen && seen.revision !== null && (seen.revision > target.samples.length ||
+        prefix(seen.revision).digest !== seen.digest)) {
+      throw new Error(`Invalid display history for review note ${id}`);
     }
   }
   return target.samples;

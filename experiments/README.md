@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [review updates study](review_updates/RESULTS.md) compares four ways to flag activity across 198 simulated note displays. [Explore a missed recovery](../docs/review-updates.md) without closing an open note.
+
 The [batch review study](review_batch/RESULTS.md) checks 64 notes against job records, varies permissions and measures the cost of reading a shared history once. [Try the offline desk](../docs/review-batch.md) to inspect individual decisions.
 
 The [routing comparison](routing/RESULTS.md) tests two local models against the same review policy. Replay 2,688 recorded calls offline and inspect how answer order affected individual notes.
