@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.27.0
+## What works in 0.28.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -140,12 +140,16 @@ Across [31 short schedules](experiments/feed_delta/RESULTS.md), compressed updat
 
 Across [108 synthetic reviews](experiments/recheck/RESULTS.md), the checker matched a conventional calculation from job records. It kept 23 of 81 ordinary notes. Comparing only the endpoints missed two intervening changes. Keeping requested fields whenever both verdicts passed retained seven ineligible notes. The [offline demo](docs/recheck.md) separates changed evidence, recovered checks, missing confirmations and insufficient grants. These are decisions at the end of overlapping windows. Reviewer time remains unmeasured.
 
-## Next engineering experiments
-
 ### 27. Can small models choose a follow-up without exposing the wrong information?
 
-Freeze new histories, paraphrases and a split by run before inference. Compare two local models using raw job histories, selected field histories and checked guidance. Counterbalance answer order. Use a conventional calculation from job records as the reference. Score exact actions, unsafe retention, unnecessary questions, out-of-scope fields and invalid outputs separately. Track input tokens and latency. Keep models outside the authority path and compare them with simply following the deterministic recommendation.
+The [two-model study](experiments/routing/RESULTS.md) used 16 new synthetic runs, with 12 held out. On Qwen3 1.7B, supplying selected values saved 19.5% of prompt tokens and tied job records at 8 of 48 exact decisions. Both caused 39 unsafe keeps. Supplying the checked decision itself gave 10 exact decisions. The smaller model kept every held-out note. Most unrestricted first tokens from the larger model fell outside the seven-letter menu. Keep direct host control. Any later model study should first test the response format on separate development examples.
 
-### 28. Validate a paid pilot
+## Next engineering experiments
+
+### 28. Can a release desk check a queue of notes at once?
+
+A host may have many notes about one run. Today it has to revalidate the same history separately for each note. Compare a single offline batch with repeated individual checks and a direct calculation from job records. Require exact agreement on the original receipt, permission, confirmation and requested fields for each note. Measure time and peak memory by history length and queue size. Include mixed permissions, stale openings, interrupted histories and duplicate note identifiers. Check that an unrelated note cannot expand access. Keep the output read-only and issue no new answers.
+
+### 29. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

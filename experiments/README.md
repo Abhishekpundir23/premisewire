@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [routing comparison](routing/RESULTS.md) tests two local models against the same review policy. Replay 2,688 recorded calls offline and inspect how answer order affected individual notes.
+
 The [review study](recheck/RESULTS.md) compares six ways to decide whether an existing note needs follow-up across 108 synthetic reviews. The [offline walkthrough](../docs/recheck.md) shows why a passing rerun can still change the answer.
 
 The [incremental transfer study](feed_delta/RESULTS.md) accounts for compressed messages, replies and recovery across 36 schedules. [Explore the comparison](../docs/feed-delta.md) to see when sending new observations costs more than a complete history.

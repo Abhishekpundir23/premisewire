@@ -289,6 +289,18 @@ Open `recheck.html` and switch **Note covers** from **Verdict** to **First recei
 
 [Try the command line](docs/recheck.md) · [Compare six methods](experiments/recheck/RESULTS.md) · [Use Node.js](integrations/node/README.md#recheck-an-existing-note)
 
+## Can a model choose the right follow-up?
+
+In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
+
+```sh
+PYTHONPATH=src python3 -m experiments.routing.explorer > routing.html
+```
+
+Open `routing.html` to compare two models, inspect the evidence and move the answers between letters. Across 48 held-out notes, Qwen3 1.7B made eight exact decisions using job records and eight using selected fields. Supplying the checked decision raised its score to ten. The direct checker matched the job-based reference on all 48. Keep the [review decision](docs/recheck.md) under host control.
+
+[See the paired results and limits](experiments/routing/RESULTS.md) · [Replay the saved calls](experiments/routing/RESULTS.md#replay-without-models)
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -408,7 +420,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.27.0
+## Scope of v0.28.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
