@@ -277,6 +277,18 @@ Open `transfer.html` to vary the number of attempts, switch compression on or of
 
 [Send an update](docs/feed-delta.md) · [Inspect the measurements](experiments/feed_delta/RESULTS.md) · [Use Node.js](integrations/node/README.md#send-and-restore-a-run-delta)
 
+## Does a rerun require another review?
+
+If a check passes twice, a note about the verdict may still hold even when the evidence behind it has changed. A failure between those passes matters too.
+
+```sh
+PYTHONPATH=src python3 -m examples.recheck_demo > recheck.html
+```
+
+Open `recheck.html` and switch **Note covers** from **Verdict** to **First receipt**. In 81 synthetic reviews, checking the selected fields throughout the history kept 23 notes and flagged 58 for follow-up. Comparing just the endpoints missed two changes. This is guidance for an existing note. Any new answer needs fresh authorization.
+
+[Try the command line](docs/recheck.md) · [Compare six methods](experiments/recheck/RESULTS.md) · [Use Node.js](integrations/node/README.md#recheck-an-existing-note)
+
 ## Check an AI draft before sharing it
 
 Open **Review** in Studio. In the repair visit example, the assistant misread an inconclusive schedule update and a withdrawal. Set `scheduler:1` to **Unclear**, then set `scheduler:3` to **Withdraw** and choose `report:scheduler:2`. Either correction alone leaves the visit supported. Together they show the assignment is unknown. Check the target and save your choices to resume later or show a read-only summary to another agent.
@@ -396,7 +408,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.26.0
+## Scope of v0.27.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

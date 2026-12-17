@@ -91,6 +91,8 @@ The format is `premisewire/run-feed/1`. The canonical JSON object contains exact
 
 Save a verified feed locally and return the exact `observer head` object. The collector can then [send only the missing observations](feed-delta.md). The complete feed remains the reference for comparison and recovery.
 
+Save the head associated with a confirmed answer to [check later whether that note still holds](recheck.md). A later head cannot establish what the original reviewer saw.
+
 ## Operational limits
 
 - Use a new case in a local v2 tracked store. The first accepted feed adds an observer table and a trigger to this file. Manual publication and observer publication cannot take over each other's cases. Other cases and existing worker interfaces stay unchanged. V1 files are never upgraded.

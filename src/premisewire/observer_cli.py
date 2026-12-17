@@ -6,6 +6,8 @@ from .challenge_cli import _Once
 from .model import WireError
 from .observer import MAX_SAMPLES, NeedFullFeed, RunObserver, build_feed, feed_delta, restore_feed
 from .protocol import MAX_PACKET, canonical, decode
+from .recheck import _assess
+from .scope import _FIELDS, GRANTS
 
 
 def commands(parsers):
@@ -16,6 +18,7 @@ def commands(parsers):
         ("apply", "accept a prefix using an independently trusted digest"),
         ("head", "show the latest accepted revision and history digest"),
         ("delta", "send observations after an acknowledged history"),
+        ("recheck", "check whether a saved review needs another question"),
         ("restore", "reconstruct a complete target feed without publishing"),
         ("apply-delta", "check the cache and committed history before publishing a delta"),
     ):
@@ -25,14 +28,26 @@ def commands(parsers):
             parser.add_argument("files", nargs="+", help="capture files or JSON null for an outage")
         if op in ("head", "apply", "apply-delta"):
             parser.add_argument("database", help="local v2 tracked turn database")
-        if op in ("apply", "delta"):
+        if op in ("apply", "delta", "recheck"):
             parser.add_argument("feed", help="complete run feed JSON path or - for stdin")
+        if op == "recheck":
+            parser.add_argument(
+                "--opening", action=_Once, required=True, help="original observer head"
+            )
+            parser.add_argument(
+                "--baseline", action=_Once, required=True, help="original baseline fingerprint"
+            )
+            parser.add_argument("--select", action=_Once, required=True, choices=tuple(_FIELDS))
+            parser.add_argument("--grant", action=_Once, required=True, choices=GRANTS)
+            parser.add_argument(
+                "--confirmed", action=_Once, required=True, choices=(*_FIELDS, "missing")
+            )
         if op == "delta":
             parser.add_argument("--since", action=_Once, required=True, help="observer head file")
         if op in ("apply-delta", "restore"):
             parser.add_argument("delta", help="run delta JSON path or - for stdin")
             parser.add_argument("--base", action=_Once, required=True, help="cached full feed")
-        if op in ("apply", "apply-delta", "restore"):
+        if op in ("apply", "apply-delta", "restore", "recheck"):
             parser.add_argument(
                 "--expected", action=_Once, required=True, help="trusted target digest"
             )
@@ -72,6 +87,19 @@ def run(args, read_bytes):
         result = RunObserver(args.database).apply(
             read_bytes(args.feed), case_id=args.case, expected=args.expected
         )
+    elif args.operation == "recheck":
+        if args.opening == args.feed == "-":
+            raise WireError("only one input can use stdin")
+        result = _assess(
+            lambda: read_bytes(args.feed),
+            case_id=args.case,
+            expected=args.expected,
+            opening=decode(read_bytes(args.opening, 1024)),
+            baseline=args.baseline,
+            select=args.select,
+            grant=args.grant,
+            confirmed=None if args.confirmed == "missing" else args.confirmed,
+        )
     elif args.operation == "head":
         result = RunObserver(args.database).head(case_id=args.case)
     else:
@@ -81,4 +109,4 @@ def run(args, read_bytes):
             print(f"premisewire: {exc}", file=sys.stderr)
             return 3
     sys.stdout.buffer.write((canonical(result) + "\n").encode())
-    return 0
+    return int(args.operation == "recheck" and result["action"] != "retain")

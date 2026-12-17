@@ -584,3 +584,30 @@ assert.deepEqual(restoreRunFeed(wire, { base, caseId, expected }), target);
 ```
 
 The example uses a stateless reader to simulate an acknowledgement. In a live exchange the receiver should acknowledge only its committed head. `NeedFullFeed` indicates an absent or short cache. Treat other errors separately and keep the accepted evidence. The restored feed is the target of this packet, which can be older than the local head. The [Python authority](../../docs/feed-delta.md) controls publication.
+
+## Recheck an existing note
+
+Use a separately saved opening, original baseline fingerprint, target digest, comparison grant and caller confirmation. This example reconstructs the fixture opening. The result applies only to the existing note. See [the decision table](../../docs/recheck.md#what-the-host-can-do) before integrating it.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildRunFeed, verifyRunFeed } from './integrations/node/observer.mjs';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+import { assessReview } from './integrations/node/recheck.mjs';
+
+const caseId = 'parcel';
+const first = 'ae5f8d2994af23356c19fb2df5fc08303752cdde1cf3dfd42f5199c9830f7775';
+const expected = '3437df4ac91c8a2c97f3c6a481aeb97aeab036f48eae3af4222dcd2d2de48377';
+const samples = ['before', 'after'].map(name =>
+  JSON.parse(readFileSync('examples/rerun/' + name + '.json', 'utf8')));
+const base = buildRunFeed({ caseId, samples: samples.slice(0, 1) });
+const opening = verifyRunFeed(encodeChallenge(base), { caseId, expected: first });
+const result = assessReview(buildRunFeed({ caseId, samples }), {
+  baseline: '5b6e466b0ea75512d1c3e6a62343222f6ea92ed2e1f0ecf2c9511f182bd00a15',
+  caseId, expected, opening, select: 'both', confirmed: 'both', grant: 'both'
+});
+assert.deepEqual(result, { action: 'ask', changed: ['receipt_current', 'status'], reason: 'changed' });
+```
+
+The feed may be an object, canonical JSON string or UTF-8 bytes. Use `null` for an absent confirmation. A denied or unconfirmed comparison skips validation of the feed.
