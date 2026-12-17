@@ -662,3 +662,25 @@ assert.deepEqual(repeat.map(r => r.attention), ['open', 'open', 'open']);
 ```
 
 Start a lifetime with a fresh `instance` and `seen: null`. Keep the checkpoint private. Save it separately for each reviewer and only after confirming that row's display. The CLI and Python accept the same checkpoints. See [what a checkpoint proves](../../docs/review-updates.md#what-a-checkpoint-proves), especially when access is withdrawn.
+
+## Confirm displayed rows
+
+One Python or CLI worker prepares the queue. A Node.js worker on the same machine can confirm the subset the host has shown. Use a trusted local v2 store and Node.js with `node:sqlite` available. The example was tested on Node.js 22.18 and 26.5.
+
+Run [Confirm one row from the terminal](../../docs/review-desk.md#confirm-one-row-from-the-terminal) first. In the same shell, run `export DESK_DIR="$d"` and execute this module from the checkout.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { confirmDisplay } from './integrations/node/review-desk.mjs';
+
+const directory = process.env.DESK_DIR;
+const shown = JSON.parse(readFileSync(join(directory, 'shown.json'), 'utf8'));
+const result = confirmDisplay(join(directory, 'review.db'), {
+  caseId: 'desk', reviewer: 'mira', shown
+});
+assert.deepEqual(result, [{ id: 'brief', outcome: 'duplicate' }]);
+```
+
+The CLI already committed this ticket. A first confirmation would return `saved`. Provide a dense array of 1 to 256 objects with only `id` and `ticket`. Use the host's authenticated reviewer and case IDs. One unknown or stale ticket rejects the entire list. See [freshness and recovery](../../docs/review-desk.md#freshness-and-recovery) before retrying a failed request. The synchronous function can wait for the SQLite writer. Run it in a worker when that wait would block other requests.

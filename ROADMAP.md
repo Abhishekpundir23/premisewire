@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.30.0
+## What works in 0.31.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -20,6 +20,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A [review check](docs/recheck.md) in Python, Node.js and the CLI compares only the fields a note covered across every observation since it was written. It cannot issue a fresh answer.
 - A [release desk](docs/review-batch.md) checks up to 256 notes against one verified history. The CLI, Python and Node.js preserve separate permissions, confirmations and original receipts.
 - [Review updates](docs/review-updates.md) distinguish a repeat from fresh activity since each note was last shown. A trusted host can exchange display checkpoints between Python, Node.js and the CLI.
+- A [shared review desk](docs/review-desk.md) issues tickets for one reviewer and published build. Python, Node.js and the CLI confirm just the rows shown, including retries after a lost response.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
@@ -154,12 +155,16 @@ The [batch reader](experiments/review_batch/RESULTS.md) matched both repeated ca
 
 In a [comparison of four methods](experiments/review_updates/RESULTS.md), reading the interval caught all 70 updates and avoided 31 repeat flags across 126 simulated displays on existing histories. Comparing the instructions alone missed eight changes. On 72 additional scripted displays the interval matched all 35 updates, including changes after a recovery and changes to permissions. The checker assumes the host knows exactly which rows were shown.
 
-## Next engineering experiments
-
 ### 30. Can two workers remember only what a reviewer saw?
 
-A worker can prepare 20 rows while a reviewer sees just the first five. An older browser tab can acknowledge a stale snapshot after another tab has moved ahead. Test a local host that records confirmed displays per reviewer, case, note and lifetime against a trusted published history. Compare marking at preparation, overwriting on arrival and acknowledging only the rows actually displayed. Simulate dropped replies, retries, out-of-order acknowledgements, access withdrawal, stale heads, process interruption and a reused note ID. Count hidden changes, repeated flags and updates to the wrong reviewer separately. Keep review decisions read-only. Do not send notifications or assert that a displayed note was understood.
+Across [ten simulated schedules](experiments/review_desk/RESULTS.md), marking the full prepared queue hid 24 of 67 fresh flags. Accepting replies in arrival order missed one and wrote one display to the wrong reviewer. Confirming the displayed subset against the current publication and host metadata caught all 67. It repeated seven flags while confirmations were missing, pending or too late. The host still has to authenticate the reviewer and identify the rows shown.
 
-### 31. Validate a paid pilot
+## Next engineering experiments
+
+### 31. Can an agent explain a fresh flag to another agent?
+
+Today a host can distinguish a new event from a repeated request. The next question is which observation caused it. Compare the last two observations, a full job replay and a compact explanation of the first relevant transition since the previous display. Measure missed changes, irrelevant fields disclosed, message bytes and verification cost. Include a pass between two failures, two fields changing at different times, a prior obsolete receipt, an interruption, access changes and substituted display checkpoints. Require a second reader to validate the explanation against the independently trusted history and current grant. Never turn a display into a release authorization.
+
+### 32. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

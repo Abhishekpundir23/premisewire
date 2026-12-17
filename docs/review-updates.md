@@ -85,3 +85,7 @@ An eligible row must match its saved opening and any previous verified display p
 With insufficient permission or missing or mismatched confirmation, the reader skips evidence for that note. It returns a checkpoint with null revision and digest. If the entire queue is withheld, the CLI never opens the feed. During such a display the reader cannot validate a previous feed prefix. **Maintain a separate, monotonic [observer head](observer.md) across access changes.** When access returns, the withheld checkpoint alone cannot rule out a rollback to a point after the note's opening. Preserve the original opening, baseline and confirmed scope separately.
 
 The checker has no storage, delivery or acknowledgement side effects. The [four-policy comparison](../experiments/review_updates/RESULTS.md) measures repeated flags and missed activity under simulated displays.
+
+## Share confirmed displays between workers
+
+The [local review desk](review-desk.md) stores the last confirmed display for a reviewer in the existing observer database. Use it to confirm just the rows that reached the screen and reject late acknowledgements after a newer publication.

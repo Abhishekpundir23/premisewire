@@ -309,6 +309,16 @@ Open `updates.html`. The checks failed at R3 and R5. The instruction **Review ve
 
 [Integrate review updates](docs/review-updates.md) · [Use Node.js](integrations/node/README.md#what-changed-since-the-last-display) · [Compare four ways to flag updates](experiments/review_updates/RESULTS.md)
 
+## Which notes reached the screen?
+
+```sh
+PYTHONPATH=src python3 -m examples.review_desk_demo > desk.html
+```
+
+Open `desk.html`. Mira sees the first row of a three-note queue. The other two should still look new to her. Dev has his own display history. Try **Retry** after a lost response, **Recovery** after a passing rerun and **Late tab** to see an old acknowledgement rejected. The simulation runs locally and sends no notifications.
+
+[Use the shared review desk](docs/review-desk.md) · [Confirm from Node.js](integrations/node/README.md#confirm-displayed-rows) · [Compare three acknowledgement policies](experiments/review_desk/RESULTS.md)
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -440,7 +450,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.30.0
+## Scope of v0.31.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

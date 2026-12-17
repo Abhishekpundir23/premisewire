@@ -7,9 +7,11 @@ from .model import WireError
 from .observer import MAX_SAMPLES, NeedFullFeed, RunObserver, build_feed, feed_delta, restore_feed
 from .protocol import MAX_PACKET, canonical, decode
 from .recheck import _assess, _batch
+from .review_desk import ReviewDesk
 from .scope import _FIELDS, GRANTS
 
-_QUEUES = ("recheck-batch", "review-updates")
+_QUEUES = ("recheck-batch", "review-updates", "prepare-display")
+_DISPLAYS = ("prepare-display", "confirm-display")
 
 
 def commands(parsers):
@@ -23,6 +25,8 @@ def commands(parsers):
         ("recheck", "check whether a saved review needs another question"),
         ("recheck-batch", "review multiple saved notes against one history"),
         ("review-updates", "mark new and open items since each note was displayed"),
+        ("prepare-display", "prepare a review queue without marking it seen"),
+        ("confirm-display", "confirm the subset displayed to one reviewer"),
         ("restore", "reconstruct a complete target feed without publishing"),
         ("apply-delta", "check the cache and committed history before publishing a delta"),
     ):
@@ -30,7 +34,18 @@ def commands(parsers):
         parser.add_argument("--case", action=_Once, required=True)
         if op == "build":
             parser.add_argument("files", nargs="+", help="capture files or JSON null for an outage")
-        if op in ("head", "apply", "apply-delta"):
+        if op in _DISPLAYS:
+            parser.add_argument(
+                "--reviewer", action=_Once, required=True, help="trusted reviewer ID"
+            )
+        if op == "confirm-display":
+            parser.add_argument(
+                "--shown",
+                action=_Once,
+                required=True,
+                help="JSON array of shown IDs and tickets or - for stdin",
+            )
+        if op in ("head", "apply", "apply-delta", *_DISPLAYS):
             parser.add_argument("database", help="local v2 tracked turn database")
         if op in ("apply", "delta", "recheck", *_QUEUES):
             parser.add_argument("feed", help="complete run feed JSON path or - for stdin")
@@ -98,16 +113,24 @@ def run(args, read_bytes):
         result = RunObserver(args.database).apply(
             read_bytes(args.feed), case_id=args.case, expected=args.expected
         )
+    elif args.operation == "confirm-display":
+        result = ReviewDesk(args.database).confirm(
+            case_id=args.case, reviewer=args.reviewer, shown=decode(read_bytes(args.shown))
+        )
     elif args.operation in _QUEUES:
         if args.notes == args.feed == "-":
             raise WireError("only one input can use stdin")
-        result = _batch(
-            lambda: read_bytes(args.feed),
-            case_id=args.case,
-            expected=args.expected,
-            notes=decode(read_bytes(args.notes)),
-            updates=args.operation == "review-updates",
+        options = dict(
+            case_id=args.case, expected=args.expected, notes=decode(read_bytes(args.notes))
         )
+
+        def load():
+            return read_bytes(args.feed)
+
+        if args.operation == "prepare-display":
+            result = ReviewDesk(args.database)._prepare(load, reviewer=args.reviewer, **options)
+        else:
+            result = _batch(load, updates=args.operation == "review-updates", **options)
     elif args.operation == "recheck":
         if args.opening == args.feed == "-":
             raise WireError("only one input can use stdin")
