@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [historical reporting study](retelling/RESULTS.md) compares two local models on a timeline and an MCP result with a direct host template. [Render the checked event](../docs/review-report.md) and test what happens when a proposal invents a live verdict.
+
 The [review tool study](review_tool/RESULTS.md) compares individual MCP replies with a checked CLI queue and a calculation from job records. [Run the local server](../docs/review-tool.md) to inspect one pending note at a time.
 
 The [queue study](cause_queue/RESULTS.md) compares repeated explanation checks, a single shared history and local job calculations. [Try a duplicate delivery](../docs/cause-queue.md) across two reviewers who saw the same event.

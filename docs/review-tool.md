@@ -39,6 +39,8 @@ For a coding assistant, configure its trusted launcher with the absolute Python 
 
 ## Read the answer
 
+To compare a proposed report with a fresh check of the same tickets, use [the host report command](review-report.md). It keeps the first event separate from a live verdict.
+
 | Value | How to use it |
 | --- | --- |
 | `new` | Describe the event in `cause`. The event can be earlier than the latest observation. |

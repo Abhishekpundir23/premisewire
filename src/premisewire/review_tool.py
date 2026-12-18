@@ -82,7 +82,7 @@ class _ReviewTool:
         reviewer: str,
     ):
         if any(str(path) == "-" for path in (database, feed, pending, packets)):
-            raise WireError("observer mcp reserves stdin for protocol messages")
+            raise WireError("review data requires local files, stdin is reserved")
         _name(reviewer)
         records = decode(_read(Path(pending), 4096 * MAX_REVIEWS))
         if type(records) is not list or any(

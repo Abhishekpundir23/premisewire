@@ -355,6 +355,22 @@ The local MCP server accepts one note ID and returns the attention state and per
 
 [Connect a coding assistant](docs/review-tool.md) · [Node.js client](integrations/node/README.md#ask-why-one-review-changed-over-mcp) · [Compare with direct job records](experiments/review_tool/RESULTS.md)
 
+## Keep yesterday's correction separate from today's verdict
+
+A failure at revision 3 deserves a review even if revision 4 passed. Neither event proves that the live build passes. The host can [render the checked event](docs/review-report.md) and compare a proposed answer without displaying model text.
+
+```sh
+d="$(mktemp -d)"
+PYTHONPATH=src python3 examples/review_tool_demo.py --write-case "$d"
+PYTHONPATH=src python3 -m premisewire observer report "$d/feed.json" \
+  --database "$d/desk.db" --case reviewtool --reviewer mira --id brief \
+  --expected "$(cat "$d/expected.txt")" --pending "$d/pending.json" --packets "$d/packets.json"
+```
+
+In this example Mira saw the failure, so her report describes the recovery and asks for a separate current check. Add `--proposal -` to compare a JSON claim on stdin. The host rechecks the pinned tickets after reading it. A stale queue yields no report.
+
+In a [paired trial of two local models](experiments/retelling/RESULTS.md), neither model produced a fully correct claim on any of 48 held-out notes with either input. The direct template matched all 48 reference claims. Use the verified fields for the report.
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -486,7 +502,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.34.0
+## Scope of v0.35.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

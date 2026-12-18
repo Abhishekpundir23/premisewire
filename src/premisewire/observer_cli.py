@@ -33,6 +33,7 @@ def commands(parsers):
         ("explain-reviews", "explain an ordered queue against one verified feed"),
         ("verify-causes", "verify an entire queue of causes or reject it"),
         ("mcp", "serve one reviewer's pending explanations over read-only MCP stdio"),
+        ("report", "render one checked review and compare an optional proposed claim"),
         ("prepare-display", "prepare a review queue without marking it seen"),
         ("confirm-display", "confirm the subset displayed to one reviewer"),
         ("restore", "reconstruct a complete target feed without publishing"),
@@ -40,7 +41,7 @@ def commands(parsers):
     ):
         parser = ops.add_parser(op, help=description, allow_abbrev=False)
         parser.add_argument("--case", action=_Once, required=True)
-        if op == "mcp":
+        if op in ("mcp", "report"):
             parser.add_argument("feed", help="complete run feed file")
             for flag, help_text in (
                 ("expected", "trusted target digest"),
@@ -50,6 +51,11 @@ def commands(parsers):
                 ("packets", "canonical review cause array file"),
             ):
                 parser.add_argument("--" + flag, action=_Once, required=True, help=help_text)
+            if op == "report":
+                parser.add_argument("--id", action=_Once, required=True, help="host-selected note")
+                parser.add_argument(
+                    "--proposal", action=_Once, help="proposed claim JSON file or -"
+                )
             continue
         if op == "build":
             parser.add_argument("files", nargs="+", help="capture files or JSON null for an outage")
@@ -185,10 +191,10 @@ def _cause(args, read_bytes):
 
 
 def run(args, read_bytes):
-    if args.operation == "mcp":
-        from .review_tool import serve_reviews
+    if args.operation in ("mcp", "report"):
+        from .review_tool import _ReviewTool, serve_reviews
 
-        serve_reviews(
+        host = dict(
             feed=args.feed,
             database=args.database,
             pending=args.pending,
@@ -197,7 +203,22 @@ def run(args, read_bytes):
             expected=args.expected,
             reviewer=args.reviewer,
         )
-        return 0
+        if args.operation == "mcp":
+            serve_reviews(**host)
+            return 0
+
+        from .review_report import MAX_PROPOSAL, present_review
+
+        # Bind the ticket set before waiting for a model. A changed publication,
+        # confirmation or withdrawal during that wait must suppress the report.
+        tool = _ReviewTool(**host)
+        proposal = None
+        if args.proposal is not None:
+            proposal = read_bytes(args.proposal, MAX_PROPOSAL, allow_overflow=True)
+        row = tool.call("get_review_cause", {"id": args.id})
+        result = present_review(row, proposal=proposal)
+        sys.stdout.buffer.write((canonical(result) + "\n").encode())
+        return int(result["comparison"] in ("invalid", "mismatch"))
     if args.operation == "build":
         if len(args.files) > MAX_SAMPLES or args.files.count("-") > 1:
             raise WireError(f"expected at most {MAX_SAMPLES} files and at most one stdin")
