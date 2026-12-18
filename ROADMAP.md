@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.35.0
+## What works in 0.36.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -25,6 +25,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A trusted host can [check a queue of explanations](docs/cause-queue.md) against one build history in Python or Node.js. Each packet keeps its own context. If any result differs or a pending ticket changes during verification, the desk returns no rows.
 - A coding assistant can [ask why one note changed](docs/review-tool.md) over local MCP. Its host chooses a single reviewer and a fixed queue. The server rechecks the current tickets before and after reading evidence. Display confirmation stays with the host.
 - The host can [render the event and check a proposal](docs/review-report.md) against the pinned queue after waiting for a model. The checked text distinguishes the first event from the current build and never echoes the proposal.
+- The CLI, Python and Node.js can [read one changed field](docs/review-direction.md) from the first event a reviewer missed. The result preserves booleans, omits the old value and leaves the current verdict unverified.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
@@ -179,12 +180,16 @@ The [MCP study](experiments/review_tool/RESULTS.md) matched all 12 synthetic not
 
 Across [48 held-out notes](experiments/retelling/RESULTS.md), neither local model produced an exact claim with either the timeline or the checked MCP result. All 12 status changes supplied to Qwen3 1.7B through MCP yielded the correct revision but the earlier status as the proposed event. The direct template matched all 48 reference claims. The cause of the model error remains untested.
 
-## Next engineering experiments
-
 ### 35. Can named transition fields reduce direction errors?
 
-Isolate reading the destination of a change. Compare the same transitions encoded as ordered pairs, explicitly named before and after fields in both key orders, and a destination-only control. Hold vocabulary, instructions and scoring fixed. Use fresh balanced histories, reverse each transition, include receipt changes and compare the two local checkpoints with a deterministic reader. Count copied sources, wrong destinations, invalid answers and token cost. Keep the host responsible for freshness and the live-verdict boundary.
+With [matched reversals](experiments/direction/RESULTS.md), Qwen3 1.7B read both directions correctly on 3 of 18 held-out status pairs across both named key orders and 0 with arrays. Changing key order flipped correctness on 10 of 36 transitions. Even with the destination alone the model missed all six verified receipt expiries. Keep the wire stable and deliver values directly from the checked host.
 
-### 36. Validate a paid pilot
+## Next engineering experiments
+
+### 36. Can agents pass a reference to a correction without copying the answer?
+
+Let a drafting assistant place a reference in a report and have the receiving host resolve the selected field at delivery. Compare against copying literal values and a fixed host template. Bind each reference to its intended note, field and review context. Test swapped notes, false receipts, permission changes and updates during drafting across Python and Node.js. Count correct deliveries, wrong values released, withheld valid reports and bytes. Keep an independent host choice for the intended field so a valid reference to the wrong event cannot silently pass.
+
+### 37. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

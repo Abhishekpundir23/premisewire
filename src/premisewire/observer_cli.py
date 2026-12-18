@@ -15,6 +15,7 @@ _QUEUES = ("recheck-batch", "review-updates", "prepare-display")
 _CAUSE_BATCHES = ("explain-reviews", "verify-causes")
 _CAUSES = ("explain-review", "verify-cause", *_CAUSE_BATCHES)
 _DISPLAYS = ("prepare-display", "confirm-display")
+_REVIEW_READS = ("mcp", "report", "destination")
 
 
 def commands(parsers):
@@ -34,6 +35,7 @@ def commands(parsers):
         ("verify-causes", "verify an entire queue of causes or reject it"),
         ("mcp", "serve one reviewer's pending explanations over read-only MCP stdio"),
         ("report", "render one checked review and compare an optional proposed claim"),
+        ("destination", "read one field immediately after a verified review change"),
         ("prepare-display", "prepare a review queue without marking it seen"),
         ("confirm-display", "confirm the subset displayed to one reviewer"),
         ("restore", "reconstruct a complete target feed without publishing"),
@@ -41,7 +43,7 @@ def commands(parsers):
     ):
         parser = ops.add_parser(op, help=description, allow_abbrev=False)
         parser.add_argument("--case", action=_Once, required=True)
-        if op in ("mcp", "report"):
+        if op in _REVIEW_READS:
             parser.add_argument("feed", help="complete run feed file")
             for flag, help_text in (
                 ("expected", "trusted target digest"),
@@ -51,8 +53,13 @@ def commands(parsers):
                 ("packets", "canonical review cause array file"),
             ):
                 parser.add_argument("--" + flag, action=_Once, required=True, help=help_text)
-            if op == "report":
+            if op != "mcp":
                 parser.add_argument("--id", action=_Once, required=True, help="host-selected note")
+            if op == "destination":
+                parser.add_argument(
+                    "--field", action=_Once, required=True, choices=("status", "receipt_current")
+                )
+            if op == "report":
                 parser.add_argument(
                     "--proposal", action=_Once, help="proposed claim JSON file or -"
                 )
@@ -191,7 +198,7 @@ def _cause(args, read_bytes):
 
 
 def run(args, read_bytes):
-    if args.operation in ("mcp", "report"):
+    if args.operation in _REVIEW_READS:
         from .review_tool import _ReviewTool, serve_reviews
 
         host = dict(
@@ -213,13 +220,16 @@ def run(args, read_bytes):
         # confirmation or withdrawal during that wait must suppress the report.
         tool = _ReviewTool(**host)
         proposal = None
-        if args.proposal is not None:
+        if args.operation == "report" and args.proposal is not None:
             proposal = read_bytes(args.proposal, MAX_PROPOSAL, allow_overflow=True)
         row = tool.call("get_review_cause", {"id": args.id})
-        result = present_review(row, proposal=proposal)
-        sys.stdout.buffer.write((canonical(result) + "\n").encode())
-        return int(result["comparison"] in ("invalid", "mismatch"))
-    if args.operation == "build":
+        if args.operation == "destination":
+            from .review_direction import review_destination
+
+            result = review_destination(row, args.field)
+        else:
+            result = present_review(row, proposal=proposal)
+    elif args.operation == "build":
         if len(args.files) > MAX_SAMPLES or args.files.count("-") > 1:
             raise WireError(f"expected at most {MAX_SAMPLES} files and at most one stdin")
         remaining = MAX_PACKET
@@ -275,6 +285,8 @@ def run(args, read_bytes):
             print(f"premisewire: {exc}", file=sys.stderr)
             return 3
     sys.stdout.buffer.write((canonical(result) + "\n").encode())
+    if args.operation == "report":
+        return int(result["comparison"] in ("invalid", "mismatch"))
     if args.operation in _QUEUES:
         return int(any(row["action"] != "retain" for row in result))
     return int(args.operation == "recheck" and result["action"] != "retain")

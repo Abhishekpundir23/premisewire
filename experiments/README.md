@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [direction study](direction/RESULTS.md) reverses each status change and varies the order of JSON keys. Compare both local models with the [host reader](../docs/review-direction.md) on the same destinations.
+
 The [historical reporting study](retelling/RESULTS.md) compares two local models on a timeline and an MCP result with a direct host template. [Render the checked event](../docs/review-report.md) and test what happens when a proposal invents a live verdict.
 
 The [review tool study](review_tool/RESULTS.md) compares individual MCP replies with a checked CLI queue and a calculation from job records. [Run the local server](../docs/review-tool.md) to inspect one pending note at a time.

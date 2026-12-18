@@ -76,3 +76,5 @@ Supply a single UTF-8 JSON object of at most 512 bytes with exactly three keys. 
 The `now` field accepts `pass`, `fail` or `unverified`. Only `unverified` matches historical evidence. A recognized label paired with a wrong revision, an inappropriate null or an assertion about the live build yields `mismatch`. The check does not establish the truth of unrelated prose, the contents of a hidden note or the current state of the build.
 
 [See the paired model comparison](../experiments/retelling/RESULTS.md) for the difference between a parseable answer and a correct one.
+
+To fill a single cell in a table, [read one historical value](review-direction.md) under the same ticket checks.
