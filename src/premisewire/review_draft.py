@@ -9,7 +9,7 @@ from .review_refs import MAX_DRAFT, MAX_SLOTS, resolve_review_refs
 _TOKEN = re.compile(r"r1\.[A-Za-z0-9_-]{43}")
 
 
-def _compact(draft: str | bytes) -> bytes:
+def _parse(draft: str | bytes, *, model_json: bool) -> tuple[list[str], bytes]:
     if type(draft) not in (str, bytes) or len(draft) > MAX_DRAFT:
         raise WireError(f"expected at most {MAX_DRAFT} bytes of model output")
     try:
@@ -28,7 +28,13 @@ def _compact(draft: str | bytes) -> bytes:
     wire = canonical(refs).encode()
     if wire != data.translate(None, b" \r\n\t"):
         raise WireError("expected literal review references")
-    return wire
+    if not model_json and data.removesuffix(b"\n") != wire:
+        raise WireError("expected a canonical reference draft")
+    return refs, wire
+
+
+def _compact(draft: str | bytes) -> bytes:
+    return _parse(draft, model_json=True)[1]
 
 
 def resolve_model_refs(draft: str | bytes, slots: list[dict], **host) -> list[dict]:

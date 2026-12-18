@@ -414,6 +414,20 @@ Run `python3 -m examples.review_refs_demo > refs.html` in the same shell. Open t
 
 The [LangGraph replay](integrations/langgraph/README.md) pauses and resumes four versions of the same workflow. [Compare existing options](docs/alternatives.md) before choosing a handoff design.
 
+## Resume after a restart
+
+A drafting process can save only a selection from an approved menu. A second process verifies the saved bytes and the current queue. Continue in the shell above with a private POSIX directory. Here the writer selects the full menu.
+
+```sh
+pin="$(python3 -m premisewire observer save-draft --offered "$d/draft.json" \
+  --draft "$d/draft.json" --checkpoint "$d/paused")"
+read_review resume-refs --checkpoint "$d/paused" --digest "$pin"
+```
+
+Keep the digest in trusted job state. Retrying the same input is safe. A different draft cannot replace the file. In the [restart comparison](experiments/restart/RESULTS.md), a versioned SQLite lookup matched all 19 outcomes. The references avoided its private handle table. Both designs rely on the same fresh review data.
+
+[Try a changed queue](docs/review-checkpoint.md) · [Receive in Node.js](integrations/node/README.md#resume-a-python-checkpoint) · [Inspect SQLite workflow history](integrations/langgraph/README.md)
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -545,7 +559,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.37.0
+## Scope of v0.38.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

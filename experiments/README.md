@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [restart comparison](restart/RESULTS.md) launches separate writer and reader processes, changes the review while paused and tests whether a private handle registry is necessary. A [SQLite workflow replay](../integrations/langgraph/README.md) counts copies of answer fields left in storage.
+
 The [reference workflow](review_refs/RESULTS.md) tests 19 drafts against the receiving host's chosen fields. The [paired menu experiment](ref_copy/RESULTS.md) compares copying values, opaque references and local aliases with two small models.
 
 The [direction study](direction/RESULTS.md) reverses each status change and varies the order of JSON keys. Compare both local models with the [host reader](../docs/review-direction.md) on the same destinations.

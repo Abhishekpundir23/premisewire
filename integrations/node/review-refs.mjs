@@ -62,7 +62,7 @@ function body(bytes) {
   return bytes.at(-1) === 10 ? bytes.subarray(0, -1) : bytes;
 }
 
-function check(slots, host, issue) {
+function check(slots, host, issue, loadDraft) {
   const selected = selection(slots);
   try {
     if (!exact(host, keys)) throw unavailable();
@@ -71,6 +71,9 @@ function check(slots, host, issue) {
     const pending = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(wire));
     if (!wire.equals(Buffer.from(encodeChallenge(pending)))) throw unavailable();
 
+    // Pin the selection, host and ticket list before waiting for checkpoint I/O.
+    // Both desk transactions below must use those same tickets after the wait.
+    const draft = loadDraft?.();
     const queue = { caseId, expected, reviewer, pending };
     const reviews = pendingReviews(database, queue);
     const verified = verifyReviewCauses(read(packets, 256 * 1024), read(feed, 8 * 1024 * 1024),
@@ -88,7 +91,7 @@ function check(slots, host, issue) {
     }
     // Use a new transaction after file I/O. A single changed ticket cancels every slot.
     if (!isDeepStrictEqual(reviews, pendingReviews(database, queue))) throw unavailable();
-    return { refs, values };
+    return { refs, values, draft };
   } catch {
     // Keep private paths, ticket state and note membership out of errors.
     throw unavailable();
@@ -110,7 +113,14 @@ export function resolveReviewRefs(draft, slots, host) {
   if (!(typeof draft === 'string' || draft instanceof Uint8Array) ||
       Buffer.byteLength(draft) > 32768) throw new Error('Expected up to 32768 draft bytes');
   const wire = body(Buffer.from(draft));
-  const { refs, values } = check(slots, host, true);
-  if (!wire.equals(Buffer.from(encodeChallenge(refs)))) throw new Error('Review references differ');
+  return _resolveFromReader(() => wire, slots, host);
+}
+
+/** Internal adapter for a synchronous reader of compact bytes without a final LF. */
+export function _resolveFromReader(loadDraft, slots, host) {
+  const { refs, values, draft } = check(slots, host, true, loadDraft);
+  if (!Buffer.isBuffer(draft) || !Buffer.from(encodeChallenge(refs)).equals(draft)) {
+    throw new Error('Review references differ');
+  }
   return values;
 }

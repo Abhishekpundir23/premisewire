@@ -3,6 +3,7 @@
 import copy
 import sqlite3
 import unittest
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
@@ -245,7 +246,7 @@ class DeskTest(unittest.TestCase):
                 )
             self.assertEqual(path.exists(), path.name == "empty")
         rows = self.prepare()
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("UPDATE heads SET revision=revision+1 WHERE case_id='desk'")
         with self.assertRaises(WireError):
             self.prepare()
@@ -262,7 +263,7 @@ class DeskTest(unittest.TestCase):
         self.confirm(rows[::2])
         before = self.prepare(notes)
         self.assertEqual(labels(before), ["open", "new"] * 128)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db:
             data = canonical(db.execute("SELECT * FROM review_displays").fetchall())
         self.assertNotIn(self.samples[0]["sha"], data)
         self.assertNotIn("jobs", data)

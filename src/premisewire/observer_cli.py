@@ -15,13 +15,23 @@ _QUEUES = ("recheck-batch", "review-updates", "prepare-display")
 _CAUSE_BATCHES = ("explain-reviews", "verify-causes")
 _CAUSES = ("explain-review", "verify-cause", *_CAUSE_BATCHES)
 _DISPLAYS = ("prepare-display", "confirm-display")
-_REPORTS = ("refs", "resolve-refs", "values")
+_REPORTS = ("refs", "resolve-refs", "resume-refs", "values")
 _REVIEW_READS = ("mcp", "report", "destination", *_REPORTS)
 
 
 def commands(parsers):
     root = parsers.add_parser("observer", help="publish ordered GitHub capture histories offline")
     ops = root.add_subparsers(dest="operation", required=True)
+    save = ops.add_parser(
+        "save-draft", help="save a reference draft from a trusted menu", allow_abbrev=False
+    )
+    for flag, help_text in (
+        ("offered", "trusted menu of offered references"),
+        ("draft", "reference array file or -"),
+        ("checkpoint", "new checkpoint path in a private directory"),
+    ):
+        save.add_argument("--" + flag, action=_Once, required=True, help=help_text)
+    save.add_argument("--model-json", action="store_true", help="allow extra JSON spacing")
     for op, description in (
         ("build", "validate a trusted source history in collection order"),
         ("apply", "accept a prefix using an independently trusted digest"),
@@ -39,6 +49,7 @@ def commands(parsers):
         ("destination", "read one field immediately after a verified review change"),
         ("refs", "issue references for an ordered list of review fields"),
         ("resolve-refs", "verify a draft against the host's selection and fill every field"),
+        ("resume-refs", "check a saved draft and revalidate the whole report"),
         ("values", "fill a fixed review template without a draft"),
         ("prepare-display", "prepare a review queue without marking it seen"),
         ("confirm-display", "confirm the subset displayed to one reviewer"),
@@ -61,6 +72,11 @@ def commands(parsers):
                 parser.add_argument(
                     "--slots", action=_Once, required=True, help="host file of note and field pairs"
                 )
+                if op == "resume-refs":
+                    parser.add_argument("--checkpoint", action=_Once, required=True)
+                    parser.add_argument(
+                        "--digest", action=_Once, required=True, help="saved SHA-256"
+                    )
                 if op == "resolve-refs":
                     parser.add_argument(
                         "--draft", action=_Once, required=True, help="reference array file or -"
@@ -224,6 +240,10 @@ def _report(args, host, read_bytes):
         return review_values(slots, **host)
     if args.operation == "refs":
         return review_refs(slots, **host)
+    if args.operation == "resume-refs":
+        from .review_checkpoint import resume_review_refs
+
+        return resume_review_refs(args.checkpoint, args.digest, slots, **host)
     # Pin the host's selection and queue before waiting for the drafting agent.
     report = _Report(slots, **host)
     draft = read_bytes(args.draft, MAX_DRAFT)
@@ -235,6 +255,16 @@ def _report(args, host, read_bytes):
 
 
 def run(args, read_bytes):
+    if args.operation == "save-draft":
+        from .review_checkpoint import save_review_draft
+        from .review_refs import MAX_DRAFT
+
+        if args.offered == "-":
+            raise WireError("expected a trusted menu file")
+        offered = decode(read_bytes(args.offered, MAX_DRAFT))
+        draft = read_bytes(args.draft, MAX_DRAFT)
+        print(save_review_draft(args.checkpoint, draft, offered, model_json=args.model_json))
+        return 0
     if args.operation in _REVIEW_READS:
         from .review_tool import _ReviewTool, serve_reviews
 

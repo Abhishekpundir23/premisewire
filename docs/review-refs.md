@@ -35,6 +35,7 @@ Mira missed the recovery on Brief. The original receipt for Audit expired at rev
 
 - For a fixed layout, `read_review values` fills the report with no draft, model or reference traffic.
 - For a draft that crosses a process or waits for review, issue references. Each sender and receiver must have access to the same trusted case, publication digest, reviewer, pending tickets and cause packets. Only the trusted host sees those inputs. Refer to [review preparation](review-tool.md) for the file contract.
+- For a writer that can exit before delivery, [save a menu selection](review-checkpoint.md) in a private POSIX directory and retain its digest separately.
 - For model output that adds JSON spacing, use `read_review resolve-refs --draft "$d/draft.json" --model-json`. This optional adapter accepts spaces, tabs, CR and LF between JSON tokens. It rejects escape spellings, changes inside a token, extra keys, fences, trailing prose and reordered cells. It cannot infer which errors the model meant to correct.
 - For a free-form sentence use the [checked report](review-report.md). The reference resolver verifies an ordered list of cells. It says nothing about surrounding text, column labels, negation or the meaning of a message the drafter attaches. Keep rendering and the choice of recipients with the host.
 

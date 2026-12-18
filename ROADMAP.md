@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.37.0
+## What works in 0.38.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -26,6 +26,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A coding assistant can [ask why one note changed](docs/review-tool.md) over local MCP. Its host chooses a single reviewer and a fixed queue. The server rechecks the current tickets before and after reading evidence. Display confirmation stays with the host.
 - The host can [render the event and check a proposal](docs/review-report.md) against the pinned queue after waiting for a model. The checked text distinguishes the first event from the current build and never echoes the proposal.
 - The CLI, Python and Node.js can [read one changed field](docs/review-direction.md) from the first event a reviewer missed. The result preserves booleans, omits the old value and leaves the current verdict unverified.
+- A worker can [save a reference selection](docs/review-checkpoint.md) on a local POSIX filesystem. A restarted Python or Node.js receiver checks the file against a separate digest, then rechecks all pending tickets before releasing any fields.
 - A drafting agent can [pass opaque references](docs/review-refs.md) for up to 512 fields. Python and Node.js check the whole report against the receiving host's selection. The host can also fill a fixed template directly.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
@@ -191,14 +192,20 @@ Across [19 scripted reports](experiments/review_refs/RESULTS.md), checked refere
 
 In the [paired model study](experiments/ref_copy/RESULTS.md), Qwen3 1.7B placed an alias correctly in both orders on 8 of 12 held-out requests and a full reference on none under exact byte comparison. All 24 full references were intact inside pretty-printed JSON. An exploratory replay allowing only JSON spacing gave 12 of 12 pairs with full references and 11 with aliases. Neither method worked across both orders on the smaller checkpoint.
 
-## Next engineering experiments
-
 ### 37. Does checking a resumed draft help when the workflow restarts?
 
-Compare a workflow that reloads job records directly, a versioned lookup table and a PremiseWire handoff in separate processes. Save only the draft in a durable checkpoint, change permissions or rerun a job while paused, then restart. Include a replacement queue with identical values. Check which answers and private fields reach persisted state, false refusals, stale deliveries, bytes and recovery time. Test the spacing adapter on fresh prompts before relying on its replay result.
+In the [process comparison](experiments/restart/RESULTS.md) both a versioned lookup and a saved reference draft released all five valid reports and rejected 14 invalid ones. The fixed template delivered all 14 available reports. A [LangGraph SQLite replay](integrations/langgraph/README.md) found that checking literal copies on resume still left 36 explicit answer occurrences in the completed histories of five unavailable reports. The reference application stored zero explicit answers. These counts describe the application state we selected.
 
-### 38. Validate a paid pilot
+A [forced exit around publication](tests/test_review_checkpoint.py) left a private staging name that survives a successful retry. Include the whole job directory in retention policies. Replaying archived model drafts preserved all 224 direct decisions. Process recovery cannot repair a wrong field choice or truncated response.
 
-Use [the existing alternatives](docs/alternatives.md) to frame the baseline. In an [in-memory LangGraph run](integrations/langgraph/README.md) all 76 resumes succeeded. Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
+## Next engineering experiments
+
+### 38. Can the host recover its own intent and prevent duplicate delivery?
+
+The coordinator still retains the intended recipient, field order and independent digest while the workers restart. Test a host restart and a lost acknowledgement with an idempotent local recipient. Compare the existing [handoff](docs/handoff.md), an ordinary transactional outbox and a direct host read. Change access and rerun jobs before retries. Count duplicate effects, stale answers, lost valid deliveries, private data left in durable state and time to reconcile. Never let a resumed draft choose the recipient.
+
+### 39. Validate a paid pilot
+
+Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.

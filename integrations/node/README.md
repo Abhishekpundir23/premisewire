@@ -871,3 +871,46 @@ assert.throws(() => resolveReviewRefs(JSON.stringify([...refs].reverse()), slots
 Use 1 to 512 distinct note and field pairs in the host's chosen order. Each slot requires a change to that field at the first relevant event. A draft is a canonical JSON array of references, as a string or UTF-8 bytes, at most 32,768 bytes including one optional final line feed. Keep host paths, identity, digest, queue and tickets private. The pending file is a canonical array of 1 to 256 `{id, reviewer, ticket}` entries for the authenticated reviewer.
 
 Each call checks the published case and every pending ticket before and after verifying the evidence. The entire draft must match the freshly issued references. A swapped reference, a stale ticket elsewhere in the queue or a permission change recorded by the host can invalidate the report. On error, withhold every cell and ask the host to refresh. These synchronous calls never confirm a display. Check permission again if delivery is delayed. A reference cannot authorize a request or establish the current build state.
+
+## Resume a Python checkpoint
+
+Use [resumeReviewRefs](review-checkpoint.mjs) when the drafting process has exited. The trusted host supplies the checkpoint path, the digest saved separately at creation, the ordered selection and the current desk. This POSIX example uses the disposable `DESK_DIR` from [Pass a review by reference](#pass-a-review-by-reference). Python offers two fields. The draft selects only the second.
+
+```sh
+d="$DESK_DIR"
+echo '[{"id":"brief","field":"status"},{"id":"audit","field":"receipt_current"}]' > "$d/slots.json"
+python3 -m premisewire observer refs "$d/feed.json" \
+  --database "$d/desk.db" --case reviewtool --reviewer mira \
+  --expected "$(cat "$d/expected.txt")" --pending "$d/pending.json" \
+  --packets "$d/packets.json" --slots "$d/slots.json" > "$d/menu.json"
+DRAFT_PIN="$(
+  python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)[1:]))' < "$d/menu.json" |
+  python3 -m premisewire observer save-draft --offered "$d/menu.json" \
+    --draft - --checkpoint "$d/paused.json"
+)"
+export DRAFT_PIN
+```
+
+Start a new `node --input-type=module` process in that shell. This receiver expects the receipt field. The digest of the draft and the digest of the published evidence serve separate purposes.
+
+```js
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { resumeReviewRefs } from './integrations/node/review-checkpoint.mjs';
+
+const file = name => join(process.env.DESK_DIR, name);
+const host = {
+  caseId: 'reviewtool', reviewer: 'mira',
+  expected: readFileSync(file('expected.txt'), 'ascii').trim(),
+  feed: file('feed.json'), database: file('desk.db'),
+  pending: file('pending.json'), packets: file('packets.json')
+};
+const slots = [{ id: 'audit', field: 'receipt_current' }];
+const cells = resumeReviewRefs(file('paused.json'), process.env.DRAFT_PIN, slots, host);
+assert.deepEqual(cells, [
+  { id: 'audit', field: 'receipt_current', revision: 2, after: false, now: 'unverified' }
+]);
+```
+
+Keep the checkpoint in a private host directory. It must be a regular file of at most 32,768 bytes containing exactly the compact reference array without a final line feed. A symlink at the final path is rejected. Supply the lowercase SHA-256 hex digest from the save operation over a trusted channel. Deriving that digest from the resumed file would defeat the comparison. Matching bytes still require a fresh check of the whole queue. Withhold the report if the call throws. Repeating a successful read does not confirm a display or consume the draft.

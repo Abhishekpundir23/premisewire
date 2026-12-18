@@ -7,7 +7,7 @@ The naive copy path illustrates the consequences of skipping a local check.
 
 From the private checkout, provision an isolated Python 3.12 environment with
 langgraph==1.3.4 and langgraph-checkpoint==4.4.1 from PyPI. Run
-python -BI ../verification/verify_refs_langgraph.py
+python -BI integrations/langgraph/replay.py
 with an empty environment. The graph uses InMemorySaver. Deliveries go to a
 local test collector after resume. No model, remote service or deployment.
 
@@ -16,7 +16,6 @@ https://docs.langchain.com/oss/python/langgraph/persistence
 """
 
 # Activate the offline guard before importing either library.
-# ruff: noqa: E402
 import os
 import re
 import sys
@@ -53,6 +52,9 @@ class State(TypedDict):
 def paused_graph(saver, receiver=None):
     """No report, host path, tickets or delivery callback in graph channels."""
 
+    from langgraph.graph import END, START, StateGraph
+    from langgraph.types import interrupt
+
     def wait_for_host(state):
         go = interrupt("continue")
         assert go is True and receiver is not None
@@ -67,6 +69,10 @@ def paused_graph(saver, receiver=None):
 
 
 def deliver(method, draft, slots, host):
+    from premisewire import WireError, canonical
+    from premisewire.protocol import decode
+    from premisewire.review_refs import resolve_review_refs, review_values
+
     # The application selects its own resume policy. LangGraph runs all four.
     if method == "copy":
         return decode(draft)
@@ -82,6 +88,9 @@ def deliver(method, draft, slots, host):
 
 
 def drafts(case, sender):
+    from experiments import review_refs as study
+    from premisewire import canonical
+
     # Use the same typed answers and independent tokens as the non-graph trial.
     origin, refs = study._offers(sender)
     selection = case.draft or case.request
@@ -97,6 +106,8 @@ def drafts(case, sender):
 
 
 def inspect_pause(state, draft):
+    from premisewire.protocol import decode
+
     assert state.next == ("wait",) and state.values == dict(draft=draft)
     (prompt,) = state.interrupts
     assert prompt.value == "continue"
@@ -135,6 +146,12 @@ def inspect_history(saver, config, draft):
 
 
 def run(root):
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.types import Command
+
+    from experiments import review_refs as study
+    from premisewire import __version__, canonical
+
     # Cross-check policy outcomes against the separate deterministic study.
     expected = {r["id"]: r for r in study.benchmark(details=True)["details"]}
     details = []
@@ -229,7 +246,8 @@ def run(root):
     )
 
 
-if __name__ == "__main__":
+def configure(guard=offline):
+    """Install the experiment guard before importing the optional dependencies."""
     if not (__debug__ and sys.flags.isolated and sys.dont_write_bytecode):
         raise RuntimeError("Run with python -BI and assertions enabled")
     assert version("langgraph") == "1.3.4"
@@ -238,17 +256,14 @@ if __name__ == "__main__":
     for name in ("LANGSMITH_TRACING", "LANGCHAIN_TRACING", "LANGCHAIN_TRACING_V2"):
         os.environ[name] = "false"
 
-    sys.addaudithook(offline)
-    from langgraph.checkpoint.memory import InMemorySaver
-    from langgraph.graph import END, START, StateGraph
-    from langgraph.types import Command, interrupt
-
+    sys.addaudithook(guard)
     repo = Path(__file__).resolve().parents[2]
     sys.path[:0] = [str(repo / "src"), str(repo)]
-    from experiments import review_refs as study
-    from premisewire import WireError, __version__, canonical
-    from premisewire.protocol import decode
-    from premisewire.review_refs import resolve_review_refs, review_values
+
+
+if __name__ == "__main__":
+    configure()
+    from premisewire import canonical
 
     with TemporaryDirectory(prefix="refs-langgraph-") as tmp:
         print(canonical(run(Path(tmp))))
