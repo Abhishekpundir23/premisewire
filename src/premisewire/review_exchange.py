@@ -9,6 +9,7 @@ import re
 import secrets
 import sqlite3
 from collections.abc import Callable
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -268,9 +269,26 @@ class ReviewExchange:
             raise WireError(_ERROR)
         return True
 
+    @contextmanager
+    def _recipient_snapshot(self):
+        # A killed writer can leave a hot rollback journal. Only SQLite can
+        # recover it. Retry opening the snapshot once, never the operation
+        # itself or any confirmation callback.
+        with ExitStack() as stack:
+            try:
+                db = stack.enter_context(self._store._transaction(read_only=True))
+            except WireError as exc:
+                code = getattr(exc.__cause__, "sqlite_errorcode", None)
+                if code != sqlite3.SQLITE_READONLY_ROLLBACK:
+                    raise
+                with self._store._transaction():
+                    pass
+                db = stack.enter_context(self._store._transaction(read_only=True))
+            yield db
+
     def _get(self, request):
         _name(request)
-        with self._store._transaction(read_only=True) as db:
+        with self._recipient_snapshot() as db:
             return self._lookup(db, request)
 
     def receipt(self, request: str) -> dict:
@@ -286,7 +304,7 @@ class ReviewExchange:
         """Recipient. Insert one arrival or recover an exact earlier acceptance."""
         identifier = _identifier(message, encoding)
         _name(request)
-        with self._store._transaction(read_only=True) as db:
+        with self._recipient_snapshot() as db:
             saved = self._lookup(db, request)
             if saved is None:
                 self._active(db, request, identifier)
@@ -329,7 +347,7 @@ class ReviewExchange:
     def read(self, request: str, *, confirm: Confirm, **inputs) -> list[dict]:
         """Recipient. Check both authorities again. Never release historical answers."""
         _name(request)
-        with self._store._transaction(read_only=True) as db:
+        with self._recipient_snapshot() as db:
             saved = self._lookup(db, request)
             if saved is None:
                 raise WireError(_ERROR)
@@ -338,7 +356,7 @@ class ReviewExchange:
         if current.local() != saved[1]:
             raise WireError(_ERROR)
         self._confirm(saved[0], current, confirm)
-        with self._store._transaction(read_only=True) as db:
+        with self._recipient_snapshot() as db:
             if self._lookup(db, request) != saved:
                 raise WireError(_ERROR)
             self._active(db, request, saved[0])

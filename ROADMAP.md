@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.41.0
+## What works in 0.42.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -26,7 +26,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A coding assistant can [ask why one note changed](docs/review-tool.md) over local MCP. Its host chooses a single reviewer and a fixed queue. The server rechecks the current tickets before and after reading evidence. Display confirmation stays with the host.
 - The host can [render the event and check a proposal](docs/review-report.md) against the pinned queue after waiting for a model. The checked text distinguishes the first event from the current build and never echoes the proposal.
 - The CLI, Python and Node.js can [read one changed field](docs/review-direction.md) from the first event a reviewer missed. The result preserves booleans, omits the old value and leaves the current verdict unverified.
-- [Independent review desks](docs/review-exchange.md) can compare checked reports despite different local tickets. Python and Node.js producers support JSON and a single A2A artifact. A Python recipient can refuse withdrawn reports and preserve historical receipts.
+- [Independent review desks](docs/review-exchange.md) can compare checked reports despite different local tickets. Python and Node.js producers support JSON and a single A2A artifact. [Python and Node.js recipients](docs/review-receiver.md) can refuse withdrawn reports and recover each other’s historical receipts from the same local SQLite desk.
 - A Python producer can [queue withdrawals](docs/review-outbox.md) when its authority changes, recover outstanding recipients after restart and verify each reply against the original offer.
 - A host can [record one local review arrival](docs/review-delivery.md) per request and recover lost replies. Python and Node.js separate historical receipts from permission to open the report.
 - A worker can [save a reference selection](docs/review-checkpoint.md) on a local POSIX filesystem. A restarted Python or Node.js receiver checks the file against a separate digest, then rechecks all pending tickets before releasing any fields.
@@ -219,13 +219,19 @@ One producer change occurred after it prepared a reply and before that reply rea
 
 The [local cost comparison](experiments/withdrawals/COST.md) favored indexed withdrawals when only four of 512 offers changed and the host polled frequently. A single SQL query was quicker to list a change affecting all 512. The product trades extra work during issuance and permission changes for cheaper empty polls.
 
-## Next engineering experiments
-
 ### 41. Can an independent Node.js recipient still enforce a Python withdrawal?
 
-Use separate local authorities and exchange only the documented messages. Have a Python producer issue a JSON or A2A offer to a Node.js recipient. Interrupt the recipient before and after recording the withdrawal. Test a notice before first arrival, during an open read and after it returns. Verify that a reply for one route cannot clear another. Compare the released fields, durable receipts and refusal reasons to the Python receiver, keeping network delivery and authentication with the host. Keep this experiment offline.
+In [12 schedules per recipient and encoding](experiments/recipients/RESULTS.md), each recipient returned six current reports, withheld 16 and returned two stale reports in 24 attempts. A withdrawal during a live check stopped the read. Late delivery and routing to another task each exposed one first read. All second reads after withdrawal were withheld. The results matched for JSON and A2A.
 
-### 42. Validate a paid pilot
+[Process exit tests](tests/test_review_receiver_workers.py) interrupted Node before and after committing an arrival or withdrawal. The next worker recovered committed records and could retry interrupted operations. The [recipient guide](docs/review-receiver.md) covers switching between Python and Node at one local desk. Network delivery, peer identity and timeouts remain host responsibilities.
+
+## Next engineering experiments
+
+### 42. When can a reviewer keep a checked answer after an update?
+
+Measure how often a new workflow observation retires a report while the selected facts stay the same. Compare repeating the full review with asking only for changed evidence. Separate changes to the value, its proof and the reader’s permission. Count unnecessary requests, stale returns and transmitted bytes against a fresh computation. Require a new decision from both desks before issuing a replacement. Never revive a withdrawn offer or reuse an expired grant. Include a failed run that recovers between reads.
+
+### 43. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

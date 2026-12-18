@@ -42,11 +42,15 @@ function request(host, pending = false) {
   return { caseId, reviewer, tickets };
 }
 
-function publication(db, caseId) {
+export function _checkStore(db) {
   if (db.prepare('PRAGMA application_id').get().application_id !== application ||
       db.prepare('PRAGMA user_version').get().user_version !== 2) {
     throw new Error('Expected a PremiseWire turn store v2');
   }
+}
+
+function publication(db, caseId) {
+  _checkStore(db);
   const head = db.prepare(`
     SELECT revision, fingerprint, digest, pins FROM heads JOIN observer_streams USING(case_id)
     WHERE case_id=? AND typeof(revision)='integer'
@@ -105,7 +109,7 @@ function checkRow(row, caseId, id, head) {
   return note;
 }
 
-function databaseURL(path) {
+export function _databaseURL(path) {
   if (typeof path !== 'string' || ['', ':memory:', '-'].includes(path) || !statSync(path).isFile()) {
     throw new Error('Expected an existing local turn store');
   }
@@ -119,25 +123,10 @@ export function pendingReviews(path, host) {
 
 /** Internal guard for an arrival read in the final review transaction. */
 export function _pendingReviews(path, host, checkArrival) {
-  const { caseId, reviewer, tickets } = request(host, true);
-  const { expected } = host;
-  if (!pin(expected)) throw new Error('Expected a trusted publication digest');
-  const db = new DatabaseSync(databaseURL(path) + '?mode=ro', { readOnly: true });
+  const db = new DatabaseSync(_databaseURL(path) + '?mode=ro', { readOnly: true });
   try {
     db.exec('PRAGMA busy_timeout=5000; BEGIN');
-    const head = publication(db, caseId);
-    if (head.digest !== expected) throw new Error('Review publication changed');
-    const find = db.prepare(displayQuery + ' AND confirmed=0');
-    const reviews = [];
-    for (const [id, ticket] of tickets) {
-      const row = find.get(reviewer, caseId, id, ticket, expected);
-      const note = checkRow(row, caseId, id, head);
-      const seen = row.seen === null ? null : JSON.parse(row.seen);
-      if (row.seen !== null && (!seen || encodeChallenge(seen) !== row.seen)) {
-        throw new Error('Invalid prior display');
-      }
-      reviews.push({ reviewer, note: { ...note, seen } });
-    }
+    const reviews = _pendingSnapshot(db, host);
     checkArrival?.(db);
     db.exec('COMMIT');
     return reviews;
@@ -146,10 +135,31 @@ export function _pendingReviews(path, host, checkArrival) {
   }
 }
 
+/** Validate the pinned ticket set in the caller's open transaction. */
+export function _pendingSnapshot(db, host) {
+  const { caseId, reviewer, tickets } = request(host, true);
+  const { expected } = host;
+  if (!pin(expected)) throw new Error('Expected a trusted publication digest');
+  const head = publication(db, caseId);
+  if (head.digest !== expected) throw new Error('Review publication changed');
+  const find = db.prepare(displayQuery + ' AND confirmed=0');
+  const reviews = [];
+  for (const [id, ticket] of tickets) {
+    const row = find.get(reviewer, caseId, id, ticket, expected);
+    const note = checkRow(row, caseId, id, head);
+    const seen = row.seen === null ? null : JSON.parse(row.seen);
+    if (row.seen !== null && (!seen || encodeChallenge(seen) !== row.seen)) {
+      throw new Error('Invalid prior display');
+    }
+    reviews.push({ reviewer, note: { ...note, seen } });
+  }
+  return reviews;
+}
+
 /** Save or replay the current tickets for one authenticated reviewer and case. */
 export function confirmDisplay(path, host) {
   const { caseId, reviewer, tickets } = request(host);
-  const db = new DatabaseSync(databaseURL(path) + '?mode=rw');
+  const db = new DatabaseSync(_databaseURL(path) + '?mode=rw');
   try {
     db.exec('PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE');
     const head = publication(db, caseId);

@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [recipient comparison](recipients/RESULTS.md) runs the same 12 arrival, restart and withdrawal schedules with Python and Node.js, using JSON and A2A. [Replay a read interrupted by a withdrawal](../docs/review-receiver.md).
+
 The [withdrawal study](withdrawals/RESULTS.md) interrupts the producer before it can send corrections. [Compare polling costs](withdrawals/COST.md) or [replay the three recipients](../docs/review-outbox.md).
 
 The [independent desk comparison](exchange/RESULTS.md) sends a JSON offer or an A2A artifact between two processes. [Try a withdrawal](../docs/review-exchange.md) during a read or [run the SDK replay](../integrations/a2a/README.md) on a completed task.

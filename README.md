@@ -460,6 +460,17 @@ PYTHONPATH=src python3 -m examples.withdrawal_demo > withdrawals.html
 
 Open `withdrawals.html` to follow the lost reply and try a broken connection. In [12 local scenarios](experiments/withdrawals/RESULTS.md), both a custom application outbox and PremiseWire reached 21 of 22 affected tasks in two passes. Adding either to live checks reduced stale reads after known changes from seven to two. Both missed an update the producer never saw. [Compare the cost of polling and registration](experiments/withdrawals/COST.md).
 
+## Let a Node.js agent receive a Python review
+
+A build agent approves a read. Before its reply reaches the release agent, someone withdraws permission. Open `recipients.html` to change the order of delivery and compare Python and Node.js side by side.
+
+```sh
+PYTHONPATH=src python3 -m examples.receiver_pipe
+PYTHONPATH=src python3 -m examples.recipient_demo > recipients.html
+```
+
+Run these commands on macOS or Linux with Node.js and `node:sqlite`. In [12 local scenarios](experiments/recipients/RESULTS.md) both recipients made the same decisions with JSON and A2A. Both withheld a report when the withdrawal reached the intended task during the check. Both returned a stale report when the notice arrived late or went to another task. [Connect a recipient and recover after a worker exits](docs/review-receiver.md).
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -591,7 +602,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.41.0
+## Scope of v0.42.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

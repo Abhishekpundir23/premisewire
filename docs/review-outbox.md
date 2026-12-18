@@ -91,3 +91,5 @@ The first registered offer installs three tables and two triggers inside the pro
 - `review_outbox` retains the withdrawal sequence, sender, issue and acknowledgement state. Keep completed rows and receiver records to recognize duplicates. There is no automatic pruning. Back up and protect all authority data, including triggers and routing metadata, against loss and rollback.
 
 Only offers issued through this Python outbox are registered. Older offers, plain `ReviewExchange.offer` calls and standalone Node.js producers remain their hosts’ responsibility. The outbox tracks withdrawals. The host still owns initial offer delivery, receipt reconciliation and external effects. It cannot detect a change that the producer never received, authenticate a peer or establish a simultaneous snapshot across two machines.
+
+The [Node.js recipient](review-receiver.md) can accept these offers, check a report and acknowledge withdrawals using the same messages as Python.

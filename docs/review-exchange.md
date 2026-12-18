@@ -121,3 +121,5 @@ Run `python3 -m premisewire exchange --help` with `PYTHONPATH=src`. See [the com
 | `notice`, `withdraw` and `verify-withdrawal` | Generate a notice from the pinned offer, record it with `withdraw --notice -` and check the reply against the producer route with `verify-withdrawal --offer FILE --receipt -`. |
 
 Check the message type and final exit status. A failed live check can have emitted a probe before exiting with code 2. A probe is never a successful result. The host owns pipe timeouts and connection cleanup.
+
+The [Node.js recipient guide](review-receiver.md) covers a Python producer and independent Node.js readers, including recovery of arrivals and withdrawals across worker restarts.
