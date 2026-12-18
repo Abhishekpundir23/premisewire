@@ -1,4 +1,4 @@
-/** Confirm only the rows the trusted host actually displayed, in one SQLite transaction. */
+/** Read pending reviews or confirm the rows the trusted host actually displayed. */
 import { createHash } from 'node:crypto';
 import { realpathSync, statSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -16,20 +16,25 @@ function exact(value, keys) {
     Reflect.ownKeys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
 }
 
-// Snapshot the host inputs before taking the writer lock.
-function request(host) {
-  if (!exact(host, ['caseId', 'reviewer', 'shown'])) throw new Error('Expected a display confirmation');
-  const { caseId, reviewer, shown } = host;
-  const size = Array.isArray(shown) ? shown.length : 0;
+// Copy the host's selection before opening the database.
+function request(host, pending = false) {
+  const keys = pending ? ['caseId', 'reviewer', 'expected', 'pending'] : ['caseId', 'reviewer', 'shown'];
+  if (!exact(host, keys)) throw new Error('Expected a review desk request');
+  const { caseId, reviewer } = host;
+  const rows = pending ? host.pending : host.shown;
+  const size = Array.isArray(rows) ? rows.length : 0;
   if (!name(caseId) || !name(reviewer) || size < 1 || size > 256 ||
-      Reflect.ownKeys(shown).length !== size + 1) {
-    throw new Error('Expected a case, reviewer and 1 to 256 displayed rows');
+      Reflect.ownKeys(rows).length !== size + 1) {
+    throw new Error('Expected a case, reviewer and 1 to 256 review rows');
   }
+  const fields = pending ? ['reviewer', 'id', 'ticket'] : ['id', 'ticket'];
   const tickets = new Map();
   for (let i = 0; i < size; i++) {
-    if (!Object.hasOwn(shown, i)) throw new Error('Missing displayed row');
-    const row = shown[i];
-    if (!exact(row, ['id', 'ticket'])) throw new Error('Expected a display ID and ticket');
+    if (!Object.hasOwn(rows, i)) throw new Error('Missing review row');
+    const row = rows[i];
+    if (!exact(row, fields) || (pending && row.reviewer !== reviewer)) {
+      throw new Error('Expected a review ID and ticket for one reviewer');
+    }
     const { id, ticket } = row;
     if (!name(id) || !pin(ticket) || tickets.has(id)) throw new Error('Invalid or repeated display row');
     tickets.set(id, ticket);
@@ -88,15 +93,51 @@ function checkRow(row, caseId, id, head) {
       ![0, 1].includes(row.confirmed) || (row.confirmed === 1 && row.seen !== row.pending)) {
     throw new Error('Inconsistent display checkpoint');
   }
+  return note;
+}
+
+function databaseURL(path) {
+  if (typeof path !== 'string' || ['', ':memory:', '-'].includes(path) || !statSync(path).isFile()) {
+    throw new Error('Expected an existing local turn store');
+  }
+  return pathToFileURL(realpathSync.native(path)).href;
+}
+
+/** Private host state. Check once before and again after verifying the queue's evidence. */
+export function pendingReviews(path, host) {
+  const { caseId, reviewer, tickets } = request(host, true);
+  const { expected } = host;
+  if (!pin(expected)) throw new Error('Expected a trusted publication digest');
+  const db = new DatabaseSync(databaseURL(path) + '?mode=ro', { readOnly: true });
+  try {
+    db.exec('PRAGMA busy_timeout=5000; BEGIN');
+    const head = publication(db, caseId);
+    if (head.digest !== expected) throw new Error('Review publication changed');
+    const find = db.prepare(`
+      SELECT note, pending, seen, confirmed FROM review_displays
+      WHERE reviewer=? AND case_id=? AND note_id=? AND ticket=? AND digest=? AND confirmed=0
+    `);
+    const reviews = [];
+    for (const [id, ticket] of tickets) {
+      const row = find.get(reviewer, caseId, id, ticket, expected);
+      const note = checkRow(row, caseId, id, head);
+      const seen = row.seen === null ? null : JSON.parse(row.seen);
+      if (row.seen !== null && (!seen || encodeChallenge(seen) !== row.seen)) {
+        throw new Error('Invalid prior display');
+      }
+      reviews.push({ reviewer, note: { ...note, seen } });
+    }
+    db.exec('COMMIT');
+    return reviews;
+  } finally {
+    db.close();
+  }
 }
 
 /** Save or replay the current tickets for one authenticated reviewer and case. */
 export function confirmDisplay(path, host) {
   const { caseId, reviewer, tickets } = request(host);
-  if (typeof path !== 'string' || ['', ':memory:', '-'].includes(path) || !statSync(path).isFile()) {
-    throw new Error('Expected an existing local turn store');
-  }
-  const db = new DatabaseSync(pathToFileURL(realpathSync.native(path)).href + '?mode=rw');
+  const db = new DatabaseSync(databaseURL(path) + '?mode=rw');
   try {
     db.exec('PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE');
     const head = publication(db, caseId);

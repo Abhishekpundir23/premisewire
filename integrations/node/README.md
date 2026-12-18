@@ -830,3 +830,44 @@ assert.equal(reviewDestination(review, 'receipt_current').after, false);
 ```
 
 Select exactly `status` or `receipt_current`. The helper checks the entire change and returns only the selected destination, note ID, field name, event revision and `now: 'unverified'`. A missing field, malformed pair, gap, withheld comparison or review without a new change throws. The host still verifies the evidence, checks access at delivery and decides whether to request a live observation.
+
+## Pass a review by reference
+
+When a drafting assistant needs to place a fact in a report, give it an opaque reference to that fact. The receiving host chooses the slots independently and looks up their values again at delivery. If the host already knows the layout and no draft needs checking, call `reviewValues` directly.
+
+From the checkout, create a disposable desk with Python 3.11+ and PremiseWire installed.
+
+```sh
+export DESK_DIR="$(mktemp -d)"
+python3 -m examples.review_tool_demo --write-case "$DESK_DIR"
+```
+
+In the same shell, run this example with `node --input-type=module` and a Node.js build that provides `node:sqlite`. It checks Mira's recovery and the expiry of her original receipt.
+
+```js
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { reviewRefs, resolveReviewRefs, reviewValues } from './integrations/node/review-refs.mjs';
+
+const file = name => join(process.env.DESK_DIR, name);
+const host = {
+  caseId: 'reviewtool', reviewer: 'mira',
+  expected: 'f36c4d43cd0e4d478e9966214be75956b439ac90f3cf9927220c919e07db488e',
+  feed: file('feed.json'), database: file('desk.db'),
+  pending: file('pending.json'), packets: file('packets.json')
+};
+const slots = [{ id: 'brief', field: 'status' }, { id: 'audit', field: 'receipt_current' }];
+const refs = reviewRefs(slots, host);
+const draft = JSON.stringify(refs);
+const cells = resolveReviewRefs(draft, slots, host);
+assert.deepEqual(cells, [
+  { id: 'brief', field: 'status', revision: 3, after: 'supported', now: 'unverified' },
+  { id: 'audit', field: 'receipt_current', revision: 2, after: false, now: 'unverified' }
+]);
+assert.deepEqual(cells, reviewValues(slots, host));
+assert.throws(() => resolveReviewRefs(JSON.stringify([...refs].reverse()), slots, host));
+```
+
+Use 1 to 512 distinct note and field pairs in the host's chosen order. Each slot requires a change to that field at the first relevant event. A draft is a canonical JSON array of references, as a string or UTF-8 bytes, at most 32,768 bytes including one optional final line feed. Keep host paths, identity, digest, queue and tickets private. The pending file is a canonical array of 1 to 256 `{id, reviewer, ticket}` entries for the authenticated reviewer.
+
+Each call checks the published case and every pending ticket before and after verifying the evidence. The entire draft must match the freshly issued references. A swapped reference, a stale ticket elsewhere in the queue or a permission change recorded by the host can invalidate the report. On error, withhold every cell and ask the host to refresh. These synchronous calls never confirm a display. Check permission again if delivery is delayed. A reference cannot authorize a request or establish the current build state.

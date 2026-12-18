@@ -15,7 +15,8 @@ _QUEUES = ("recheck-batch", "review-updates", "prepare-display")
 _CAUSE_BATCHES = ("explain-reviews", "verify-causes")
 _CAUSES = ("explain-review", "verify-cause", *_CAUSE_BATCHES)
 _DISPLAYS = ("prepare-display", "confirm-display")
-_REVIEW_READS = ("mcp", "report", "destination")
+_REPORTS = ("refs", "resolve-refs", "values")
+_REVIEW_READS = ("mcp", "report", "destination", *_REPORTS)
 
 
 def commands(parsers):
@@ -36,6 +37,9 @@ def commands(parsers):
         ("mcp", "serve one reviewer's pending explanations over read-only MCP stdio"),
         ("report", "render one checked review and compare an optional proposed claim"),
         ("destination", "read one field immediately after a verified review change"),
+        ("refs", "issue references for an ordered list of review fields"),
+        ("resolve-refs", "verify a draft against the host's selection and fill every field"),
+        ("values", "fill a fixed review template without a draft"),
         ("prepare-display", "prepare a review queue without marking it seen"),
         ("confirm-display", "confirm the subset displayed to one reviewer"),
         ("restore", "reconstruct a complete target feed without publishing"),
@@ -53,7 +57,15 @@ def commands(parsers):
                 ("packets", "canonical review cause array file"),
             ):
                 parser.add_argument("--" + flag, action=_Once, required=True, help=help_text)
-            if op != "mcp":
+            if op in _REPORTS:
+                parser.add_argument(
+                    "--slots", action=_Once, required=True, help="host file of note and field pairs"
+                )
+                if op == "resolve-refs":
+                    parser.add_argument(
+                        "--draft", action=_Once, required=True, help="reference array file or -"
+                    )
+            if op in ("report", "destination"):
                 parser.add_argument("--id", action=_Once, required=True, help="host-selected note")
             if op == "destination":
                 parser.add_argument(
@@ -197,6 +209,21 @@ def _cause(args, read_bytes):
     return ReviewDesk(args.database)._using_pending(check, **host, pending=record)
 
 
+def _report(args, host, read_bytes):
+    from .review_refs import MAX_DRAFT, _Report, review_refs, review_values
+
+    if args.slots == "-":
+        raise WireError("expected a trusted selection file")
+    slots = decode(read_bytes(args.slots, 65536))
+    if args.operation == "values":
+        return review_values(slots, **host)
+    if args.operation == "refs":
+        return review_refs(slots, **host)
+    # Pin the host's selection and queue before waiting for the drafting agent.
+    report = _Report(slots, **host)
+    return report.resolve(read_bytes(args.draft, MAX_DRAFT))
+
+
 def run(args, read_bytes):
     if args.operation in _REVIEW_READS:
         from .review_tool import _ReviewTool, serve_reviews
@@ -212,6 +239,10 @@ def run(args, read_bytes):
         )
         if args.operation == "mcp":
             serve_reviews(**host)
+            return 0
+        if args.operation in _REPORTS:
+            result = _report(args, host, read_bytes)
+            sys.stdout.buffer.write((canonical(result) + "\n").encode())
             return 0
 
         from .review_report import MAX_PROPOSAL, present_review

@@ -6,7 +6,7 @@ from .challenge import _STATUSES
 from .mcp import Json, _serve, _Server, _tool
 from .model import WireError
 from .observer import MAX_SAMPLES
-from .protocol import MAX_PACKET, NAME, decode
+from .protocol import MAX_PACKET, NAME, canonical, decode
 from .recheck import MAX_REVIEWS, _name
 from .review_cause import MAX_CAUSES, _verify_many
 from .review_desk import ReviewDesk
@@ -69,7 +69,11 @@ def _read(path: Path, limit: int) -> bytes:
     return data
 
 
-class _ReviewTool:
+class _ReviewQueue:
+    """Pin the host's ticket list once. Each read rechecks the complete queue."""
+
+    _canonical_pending = False
+
     def __init__(
         self,
         *,
@@ -84,7 +88,10 @@ class _ReviewTool:
         if any(str(path) == "-" for path in (database, feed, pending, packets)):
             raise WireError("review data requires local files, stdin is reserved")
         _name(reviewer)
-        records = decode(_read(Path(pending), 4096 * MAX_REVIEWS))
+        raw = _read(Path(pending), 4096 * MAX_REVIEWS)
+        records = decode(raw)
+        if self._canonical_pending and raw.removesuffix(b"\n") != canonical(records).encode():
+            raise WireError("expected a canonical pending array")
         if type(records) is not list or any(
             type(row) is not dict or row.get("reviewer") != reviewer for row in records
         ):
@@ -94,10 +101,8 @@ class _ReviewTool:
         self._packets = Path(packets).absolute()
         # Pin membership once. A replaced file must never choose a new set of notes.
         self._pending = records
+        self._reviewer = reviewer
         self._host = dict(case_id=case_id, expected=expected)
-        self._checked()
-        self._index = {row["id"]: i for i, row in enumerate(records)}
-        self.tools = {_TOOL: _description()}
 
     def _checked(self) -> list[dict]:
         def check(reviews):
@@ -110,6 +115,14 @@ class _ReviewTool:
 
         # The desk checks every current ticket before and after unlocked file reads.
         return self._desk._using_pending_many(check, **self._host, pending=self._pending)
+
+
+class _ReviewTool(_ReviewQueue):
+    def __init__(self, **host):
+        super().__init__(**host)
+        self._checked()
+        self._index = {row["id"]: i for i, row in enumerate(self._pending)}
+        self.tools = {_TOOL: _description()}
 
     def call(self, name: str, args: Json) -> Json:
         key = args.get("id")
