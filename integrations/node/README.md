@@ -914,3 +914,55 @@ assert.deepEqual(cells, [
 ```
 
 Keep the checkpoint in a private host directory. It must be a regular file of at most 32,768 bytes containing exactly the compact reference array without a final line feed. A symlink at the final path is rejected. Supply the lowercase SHA-256 hex digest from the save operation over a trusted channel. Deriving that digest from the resumed file would defeat the comparison. Matching bytes still require a fresh check of the whole queue. Withhold the report if the call throws. Repeating a successful read does not confirm a display or consume the draft.
+
+## Recover a local review delivery
+
+Use [deliveryReceipt and readDelivery](review-delivery.mjs) when a trusted host has already recorded an arrival in its local review database. The receipt answers whether that request arrived. Opening the report independently checks today's evidence and access. Neither operation changes the desk, acknowledges the arrival or confirms display.
+
+This POSIX example uses a disposable desk from the checkout. Python records the arrival and discards the reply to simulate a lost acknowledgement. The host keeps the original case, authenticated reviewer and request ID.
+
+```sh
+export PYTHONPATH=src
+export DELIVERY_DIR="$(mktemp -d)"
+d="$DELIVERY_DIR"
+python3 -m examples.review_tool_demo --write-case "$d"
+echo '[{"id":"audit","field":"receipt_current"}]' > "$d/slots"
+python3 -m premisewire observer refs "$d/feed.json" \
+  --database "$d/desk.db" --case reviewtool --reviewer mira \
+  --expected "$(cat "$d/expected.txt")" --pending "$d/pending.json" \
+  --packets "$d/packets.json" --slots "$d/slots" > "$d/menu"
+pin="$(python3 -m premisewire observer save-draft --offered "$d/menu" \
+  --draft "$d/menu" --checkpoint "$d/paused")"
+python3 -m premisewire delivery enqueue "$d/desk.db" --request report-7 \
+  --case reviewtool --reviewer mira --slots "$d/slots" \
+  --expected "$(cat "$d/expected.txt")" --digest "$pin" > /dev/null
+python3 -m premisewire delivery deliver "$d/desk.db" --request report-7 \
+  --case reviewtool --reviewer mira --checkpoint "$d/paused" --feed "$d/feed.json" \
+  --pending "$d/pending.json" --packets "$d/packets.json" > /dev/null
+```
+
+In the same shell start a new `node --input-type=module` process with `node:sqlite`. The receiver recovers the original field selection and both digests from SQLite.
+
+```js
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { deliveryReceipt, readDelivery } from './integrations/node/review-delivery.mjs';
+
+const file = name => join(process.env.DELIVERY_DIR, name);
+const route = { database: file('desk.db'), caseId: 'reviewtool', reviewer: 'mira' };
+const receipt = deliveryReceipt('report-7', route);
+assert.equal(receipt.format, 'premisewire/review-arrival/1');
+assert.equal(receipt.request, 'report-7');
+assert.match(receipt.id, /^[0-9a-f]{64}$/);
+assert.throws(() => deliveryReceipt('report-7', { ...route, reviewer: 'jo' }));
+
+const cells = readDelivery('report-7', {
+  ...route, checkpoint: file('paused'), feed: file('feed.json'),
+  pending: file('pending.json'), packets: file('packets.json')
+});
+assert.deepEqual(cells, [
+  { id: 'audit', field: 'receipt_current', revision: 2, after: false, now: 'unverified' }
+]);
+```
+
+Use the historical receipt only for reconciling an existing arrival. A permission change, confirmed ticket or missing checkpoint can prevent a read while the receipt remains available. Withhold every field on error. Obtain all paths, routing and identity from the trusted host. These readers rely on a private, intact local authority. They cannot authenticate a database or prove an external effect.

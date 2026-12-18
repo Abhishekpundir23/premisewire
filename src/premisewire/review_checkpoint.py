@@ -88,6 +88,12 @@ def save_review_draft(
 
 def resume_review_refs(path: str | Path, digest: str, slots: list[dict], **host) -> list[dict]:
     """Check a saved draft against an independent digest and a fresh, host-selected queue."""
+    cells, _ = _resume(path, digest, slots, **host)
+    return cells
+
+
+def _resume(path, digest, slots, **host) -> tuple[list[dict], list[dict]]:
+    """Keep the exact checked tickets for a host that must commit an arrival."""
     if type(digest) is not str or not re.fullmatch("[0-9a-f]{64}", digest):
         raise WireError(_UNAVAILABLE)
     try:
@@ -95,6 +101,6 @@ def resume_review_refs(path: str | Path, digest: str, slots: list[dict], **host)
         wire = _read(_file(path))
         if sha256(wire).hexdigest() != digest:
             raise WireError(_UNAVAILABLE)
-        return report.resolve(wire)
+        return report.resolve(wire), report._pending
     except (WireError, OSError):
         raise WireError(_UNAVAILABLE) from None

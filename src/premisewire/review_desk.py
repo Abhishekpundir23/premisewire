@@ -115,6 +115,41 @@ def _save(db, row, reviewer, case_id, note, digest, checkpoint, seen):
     return ticket
 
 
+def _tickets(pending: list[dict]) -> dict[tuple[str, str], str]:
+    _size(pending)
+    tickets = {}
+    for item in pending:
+        if type(item) is not dict or set(item) != {"reviewer", "id", "ticket"}:
+            raise WireError("expected a reviewer, pending note ID and ticket")
+        key = _name(item["reviewer"]), _name(item["id"])
+        if key in tickets:
+            raise WireError("duplicate reviewer and note ID")
+        tickets[key] = _pin(item["ticket"])
+    return tickets
+
+
+def _pending_snapshot(
+    db: sqlite3.Connection, case_id: str, expected: str, tickets: dict[tuple[str, str], str]
+) -> list[dict]:
+    """Check the pinned ticket set inside the caller's authority transaction."""
+    pins, digest = _published(db, case_id)
+    if digest != expected:
+        raise WireError("expected the current published history")
+    reviews = []
+    for (reviewer, key), ticket in tickets.items():
+        row = _slot(db, reviewer, case_id, key)
+        if row is None or row["confirmed"] or row["ticket"] != ticket or row["digest"] != digest:
+            raise WireError("expected a current unconfirmed ticket")
+        note, request = _stored(row)
+        display = _display_for(note, None)
+        position = (len(pins), digest) if isinstance(request, _Comparison) else (None, None)
+        if canonical(display.checkpoint(*position)) != row["pending"]:
+            raise WireError("invalid pending display checkpoint")
+        previous = decode(row["seen"]) if row["seen"] is not None else None
+        reviews.append(dict(reviewer=reviewer, note=dict(note, seen=previous)))
+    return reviews
+
+
 class ReviewDesk:
     """One trusted local host sharing an existing v2 RunObserver store.
 
@@ -200,41 +235,11 @@ class ReviewDesk:
         """Read all pending rows together on both sides of the unlocked verification."""
         _case(case_id)
         _pin(expected)
-        _size(pending)
-        tickets = {}
-        for item in pending:
-            if type(item) is not dict or set(item) != {"reviewer", "id", "ticket"}:
-                raise WireError("expected a reviewer, pending note ID and ticket")
-            key = _name(item["reviewer"]), _name(item["id"])
-            if key in tickets:
-                raise WireError("duplicate reviewer and note ID")
-            tickets[key] = _pin(item["ticket"])
+        tickets = _tickets(pending)
 
         def snapshot():
             with self._store._transaction(read_only=True) as db:
-                pins, digest = _published(db, case_id)
-                if digest != expected:
-                    raise WireError("expected the current published history")
-                reviews = []
-                for (reviewer, key), ticket in tickets.items():
-                    row = _slot(db, reviewer, case_id, key)
-                    if (
-                        row is None
-                        or row["confirmed"]
-                        or row["ticket"] != ticket
-                        or row["digest"] != digest
-                    ):
-                        raise WireError("expected a current unconfirmed ticket")
-                    note, request = _stored(row)
-                    display = _display_for(note, None)
-                    position = (
-                        (len(pins), digest) if isinstance(request, _Comparison) else (None, None)
-                    )
-                    if canonical(display.checkpoint(*position)) != row["pending"]:
-                        raise WireError("invalid pending display checkpoint")
-                    previous = decode(row["seen"]) if row["seen"] is not None else None
-                    reviews.append(dict(reviewer=reviewer, note=dict(note, seen=previous)))
-                return reviews
+                return _pending_snapshot(db, case_id, expected, tickets)
 
         reviews = snapshot()
         result = operation(reviews)

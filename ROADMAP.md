@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.38.0
+## What works in 0.39.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -26,6 +26,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A coding assistant can [ask why one note changed](docs/review-tool.md) over local MCP. Its host chooses a single reviewer and a fixed queue. The server rechecks the current tickets before and after reading evidence. Display confirmation stays with the host.
 - The host can [render the event and check a proposal](docs/review-report.md) against the pinned queue after waiting for a model. The checked text distinguishes the first event from the current build and never echoes the proposal.
 - The CLI, Python and Node.js can [read one changed field](docs/review-direction.md) from the first event a reviewer missed. The result preserves booleans, omits the old value and leaves the current verdict unverified.
+- A host can [record one local review arrival](docs/review-delivery.md) per request and recover lost replies. Python and Node.js separate historical receipts from permission to open the report.
 - A worker can [save a reference selection](docs/review-checkpoint.md) on a local POSIX filesystem. A restarted Python or Node.js receiver checks the file against a separate digest, then rechecks all pending tickets before releasing any fields.
 - A drafting agent can [pass opaque references](docs/review-refs.md) for up to 512 fields. Python and Node.js check the whole report against the receiving host's selection. The host can also fill a fixed template directly.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
@@ -198,13 +199,19 @@ In the [process comparison](experiments/restart/RESULTS.md) both a versioned loo
 
 A [forced exit around publication](tests/test_review_checkpoint.py) left a private staging name that survives a successful retry. Include the whole job directory in retention policies. Replaying archived model drafts preserved all 224 direct decisions. Process recovery cannot repair a wrong field choice or truncated response.
 
-## Next engineering experiments
-
 ### 38. Can the host recover its own intent and prevent duplicate delivery?
 
-The coordinator still retains the intended recipient, field order and independent digest while the workers restart. Test a host restart and a lost acknowledgement with an idempotent local recipient. Compare the existing [handoff](docs/handoff.md), an ordinary transactional outbox and a direct host read. Change access and rerun jobs before retries. Count duplicate effects, stale answers, lost valid deliveries, private data left in durable state and time to reconcile. Never let a resumed draft choose the recipient.
+A [local coordinator and an application outbox](experiments/delivery/RESULTS.md) each committed eight eligible arrivals once, recovered all five lost replies and withheld every stale read. The application recovered receipts slightly faster. Neither implementation retained explicit answer markers in the new rows. Both retained private routing data for every request.
 
-### 39. Validate a paid pilot
+In [three controlled interleavings](experiments/delivery/contention.md), the coordinator let a correction commit during a draft read and withheld the pending arrival. The application held its writer lock through the read and accepted before the change. [Worker tests](tests/test_review_delivery_workers.py) exercise competing processes and abrupt exits. The guarantee ends at a local row in the shared review database.
+
+## Next engineering experiments
+
+### 39. Can independent agents reconcile a review after their stores diverge?
+
+Test one producer and one independent recipient with separate review databases and no shared filesystem. Let a receiver verify the same report through an Agent2Agent artifact and through a minimal JSON message. Compare with a direct lookup at the receiver and the existing [two-service handoff](docs/handoff.md). Exercise lost receipts, delayed corrections on either side, repeated or reordered messages and an unavailable producer. State which party authenticates the request and how each learns the newest revision. Measure incorrect and withheld reports, duplicate arrivals, private fields crossing the boundary and bytes exchanged. Keep the experiment local and use synthetic evidence.
+
+### 40. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

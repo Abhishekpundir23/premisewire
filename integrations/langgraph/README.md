@@ -36,6 +36,20 @@ The writer saved each nonempty draft in two serialized checkpoints and one write
 
 Each timing range spans three medians of 19 `invoke` calls, including the local delivery check. Case order rotates which policy runs first. Starting the new receiver, opening all four databases, preparing and resuming 76 graphs, collecting results and exiting took 0.996–1.005 seconds per batch. These local timings include no network round trips. The coordinator had already read the files, so filesystem caches may be warm. The experiment used Python 3.12.13, SQLite 3.53.4 and PremiseWire 0.38.0 on one Mac. It measures orderly process restarts. A crash during a delivery, retry handling and external side effects remain untested here.
 
+## What if the worker exits just after delivery?
+
+The [delivery experiment](delivery.py) tests three application designs inside the same version of LangGraph with the SQLite checkpointer and synchronous durability. Each graph stores one request ID. Its delivery node commits a local inbox entry outside the workflow database. We stop the process immediately after that commit, before the node returns. A new process reopens each graph and resumes the pending node with no new input.
+
+| Code inside the node | Resumed nodes | Total arrivals for five requests | Reports readable on retry |
+| --- | ---: | ---: | ---: |
+| Check the file and append after every successful read | 5 | 6 | 1 |
+| [Application outbox](../../experiments/delivery/outbox.py) | 5 | 5 | 1 |
+| [ReviewDelivery](../../docs/review-delivery.md) | 5 | 5 | 1 |
+
+LangGraph resumed all 15 pending nodes. Resuming each completed graph once more did not call the node again. The unconditional append repeated a committed write on the unchanged review. Both durable queues recovered the original arrival and closed the sender's request. All three implementations checked the same saved draft and withheld all four unavailable reports after revocation, a build change, a ticket confirmation or deletion of the draft. The [broader study](../../experiments/delivery/RESULTS.md) also includes a direct reader that can skip the draft.
+
+A workflow checkpoint and the inbox here live in different SQLite files. The workflow cannot tell from its own state whether the interrupted node committed the separate inbox write. For this use case, either durable recipient works. These observations describe one interruption point using synthetic inputs on a single machine. They measure no external message delivery, remote service or framework failure rate.
+
 ## Reproduce
 
 This optional test runs separately from the dependency-free wheel. From the project root use a dedicated Python 3.12 environment. Package installation needs access to a package index or a local cache. The replay uses no model or remote service.
@@ -47,11 +61,14 @@ python3.12 -m venv "$d/env"
 env -i PATH="$PATH" HOME="$d" TMPDIR="$d" "$d/env/bin/python" -BI integrations/langgraph/replay.py
 ```
 
-For the restart test add the [SQLite backend](https://pypi.org/project/langgraph-checkpoint-sqlite/). Use the same environment and working directory.
+For both process tests add the [SQLite backend](https://pypi.org/project/langgraph-checkpoint-sqlite/). Use the same environment and working directory.
 
 ```sh
 "$d/env/bin/python" -m pip install langgraph==1.3.4 langgraph-checkpoint==4.4.1 langgraph-checkpoint-sqlite==3.2.0
 env -i PATH="$PATH" HOME="$d" TMPDIR="$d" "$d/env/bin/python" -BI integrations/langgraph/restart.py
+env -i PATH="$PATH" HOME="$d" TMPDIR="$d" "$d/env/bin/python" -BI integrations/langgraph/delivery.py
 ```
 
-Both experiments check package versions, disable tracing and use disposable synthetic desks. The SQLite script enables strict MessagePack decoding. It emits a JSON report with counts, sizes and timing samples. Compare outcomes and draft counts across repetitions. Timing and serialization overhead vary. The in-memory report remains deterministic. With Python 3.12.13 and PremiseWire 0.38.0 its canonical output including LF had SHA-256 `05f0567ec67bae1d01042c091e704b22299b6dd54a3d5ba5de5932ae395bcf0b`.
+All three experiments check package versions, disable tracing and use disposable synthetic desks. Both SQLite scripts enable strict MessagePack decoding. The restart experiment emits a JSON report with counts, sizes and timing samples. Compare outcomes and draft counts across repetitions. Timing and serialization overhead vary. The in-memory report remains deterministic. With Python 3.12.13 and PremiseWire 0.38.0 its canonical output including LF had SHA-256 `05f0567ec67bae1d01042c091e704b22299b6dd54a3d5ba5de5932ae395bcf0b`.
+
+The delivery experiment requires a POSIX filesystem and deliberately exits 15 disposable worker processes. Each process must exit at the expected point. The coordinator checks the committed row counts, the pending and completed node states and every read. With Python 3.12.13 and PremiseWire 0.39.0, its canonical output including LF had SHA-256 `63ec154ffaea2f4d20b78f1fb60d0dadcfba248dee9933b877915d67417106bd`.

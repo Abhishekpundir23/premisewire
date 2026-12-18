@@ -428,6 +428,12 @@ Keep the digest in trusted job state. Retrying the same input is safe. A differe
 
 [Try a changed queue](docs/review-checkpoint.md) · [Receive in Node.js](integrations/node/README.md#resume-a-python-checkpoint) · [Inspect SQLite workflow history](integrations/langgraph/README.md)
 
+## Recover a lost delivery reply
+
+A worker deposits a report in a local review inbox, then exits before the sender learns it arrived. The sender can recover the receipt without depositing a second copy. If someone revokes access in the meantime, the receiver can still verify that the report arrived but cannot reopen the answers. Both workers must share one trusted SQLite review database.
+
+[Run the lost reply example](docs/review-delivery.md) · [Read in Node.js](integrations/node/README.md#recover-a-local-review-delivery) · [Compare an ordinary outbox](experiments/delivery/RESULTS.md)
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -559,7 +565,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.38.0
+## Scope of v0.39.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

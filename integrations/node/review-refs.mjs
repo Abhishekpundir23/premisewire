@@ -4,7 +4,7 @@ import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { encodeChallenge } from './challenge.mjs';
 import { verifyReviewCauses } from './review-cause.mjs';
-import { pendingReviews } from './review-desk.mjs';
+import { _pendingReviews, pendingReviews } from './review-desk.mjs';
 import { reviewDestination } from './review-direction.mjs';
 
 const keys = ['caseId', 'expected', 'reviewer', 'database', 'feed', 'packets', 'pending'];
@@ -62,7 +62,7 @@ function body(bytes) {
   return bytes.at(-1) === 10 ? bytes.subarray(0, -1) : bytes;
 }
 
-function check(slots, host, issue, loadDraft) {
+function check(slots, host, issue, loadDraft, checkArrival) {
   const selected = selection(slots);
   try {
     if (!exact(host, keys)) throw unavailable();
@@ -90,7 +90,9 @@ function check(slots, host, issue, loadDraft) {
       refs = values.map(value => 'r1.' + hash(['premisewire/review-ref/1', context, value], 'base64url'));
     }
     // Use a new transaction after file I/O. A single changed ticket cancels every slot.
-    if (!isDeepStrictEqual(reviews, pendingReviews(database, queue))) throw unavailable();
+    if (!isDeepStrictEqual(reviews, _pendingReviews(database, queue, checkArrival))) {
+      throw unavailable();
+    }
     return { refs, values, draft };
   } catch {
     // Keep private paths, ticket state and note membership out of errors.
@@ -117,8 +119,8 @@ export function resolveReviewRefs(draft, slots, host) {
 }
 
 /** Internal adapter for a synchronous reader of compact bytes without a final LF. */
-export function _resolveFromReader(loadDraft, slots, host) {
-  const { refs, values, draft } = check(slots, host, true, loadDraft);
+export function _resolveFromReader(loadDraft, slots, host, checkArrival) {
+  const { refs, values, draft } = check(slots, host, true, loadDraft, checkArrival);
   if (!Buffer.isBuffer(draft) || !Buffer.from(encodeChallenge(refs)).equals(draft)) {
     throw new Error('Review references differ');
   }

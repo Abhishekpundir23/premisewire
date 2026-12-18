@@ -29,7 +29,7 @@ from .store import Replica
 from .temporal import assess_acceptance
 from .transition import explain_transition
 
-__version__ = "0.38.0"
+__version__ = "0.39.0"
 
 __all__ = [
     "Replica",

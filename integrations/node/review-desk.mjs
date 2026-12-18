@@ -50,6 +50,7 @@ function publication(db, caseId) {
   const head = db.prepare(`
     SELECT revision, fingerprint, digest, pins FROM heads JOIN observer_streams USING(case_id)
     WHERE case_id=? AND typeof(revision)='integer'
+      AND instr(pins || digest || coalesce(fingerprint, ''), char(0)) = 0
   `).get(caseId);
   if (!head) throw new Error('Missing observed history');
   const pins = JSON.parse(head.pins);
@@ -61,6 +62,14 @@ function publication(db, caseId) {
   }
   return { ...head, pins };
 }
+
+// Node 22 can truncate SQLite text at a NUL. Reject it in SQLite for both
+// display operations and the publication above. The first display has no seen row.
+const displayQuery = `
+  SELECT note, pending, seen, confirmed FROM review_displays
+  WHERE reviewer=? AND case_id=? AND note_id=? AND ticket=? AND digest=?
+    AND instr(note || pending || coalesce(seen, ''), char(0)) = 0
+`;
 
 // A withheld display checkpoints access only. The ticket itself always belongs
 // to a specific publication, including when that publication records an outage.
@@ -105,6 +114,11 @@ function databaseURL(path) {
 
 /** Private host state. Check once before and again after verifying the queue's evidence. */
 export function pendingReviews(path, host) {
+  return _pendingReviews(path, host);
+}
+
+/** Internal guard for an arrival read in the final review transaction. */
+export function _pendingReviews(path, host, checkArrival) {
   const { caseId, reviewer, tickets } = request(host, true);
   const { expected } = host;
   if (!pin(expected)) throw new Error('Expected a trusted publication digest');
@@ -113,10 +127,7 @@ export function pendingReviews(path, host) {
     db.exec('PRAGMA busy_timeout=5000; BEGIN');
     const head = publication(db, caseId);
     if (head.digest !== expected) throw new Error('Review publication changed');
-    const find = db.prepare(`
-      SELECT note, pending, seen, confirmed FROM review_displays
-      WHERE reviewer=? AND case_id=? AND note_id=? AND ticket=? AND digest=? AND confirmed=0
-    `);
+    const find = db.prepare(displayQuery + ' AND confirmed=0');
     const reviews = [];
     for (const [id, ticket] of tickets) {
       const row = find.get(reviewer, caseId, id, ticket, expected);
@@ -127,6 +138,7 @@ export function pendingReviews(path, host) {
       }
       reviews.push({ reviewer, note: { ...note, seen } });
     }
+    checkArrival?.(db);
     db.exec('COMMIT');
     return reviews;
   } finally {
@@ -141,10 +153,7 @@ export function confirmDisplay(path, host) {
   try {
     db.exec('PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; BEGIN IMMEDIATE');
     const head = publication(db, caseId);
-    const find = db.prepare(`
-      SELECT note, pending, seen, confirmed FROM review_displays
-      WHERE reviewer=? AND case_id=? AND note_id=? AND ticket=? AND digest=?
-    `);
+    const find = db.prepare(displayQuery);
     const save = db.prepare(`
       UPDATE review_displays SET seen=pending, confirmed=1
       WHERE reviewer=? AND case_id=? AND note_id=? AND ticket=? AND digest=? AND confirmed=0

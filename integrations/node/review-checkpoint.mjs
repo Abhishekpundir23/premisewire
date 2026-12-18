@@ -26,13 +26,18 @@ function checkpoint(path) {
 }
 
 export function resumeReviewRefs(path, digest, slots, host) {
+  return _resumeReviewRefs(path, digest, slots, host);
+}
+
+/** Internal variant for a receiver that must also recheck its inbox entry. */
+export function _resumeReviewRefs(path, digest, slots, host, checkArrival) {
   try {
     if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest)) throw new Error();
     return _resolveFromReader(() => {
       const bytes = checkpoint(path);
       if (createHash('sha256').update(bytes).digest('hex') !== digest) throw new Error();
       return bytes;
-    }, slots, host);
+    }, slots, host, checkArrival);
   } catch {
     throw new Error('Review unavailable. Ask the host to refresh the review.');
   }

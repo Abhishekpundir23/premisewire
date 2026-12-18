@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [delivery comparison](delivery/RESULTS.md) tests lost receipts across three processes. A [second writer](delivery/contention.md) attempts a correction during checkpoint I/O. [Try it locally](../docs/review-delivery.md) with a reviewer whose queue changes after arrival.
+
 The [restart comparison](restart/RESULTS.md) launches separate writer and reader processes, changes the review while paused and tests whether a private handle registry is necessary. A [SQLite workflow replay](../integrations/langgraph/README.md) counts copies of answer fields left in storage.
 
 The [reference workflow](review_refs/RESULTS.md) tests 19 drafts against the receiving host's chosen fields. The [paired menu experiment](ref_copy/RESULTS.md) compares copying values, opaque references and local aliases with two small models.
