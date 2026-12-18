@@ -767,3 +767,43 @@ Supply a dense array of 1 to 256 entries with exactly `reviewer` and `note`. Eac
 The wire is a canonical JSON array of the ordinary v1 cause packets in host order. Send UTF-8 bytes or a string up to 262,144 bytes including one optional final line feed. Derive the expected membership, order, grants and prior displays independently on the receiving host. Any disagreement rejects the entire array. A valid array can be verified again while the host state is unchanged. Verification leaves displays untouched.
 
 Keep the complete array between trusted hosts authorized for every entry. Give each reviewer only their own results. Recheck permissions before delivery.
+
+## Ask why one review changed over MCP
+
+The [review client](review-tool.mjs) runs one local Python server for one reviewer. With PremiseWire installed for Python 3.11+ and Node.js 22 or later, create a disposable review from the repository root.
+
+```sh
+export DESK_DIR="$(mktemp -d)"
+python3 -m examples.review_tool_demo --write-case "$DESK_DIR"
+```
+
+In the same shell, run this module with `node --input-type=module`. Mira saw the failed build at revision 2. The next build passed. The handoff has no grant to inspect either field.
+
+```js
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { openReviewTool } from './integrations/node/review-tool.mjs';
+
+const file = name => join(process.env.DESK_DIR, name);
+const tool = await openReviewTool({
+  python: 'python3', caseId: 'reviewtool', reviewer: 'mira',
+  expected: 'f36c4d43cd0e4d478e9966214be75956b439ac90f3cf9927220c919e07db488e',
+  feed: file('feed.json'), database: file('desk.db'),
+  pending: file('pending.json'), packets: file('packets.json')
+});
+try {
+  assert.deepEqual(await tool.get('brief'), {
+    id: 'brief', attention: 'new',
+    cause: { kind: 'change', revision: 3, fields: { status: ['refuted', 'supported'] } }
+  });
+  assert.deepEqual(await tool.get('handoff'), {
+    id: 'handoff', attention: 'new', cause: { kind: 'withheld' }
+  });
+} finally {
+  await tool.close();
+}
+```
+
+The trusted host authenticates the reviewer, supplies all launch options and gives the assistant only the permitted note IDs. Each ID in the pinned queue is queryable. Keep paths, tickets and the publication digest private. Use a trusted interpreter and environment. The client checks tool discovery and response shape. The Python server verifies the evidence and all pending tickets on each lookup.
+
+Await one `get(id)` at a time. An unknown ID, a stale ticket anywhere in the queue, unavailable required evidence or a failed request rejects the promise. Treat that as unavailable and ask the host to refresh the review. A withheld result is a valid answer. No lookup confirms a display or approves a release.

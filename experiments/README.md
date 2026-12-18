@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [review tool study](review_tool/RESULTS.md) compares individual MCP replies with a checked CLI queue and a calculation from job records. [Run the local server](../docs/review-tool.md) to inspect one pending note at a time.
+
 The [queue study](cause_queue/RESULTS.md) compares repeated explanation checks, a single shared history and local job calculations. [Try a duplicate delivery](../docs/cause-queue.md) across two reviewers who saw the same event.
 
 The [review cause study](review_cause/RESULTS.md) compares the first relevant change with the last two observations, the selected interval and a replay of all required jobs. [Explore a handoff](../docs/review-cause.md) with different permissions and previous displays.

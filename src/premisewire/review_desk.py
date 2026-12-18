@@ -211,7 +211,7 @@ class ReviewDesk:
             tickets[key] = _pin(item["ticket"])
 
         def snapshot():
-            with self._store._transaction() as db:
+            with self._store._transaction(read_only=True) as db:
                 pins, digest = _published(db, case_id)
                 if digest != expected:
                     raise WireError("expected the current published history")

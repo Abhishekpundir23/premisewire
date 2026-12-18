@@ -32,6 +32,7 @@ def commands(parsers):
         ("verify-cause", "recompute a review explanation against independent evidence"),
         ("explain-reviews", "explain an ordered queue against one verified feed"),
         ("verify-causes", "verify an entire queue of causes or reject it"),
+        ("mcp", "serve one reviewer's pending explanations over read-only MCP stdio"),
         ("prepare-display", "prepare a review queue without marking it seen"),
         ("confirm-display", "confirm the subset displayed to one reviewer"),
         ("restore", "reconstruct a complete target feed without publishing"),
@@ -39,6 +40,17 @@ def commands(parsers):
     ):
         parser = ops.add_parser(op, help=description, allow_abbrev=False)
         parser.add_argument("--case", action=_Once, required=True)
+        if op == "mcp":
+            parser.add_argument("feed", help="complete run feed file")
+            for flag, help_text in (
+                ("expected", "trusted target digest"),
+                ("reviewer", "authenticated reviewer ID"),
+                ("database", "existing local v2 store"),
+                ("pending", "private file of pending tickets for this reviewer"),
+                ("packets", "canonical review cause array file"),
+            ):
+                parser.add_argument("--" + flag, action=_Once, required=True, help=help_text)
+            continue
         if op == "build":
             parser.add_argument("files", nargs="+", help="capture files or JSON null for an outage")
         if op in _CAUSES:
@@ -173,6 +185,19 @@ def _cause(args, read_bytes):
 
 
 def run(args, read_bytes):
+    if args.operation == "mcp":
+        from .review_tool import serve_reviews
+
+        serve_reviews(
+            feed=args.feed,
+            database=args.database,
+            pending=args.pending,
+            packets=args.packets,
+            case_id=args.case,
+            expected=args.expected,
+            reviewer=args.reviewer,
+        )
+        return 0
     if args.operation == "build":
         if len(args.files) > MAX_SAMPLES or args.files.count("-") > 1:
             raise WireError(f"expected at most {MAX_SAMPLES} files and at most one stdin")

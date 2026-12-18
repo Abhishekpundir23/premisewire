@@ -1,11 +1,11 @@
-"""Read-only MCP tools over an immutable document, network trace or decision brief on local stdio."""
+"""Read-only local MCP tools for documents, traces, decision briefs and pending reviews."""
 
 from __future__ import annotations
 
 import json
 import sys
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, Protocol
 
 from . import (
     WireError,
@@ -471,8 +471,14 @@ def serve_brief(wire: dict | str | bytes, **trusted) -> None:
     _serve(_Server(_Brief(wire, **trusted)))
 
 
+class _Tools(Protocol):
+    tools: dict[str, Json]
+
+    def call(self, name: str, args: Json) -> Json: ...
+
+
 class _Server:
-    def __init__(self, snapshot: _Snapshot | _Trace | _Brief):
+    def __init__(self, snapshot: _Tools):
         self.snapshot = snapshot
         self.legacy_initialized = False
         self.legacy_ready = False

@@ -4,6 +4,8 @@ The local Model Context Protocol (MCP) adapter loads one PremiseWire document at
 
 For an archived recommendation, the separate [archive server](brief.md#serve-one-fixed-check-over-mcp) exposes a single `get_brief` tool. Its checked claim, explanation and optional comparison use a host-selected publication fixed at startup.
 
+For a pending review, the [review server](review-tool.md) offers `get_review_cause`. It rechecks the publication, evidence and current tickets for one reviewer on each call.
+
 ## Connect
 
 Use Python 3.11 or later. From the repository root, create an environment and install the local package if you have not already done so.

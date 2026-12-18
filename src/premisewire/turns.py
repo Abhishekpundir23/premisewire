@@ -128,14 +128,15 @@ class TurnStore:
         return store
 
     @contextmanager
-    def _transaction(self, *, create=False) -> Iterator[sqlite3.Connection]:
+    def _transaction(self, *, create=False, read_only=False) -> Iterator[sqlite3.Connection]:
         try:
-            connection = sqlite3.connect(self._path.as_uri() + "?mode=rw", uri=True, timeout=5)
+            mode = "ro" if read_only else "rw"
+            connection = sqlite3.connect(self._path.as_uri() + "?mode=" + mode, uri=True, timeout=5)
             with closing(connection) as db, db:
                 db.row_factory = sqlite3.Row
                 db.execute("PRAGMA synchronous=FULL")
                 db.execute("PRAGMA foreign_keys=ON")
-                db.execute("BEGIN IMMEDIATE")
+                db.execute("BEGIN" if read_only else "BEGIN IMMEDIATE")
                 if create:
                     db.execute(f"PRAGMA application_id={_APPLICATION}")
                     db.execute(f"PRAGMA user_version={self._version}")

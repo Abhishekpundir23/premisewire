@@ -343,6 +343,18 @@ On 256 simulated reviews over 12 observations, 192 required evidence. The shared
 
 [Verify a queue](docs/cause-queue.md) · [Node.js example](integrations/node/README.md#verify-a-queue-of-review-causes) · [Study design and measurements](experiments/cause_queue/RESULTS.md)
 
+## Ask why your review changed
+
+```sh
+PYTHONPATH=src python3 examples/review_tool_demo.py > review-tool.html
+```
+
+Open `review-tool.html` and compare **Brief** for Mira and Jo. Mira already saw the failure, so her next change is the recovery. Jo still needs to see the original failure. Choose **Revoke access to Brief**, then try **Audit**. The tool withholds both answers until the host refreshes the queue.
+
+The local MCP server accepts one note ID and returns the attention state and permitted reason. It checks the current publication and every pinned ticket on each call. Only the host can change permissions, confirm delivery or act on the result.
+
+[Connect a coding assistant](docs/review-tool.md) · [Node.js client](integrations/node/README.md#ask-why-one-review-changed-over-mcp) · [Compare with direct job records](experiments/review_tool/RESULTS.md)
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -474,7 +486,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.33.0
+## Scope of v0.34.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

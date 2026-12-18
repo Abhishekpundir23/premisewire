@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.33.0
+## What works in 0.34.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -23,6 +23,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A [shared review desk](docs/review-desk.md) issues tickets for one reviewer and published build. Python, Node.js and the CLI confirm just the rows shown, including retries after a lost response.
 - Two agents can [explain the first change](docs/review-cause.md) after a particular reviewer's last display. Python and Node.js readers independently check the event, the permitted fields and the display context. The Python desk also checks that the ticket is still pending.
 - A trusted host can [check a queue of explanations](docs/cause-queue.md) against one build history in Python or Node.js. Each packet keeps its own context. If any result differs or a pending ticket changes during verification, the desk returns no rows.
+- A coding assistant can [ask why one note changed](docs/review-tool.md) over local MCP. Its host chooses a single reviewer and a fixed queue. The server rechecks the current tickets before and after reading evidence. Display confirmation stays with the host.
 - [Linked decisions](docs/network.md) preserve separate local policies. A coordinator can trace one correction through multiple readers, renew citations when independent evidence still supports an answer and withhold results when a source is unavailable.
 - [Follow-up checks](docs/followup.md) compare a proposed step against a previously supported recommendation. Python, the CLI, Node.js and the read-only MCP server expose the same policy.
 - [Delayed replies](docs/reply.md) bind a checked step to a request, a target and the evidence used at review. A second reader can test whether it still holds at delivery, including against a separately supplied checkpoint.
@@ -169,12 +170,16 @@ Across [396 synthetic reviews](experiments/review_cause/RESULTS.md), the last tw
 
 The [mixed queue study](experiments/cause_queue/RESULTS.md) checked 256 notes against 12 observations. The shared reader verified the history once, compared with 192 times individually. Its median time was 5.87 ms against 307.95 ms in three local trials. Peak traced Python allocations fell from 526,155 to 405,508 bytes. The array cost 257 extra bytes. A direct calculation from trusted jobs took 0.258 ms and sent nothing. Use that path when no incoming message needs verification. Six inconsistent queues were rejected as a unit.
 
-## Next engineering experiments
-
 ### 33. Can a coding assistant ask why its own review changed?
 
-Build on the [local MCP adapter](docs/mcp.md). Give an assistant a read-only view of one host-selected reviewer and a pinned set of pending tickets. Keep the input paths, recipient, grants and publication under host control. Check freshness on each request. Return only the relevant note, attention and permitted explanation. Compare the output to the CLI and a calculation from job facts. Test a revocation or publication after startup, another reviewer with the same public note ID, a damaged queue, an unavailable feed and a confirmed ticket. Measure the returned bytes and check for unrelated fields. Keep acknowledgement and release actions outside the tool.
+The [MCP study](experiments/review_tool/RESULTS.md) matched all 12 synthetic notes against the CLI and job records. Seven invalid or unavailable requests returned no review. The single-note interface limits what the client sees. Reading all 12 cost 3,597 bytes in responses alone, compared with 2,239 bytes for the private CLI array. The host still has to supply an ID and keep permission changes current.
 
-### 34. Validate a paid pilot
+## Next engineering experiments
+
+### 34. Can an assistant report a correction without confusing it with today's verdict?
+
+Measure whether two local models distinguish the first change after a display from the latest build state. Include a recovered failure, an expired receipt, a lost feed, a withheld answer and a previously seen issue. Compare the MCP result, an equally scoped timeline and a direct template on matched held-out cases. Count unsupported claims about the latest build, disclosure of withheld facts, wrong revisions and abstentions separately. Keep private evidence and model weights local.
+
+### 35. Validate a paid pilot
 
 Measure a single real workflow in read-only mode with permission. Establish baseline review time and correction errors before adapting the software. A buyer's willingness to fund continuation is a separate measure from model accuracy. Keep any deployment, purchases, distribution terms, outreach and data handling subject to explicit authorization.
