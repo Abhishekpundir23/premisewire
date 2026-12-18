@@ -807,3 +807,26 @@ try {
 The trusted host authenticates the reviewer, supplies all launch options and gives the assistant only the permitted note IDs. Each ID in the pinned queue is queryable. Keep paths, tickets and the publication digest private. Use a trusted interpreter and environment. The client checks tool discovery and response shape. The Python server verifies the evidence and all pending tickets on each lookup.
 
 Await one `get(id)` at a time. An unknown ID, a stale ticket anywhere in the queue, unavailable required evidence or a failed request rejects the promise. Treat that as unavailable and ask the host to refresh the review. A withheld result is a valid answer. No lookup confirms a display or approves a release.
+
+## Read one value after a review change
+
+Use [reviewDestination](review-direction.mjs) on a fresh result from [the review client](#ask-why-one-review-changed-over-mcp). The example uses the shape of a checked response. The build failed at revision 3. Its status today requires a separate check.
+
+```js
+import assert from 'node:assert/strict';
+import { reviewDestination } from './integrations/node/review-direction.mjs';
+
+const review = {
+  id: 'brief', attention: 'new',
+  cause: {
+    kind: 'change', revision: 3,
+    fields: { status: ['supported', 'refuted'], receipt_current: [true, false] }
+  }
+};
+assert.deepEqual(reviewDestination(review, 'status'), {
+  id: 'brief', field: 'status', revision: 3, after: 'refuted', now: 'unverified'
+});
+assert.equal(reviewDestination(review, 'receipt_current').after, false);
+```
+
+Select exactly `status` or `receipt_current`. The helper checks the entire change and returns only the selected destination, note ID, field name, event revision and `now: 'unverified'`. A missing field, malformed pair, gap, withheld comparison or review without a new change throws. The host still verifies the evidence, checks access at delivery and decides whether to request a live observation.
