@@ -49,6 +49,7 @@ def commands(parsers):
         ("restore-patch", "rebuild a full feed from a checked job patch"),
         ("inspect-patch", "explain each intervening verdict, proof, job or workflow change"),
         ("apply-patch", "check a job patch and publish it against the committed prefix"),
+        ("interval", "compare current checks, continuity and citation since a passing head"),
         ("recheck", "check whether a saved review needs another question"),
         ("recheck-batch", "review multiple saved notes against one history"),
         ("review-updates", "mark new and open items since each note was displayed"),
@@ -70,6 +71,16 @@ def commands(parsers):
     ):
         parser = ops.add_parser(op, help=description, allow_abbrev=False)
         parser.add_argument("--case", action=_Once, required=True)
+        if op == "interval":
+            parser.add_argument("feed", help="complete run feed JSON or - for stdin")
+            parser.add_argument(
+                "--expected", action=_Once, required=True, help="trusted target digest"
+            )
+            parser.add_argument(
+                "--opening", action=_Once, required=True, help="passing observer head"
+            )
+            parser.add_argument("--grant", action=_Once, required=True, choices=GRANTS)
+            continue
         if op in _REVIEW_READS:
             parser.add_argument("feed", help="complete run feed file")
             for flag, help_text in (
@@ -350,6 +361,18 @@ def run(args, read_bytes):
             result = ReviewDesk(args.database)._prepare(load, reviewer=args.reviewer, **options)
         else:
             result = _batch(load, updates=args.operation == "review-updates", **options)
+    elif args.operation == "interval":
+        from .review_interval import review_interval
+
+        if args.grant == "both" and args.opening == args.feed == "-":
+            raise WireError("only one input can use stdin")
+        result = review_interval(
+            read_bytes(args.feed) if args.grant == "both" else None,
+            case_id=args.case,
+            expected=args.expected,
+            opening=decode(read_bytes(args.opening, 1024)) if args.grant == "both" else None,
+            grant=args.grant,
+        )
     elif args.operation == "recheck":
         if args.opening == args.feed == "-":
             raise WireError("only one input can use stdin")
@@ -372,6 +395,8 @@ def run(args, read_bytes):
             print(f"premisewire: {exc}", file=sys.stderr)
             return 3
     sys.stdout.buffer.write((canonical(result) + "\n").encode())
+    if args.operation == "interval":
+        return int(result["action"] == "deny")
     if args.operation == "report":
         return int(result["comparison"] in ("invalid", "mismatch"))
     if args.operation in _QUEUES:
