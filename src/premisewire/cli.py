@@ -251,6 +251,7 @@ def _parser():
     _archive_commands(commands)
     from .challenge_cli import commands as challenge_commands
     from .delivery_cli import commands as delivery_commands
+    from .exchange_cli import commands as exchange_commands
     from .observer_cli import commands as observer_commands
     from .pilot_cli import commands as pilot_commands
     from .scope_cli import commands as scope_commands
@@ -259,6 +260,7 @@ def _parser():
 
     challenge_commands(commands)
     delivery_commands(commands)
+    exchange_commands(commands)
     observer_commands(commands)
     pilot_commands(commands)
     scope_commands(commands)
@@ -640,6 +642,10 @@ def run(args):
             )
         )
         return 0
+    if action == "exchange":
+        from .exchange_cli import run as exchange_run
+
+        return exchange_run(args, _read_bytes)
     if action == "delivery":
         from .delivery_cli import run as delivery_run
 

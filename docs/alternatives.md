@@ -13,7 +13,7 @@ A release owner already has a CI dashboard. The useful question is whether one a
 | [Skyflow tokenization](https://docs.skyflow.com/docs/tokenization) | Replacing sensitive data with tokens | Demonstrate the extra value of tying a historical field to an exact current ticket queue. Keeping values out of the model is already an established approach. |
 | [Amazon Bedrock Automated Reasoning](https://docs.aws.amazon.com/bedrock/latest/userguide/automated-reasoning-checks-concepts.html) | Formal checks against a policy built from rules and variables | Demonstrate value in the changing evidence and delivery history of a review. Checking a claim against rules is established. |
 
-[Agent2Agent](https://a2a-protocol.org/latest/specification/) covers exchanges of messages, tasks and artifacts. [MCP tools](https://modelcontextprotocol.io/specification/latest/server/tools) let clients call capabilities supplied by a server. PremiseWire has a local [MCP review tool](review-tool.md). A2A interoperability has yet to be tested. A team can keep its existing transport. The current trial concerns the meaning and freshness of one item in a report.
+[Agent2Agent](https://a2a-protocol.org/latest/specification/) covers exchanges of messages, tasks and artifacts. [MCP tools](https://modelcontextprotocol.io/specification/latest/server/tools) let clients call capabilities supplied by a server. PremiseWire has a local [MCP review tool](review-tool.md). The [official Python SDK replay](../integrations/a2a/README.md) verified a completed task containing a single structured review offer. The [two-desk study](../experiments/exchange/RESULTS.md) found identical decisions using plain JSON and an A2A artifact. The wrapper added 132 bytes per offer. Neither test covers network discovery or interoperability with a deployed third party.
 
 ## Evidence and counterexamples
 
@@ -26,6 +26,8 @@ A [versioned SQLite handle table](../experiments/restart/RESULTS.md) matched the
 An [application outbox](../experiments/delivery/RESULTS.md) recovered the same five lost replies as the local delivery coordinator and was slightly faster in this test. A [concurrent change](../experiments/delivery/contention.md) exposed a cost of keeping a single write transaction open across a file read. Three changes had to wait for the outbox. All three committed during the read with PremiseWire, preventing the pending arrival. A team can implement this ordering in its own application. The commercial question is how much maintenance a shared implementation saves.
 
 A [LangGraph process exit test](../integrations/langgraph/README.md#what-if-the-worker-exits-just-after-delivery) interrupted 15 workers after their separate inbox writes. All nodes resumed. An unconditional append repeated one write on retry. The application outbox and PremiseWire both prevented that duplicate. This is a reason to make the receiving operation safe to repeat when using a workflow engine.
+
+A [live producer check](review-exchange.md) matters when the recipient must honor a remote change before its own copy updates. In 30 scripted reads, the recipient alone returned ten reports after the producer changed. Checking both desks still let one through and also withheld three reports while the desks agreed. A local lookup remains a better fit when the recipient alone decides access.
 
 ## What would justify a paid pilot
 

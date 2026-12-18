@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.39.0
+## What works in 0.40.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -26,6 +26,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - A coding assistant can [ask why one note changed](docs/review-tool.md) over local MCP. Its host chooses a single reviewer and a fixed queue. The server rechecks the current tickets before and after reading evidence. Display confirmation stays with the host.
 - The host can [render the event and check a proposal](docs/review-report.md) against the pinned queue after waiting for a model. The checked text distinguishes the first event from the current build and never echoes the proposal.
 - The CLI, Python and Node.js can [read one changed field](docs/review-direction.md) from the first event a reviewer missed. The result preserves booleans, omits the old value and leaves the current verdict unverified.
+- [Independent review desks](docs/review-exchange.md) can compare checked reports despite different local tickets. Python and Node.js producers support JSON and a single A2A artifact. A Python recipient can refuse withdrawn reports and preserve historical receipts.
 - A host can [record one local review arrival](docs/review-delivery.md) per request and recover lost replies. Python and Node.js separate historical receipts from permission to open the report.
 - A worker can [save a reference selection](docs/review-checkpoint.md) on a local POSIX filesystem. A restarted Python or Node.js receiver checks the file against a separate digest, then rechecks all pending tickets before releasing any fields.
 - A drafting agent can [pass opaque references](docs/review-refs.md) for up to 512 fields. Python and Node.js check the whole report against the receiving host's selection. The host can also fill a fixed template directly.
@@ -205,13 +206,19 @@ A [local coordinator and an application outbox](experiments/delivery/RESULTS.md)
 
 In [three controlled interleavings](experiments/delivery/contention.md), the coordinator let a correction commit during a draft read and withheld the pending arrival. The application held its writer lock through the read and accepted before the change. [Worker tests](tests/test_review_delivery_workers.py) exercise competing processes and abrupt exits. The guarantee ends at a local row in the shared review database.
 
-## Next engineering experiments
-
 ### 39. Can independent agents reconcile a review after their stores diverge?
 
-Test one producer and one independent recipient with separate review databases and no shared filesystem. Let a receiver verify the same report through an Agent2Agent artifact and through a minimal JSON message. Compare with a direct lookup at the receiver and the existing [two-service handoff](docs/handoff.md). Exercise lost receipts, delayed corrections on either side, repeated or reordered messages and an unavailable producer. State which party authenticates the request and how each learns the newest revision. Measure incorrect and withheld reports, duplicate arrivals, private fields crossing the boundary and bytes exchanged. Keep the experiment local and use synthetic evidence.
+In the [two-process comparison](experiments/exchange/RESULTS.md), JSON and Agent2Agent offers had the same outcomes. Each recovered all eight lost receipts without duplicate arrivals. When both desks had to agree, producer checks reduced stale returns from ten to one in 30 attempts. Three aligned reads were also withheld. The [SDK replay](integrations/a2a/README.md) verified a specific completed task through protobuf and ProtoJSON. Live agent discovery and network delivery remain untested.
 
-### 40. Validate a paid pilot
+One producer change occurred after it prepared a reply and before that reply reached the recipient. An authenticated withdrawal arriving first prevented the stale disclosure. A late withdrawal could only prevent later reads. Each sender still depends on its host to remember outstanding offers and deliver corrections.
+
+## Next engineering experiments
+
+### 40. Can a producer reliably withdraw every affected offer after a restart?
+
+Record the producer's outstanding offers across recipients. Interrupt a trusted host between a permission update and sending its withdrawals, then lose, reorder or misroute acknowledgements. Compare durable retries against the current on-demand probe and an ordinary application outbox. Count missed withdrawals, unnecessary cancellations, stale answers already disclosed, and messages per affected task. Separate a known local correction from an update the producer has yet to observe. Keep the exercise offline.
+
+### 41. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

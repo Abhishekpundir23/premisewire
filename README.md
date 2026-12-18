@@ -434,6 +434,21 @@ A worker deposits a report in a local review inbox, then exits before the sender
 
 [Run the lost reply example](docs/review-delivery.md) · [Read in Node.js](integrations/node/README.md#recover-a-local-review-delivery) · [Compare an ordinary outbox](experiments/delivery/RESULTS.md)
 
+## Exchange a review between independent agents
+
+Each agent keeps its own review database, evidence and permissions. The producer sends an opaque offer as plain JSON or an Agent2Agent artifact. The recipient checks both desks before it opens the report. It can still recover a lost receipt when the producer goes offline.
+
+Run a correction through two local CLI processes. Open the generated HTML file to compare what happens when a withdrawal overtakes a confirmation or arrives too late.
+
+```sh
+PYTHONPATH=src python3 -m examples.exchange_pipe
+PYTHONPATH=src python3 -m examples.exchange_demo > exchange.html
+```
+
+In [30 scripted reads](experiments/exchange/RESULTS.md), a direct local lookup returned ten answers after the other desk changed. Checking both desks reduced that count to one and withheld three reports while both desks still agreed. The remaining stale answer demonstrates the gap between a producer check and receipt of its response. The local experiment uses independent processes and authenticated peers supplied by the test host.
+
+[Run the Python example](docs/review-exchange.md) · [Use a Node.js producer](integrations/node/README.md#offer-a-review-to-an-independent-recipient) · [Check an A2A task with the SDK](integrations/a2a/README.md)
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -565,7 +580,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.39.0
+## Scope of v0.40.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

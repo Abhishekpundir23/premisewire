@@ -93,11 +93,17 @@ function check(slots, host, issue, loadDraft, checkArrival) {
     if (!isDeepStrictEqual(reviews, _pendingReviews(database, queue, checkArrival))) {
       throw unavailable();
     }
-    return { refs, values, draft };
+    return { refs, values, draft, pending, verified };
   } catch {
     // Keep private paths, ticket state and note membership out of errors.
     throw unavailable();
   }
+}
+
+/** Private input for an offer. Keep every ticket and field on this host. */
+export function _checkedReport(slots, host) {
+  const { pending, verified, values } = check(slots, host, false);
+  return { pending, verified, values };
 }
 
 /** Fill a fixed host template without sending a draft. */

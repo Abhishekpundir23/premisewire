@@ -966,3 +966,92 @@ assert.deepEqual(cells, [
 ```
 
 Use the historical receipt only for reconciling an existing arrival. A permission change, confirmed ticket or missing checkpoint can prevent a read while the receipt remains available. Withhold every field on error. Obtain all paths, routing and identity from the trusted host. These readers rely on a private, intact local authority. They cannot authenticate a database or prove an external effect.
+
+## Offer a review to an independent recipient
+
+Use [offerReview, confirmReview and verifyReviewReceipt](review-exchange.mjs) to send a report between desks that issue independent tickets for the same review. The producer sends an offer ID. The recipient computes the answers locally. Both must agree on the authenticated route, the task, the request, the complete review context and the ordered selection.
+
+Run this from the checkout with Python 3.11+ and Node.js with `node:sqlite`. Start two disposable desks with the same evidence. The Python recipient sends a fresh probe before recording the arrival and another before reading the report. The producer then withdraws the offer and checks that the recipient applied the withdrawal to the intended request. The answer stays with the recipient.
+
+```sh
+export PYTHONPATH=src
+export EXCHANGE_DIR="$(mktemp -d)"
+python3 -m examples.review_tool_demo --write-case "$EXCHANGE_DIR/source"
+python3 -m examples.review_tool_demo --write-case "$EXCHANGE_DIR/target"
+cat > "$EXCHANGE_DIR/receive.py" <<'PY'
+import sys
+from pathlib import Path
+from premisewire import canonical
+from premisewire.review_exchange import ReviewExchange
+
+root = Path(__file__).parent / "target"
+desk = ReviewExchange(root / "desk.db", case_id="reviewtool", reviewer="mira",
+                      sender="builds", recipient="release", task="Review:7.2")
+
+def confirm(probe):
+    print(canonical(probe), flush=True)
+    return sys.stdin.buffer.readline(4097)
+
+inputs = dict(confirm=confirm, slots=[dict(id="audit", field="receipt_current")],
+              expected=(root / "expected.txt").read_text().strip(),
+              pending=root / "pending.json", packets=root / "packets.json",
+              feed=root / "feed.json")
+receipt = desk.accept("report-7", sys.stdin.buffer.readline(4097), encoding="a2a", **inputs)
+cells = desk.read("report-7", **inputs)
+assert cells[0]["after"] is False
+print(canonical(receipt), flush=True)
+ack = desk.withdraw("report-7", sys.stdin.buffer.readline(4097))
+assert desk.receipt("report-7") == receipt
+print(canonical(ack))
+PY
+```
+
+In the same shell, run the producer with `node --input-type=module`. The local pipes stand in for an authenticated channel. Each process uses its own files. The artifact contains one JSON data part. The host handles the surrounding task and verifies peer identity.
+
+```js
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import {
+  offerReview, confirmReview, verifyReviewReceipt, withdrawReviewOffer, verifyReviewWithdrawal
+} from './integrations/node/review-exchange.mjs';
+
+const dir = process.env.EXCHANGE_DIR;
+const file = name => join(dir, 'source', name);
+const host = {
+  sender: 'builds', recipient: 'release', task: 'Review:7.2',
+  database: file('desk.db'), caseId: 'reviewtool', reviewer: 'mira',
+  expected: readFileSync(file('expected.txt'), 'utf8').trim(),
+  pending: file('pending.json'), packets: file('packets.json'), feed: file('feed.json')
+};
+const slots = [{ id: 'audit', field: 'receipt_current' }];
+const offer = offerReview('report-7', slots, host, 'a2a');
+const worker = spawn('python3', [join(dir, 'receive.py')], { stdio: ['pipe', 'pipe', 'inherit'] });
+const done = once(worker, 'close');
+const lines = createInterface({ input: worker.stdout })[Symbol.asyncIterator]();
+const send = data => worker.stdin.write(JSON.stringify(data) + '\n');
+send(offer);
+for (let n = 0; n < 2; n++) {
+  const probe = (await lines.next()).value;
+  send(confirmReview('report-7', probe, slots, host));
+}
+const receipt = (await lines.next()).value;
+assert.equal(verifyReviewReceipt(offer, receipt, 'a2a'), true);
+send(withdrawReviewOffer(offer, 'a2a'));
+worker.stdin.end();
+const ack = (await lines.next()).value;
+assert.equal(verifyReviewWithdrawal('report-7', offer, ack, host, 'a2a'), true);
+assert.throws(() => verifyReviewWithdrawal('report-7', offer, ack, { ...host, task: 'other' }, 'a2a'));
+assert.deepEqual(await done, [0, null]);
+```
+
+The default encoding `json` omits the artifact wrapper. Set the encoding independently at each end. Pass original UTF-8 bytes or text up to 4,096 bytes for each message. Ordinary JSON spacing and member order are allowed. Duplicate keys are rejected. Only pass decoded objects when the transport already enforces those checks.
+
+Keep the original offer for lost replies. Match its receipt only after authenticating the recipient. The receipt ID is public to both peers and anyone with the offer can copy it. A matching receipt establishes no current permission. Recheck the producer for each read and withhold the report if either desk is unavailable. Changes after the producer responds can still race the local read.
+
+If the producer must withdraw a report, call `withdrawReviewOffer(offer, 'a2a')` on the original offer saved by the trusted host. This works even when the source has changed. Send the resulting notice over the authenticated route for this request. The Python recipient applies it with `desk.withdraw("report-7", notice)`. An early notice blocks a delayed offer. A late one preserves the historical receipt and prevents new reads. It cannot undo an earlier disclosure. Never let a peer supply the producer's original offer or select a request to withdraw.
+
+Verify the withdrawal acknowledgement against the original request, offer and trusted route. A notice delivered to the wrong task can get an acknowledgement from that task while leaving the intended report readable. `verifyReviewWithdrawal` checks the sender, recipient, task, case ID, reviewer, request ID and original offer ID. It accepts either the full host or just its five identity fields (`sender`, `recipient`, `task`, `caseId`, `reviewer`). It needs no current evidence files. The acknowledgement is a deterministic digest, so authenticate the recipient before relying on it.
