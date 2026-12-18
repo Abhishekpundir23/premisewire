@@ -1,6 +1,6 @@
 /** Build and check an authorized GitHub run history without publishing to SQLite. */
 import { createHash } from 'node:crypto';
-import { challengeSeal, encodeChallenge } from './challenge.mjs';
+import { _checkObservation, encodeChallenge } from './challenge.mjs';
 
 const FORMAT = 'premisewire/run-feed/1';
 const DELTA = 'premisewire/run-delta/1';
@@ -23,15 +23,16 @@ function digestOf(caseId, pins) {
   return createHash('sha256').update(encodeChallenge([FORMAT, caseId, pins])).digest('hex');
 }
 
-function compile(caseId, samples) {
+function compile(caseId, samples, verifiedPrefix = 0) {
   count(samples);
   if (samples[0] === null) throw new Error('Expected an opening capture');
   const history = [], pins = [], attempts = new Map();
   let last;
-  for (const sample of samples) {
+  for (const [i, sample] of samples.entries()) {
     if (sample !== null) {
-      // Rebuild the receipt and validate the transition across any intervening outage.
-      challengeSeal(last ?? sample, sample, caseId);
+      // Only a private prefix parsed and verified in this call may skip receipt checks.
+      // Always scan its job IDs and carry the last available capture across outages.
+      if (i >= verifiedPrefix) _checkObservation(caseId, last, sample);
       for (const { id } of Object.values(sample.jobs)) {
         if (id === null) continue;
         if (attempts.has(id) && attempts.get(id) !== sample.attempt) {
@@ -125,13 +126,19 @@ export function checkedReviewHistory(feed, { caseId, expected, openings }) {
 
 /** Send observations after a receiver checkpoint matching the trusted collector's history. */
 export function buildFeedDelta(feed, { since }) {
+  return _buildTransfer(feed, since, DELTA, 'samples', (_, samples) => samples);
+}
+
+/** Check the source history and acknowledgement before choosing a suffix encoding. */
+export function _buildTransfer(feed, since, format, field, pack) {
   const target = checkedFeed(packetText(feed));
   const head = prefixHead(target, since?.revision);
   if (bounded(since) !== bounded(head)) throw new Error('Checkpoint differs from the source history');
-  const delta = { format: DELTA, case: target.case, offset: head.revision, base: head.digest,
-    digest: target.digest, samples: target.samples.slice(head.revision) };
-  bounded(delta);
-  return delta;
+  const prefix = target.samples.slice(0, head.revision);
+  const packet = { format, case: target.case, offset: head.revision, base: head.digest,
+    digest: target.digest, [field]: pack(prefix, target.samples.slice(head.revision)) };
+  bounded(packet);
+  return packet;
 }
 
 /** Ask the collector for the full feed if an acknowledged prefix is missing locally. */
@@ -140,28 +147,37 @@ export class NeedFullFeed extends Error {
 }
 
 /** Rebuild the authorized target from a cached feed. A newer cache must agree on all overlap. */
-export function restoreRunFeed(delta, { base, caseId, expected }) {
-  const text = packetText(delta);
+export function restoreRunFeed(delta, options) {
+  return _restoreTransfer(delta, options, DELTA, 'samples', (_, samples) => samples).target;
+}
+
+/** Both complete and compact suffixes must reconstruct the exact authorized history. */
+export function _restoreTransfer(packet, { base, caseId, expected }, format, field, unpack) {
+  const text = packetText(packet);
   const data = JSON.parse(text);
-  if (data?.format !== DELTA || typeof caseId !== 'string' ||
+  if (data?.format !== format || typeof caseId !== 'string' ||
       !/^[a-z][a-z0-9_-]{0,47}$/.test(caseId) || data.case !== caseId ||
       !isDigest(data.base) || !isDigest(expected) || data.digest !== expected ||
-      !Array.isArray(data.samples) || !Number.isSafeInteger(data.offset) ||
-      data.offset < 1 || data.offset + data.samples.length > 256 ||
+      !Array.isArray(data[field]) || !Number.isSafeInteger(data.offset) ||
+      data.offset < 1 || data.offset + data[field].length > 256 ||
       Object.keys(data).length !== 6 || bounded(data) !== text) {
-    throw new Error('Unexpected run delta or target digest');
+    throw new Error('Unexpected run update or target digest');
   }
   if (base == null) throw new NeedFullFeed('Missing cached history');
   const cached = checkedFeed(packetText(base));
   if (cached.case !== caseId) throw new Error('Wrong case for cached history');
   if (cached.samples.length < data.offset) throw new NeedFullFeed('Cached history is behind');
   const head = prefixHead(cached, data.offset);
-  if (head.digest !== data.base) throw new Error('Delta does not extend this cached prefix');
+  if (head.digest !== data.base) throw new Error('Run update does not extend this cached prefix');
   // Recheck the splice, including jobs from earlier attempts and the last known
   // capture before an outage. Reject any duplicate polls removed by compilation.
-  const target = compile(caseId, cached.samples.slice(0, data.offset).concat(data.samples));
-  if (target.digest !== expected || target.samples.length !== data.offset + data.samples.length) {
-    throw new Error('Expected a canonical run delta matching the authorized history');
+  const prefix = cached.samples.slice(0, data.offset);
+  // Do not expose the verified objects to the suffix decoder.
+  const previous = prefix.findLast(sample => sample !== null);
+  const suffix = unpack(structuredClone(previous), data[field]);
+  const target = compile(caseId, prefix.concat(suffix), prefix.length);
+  if (target.digest !== expected || target.samples.length !== data.offset + data[field].length) {
+    throw new Error('Expected a canonical run update matching the authorized history');
   }
   bounded(target);
   for (let i = data.offset; i < Math.min(cached.samples.length, target.samples.length); i++) {
@@ -169,5 +185,5 @@ export function restoreRunFeed(delta, { base, caseId, expected }) {
       throw new Error('Conflicting cached run history');
     }
   }
-  return target;
+  return { target, offset: data.offset };
 }

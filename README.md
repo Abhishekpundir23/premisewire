@@ -277,6 +277,17 @@ Open `transfer.html` to vary the number of attempts, switch compression on or of
 
 [Send an update](docs/feed-delta.md) · [Inspect the measurements](experiments/feed_delta/RESULTS.md) · [Use Node.js](integrations/node/README.md#send-and-restore-a-run-delta)
 
+## Can we reuse a review after the jobs change?
+
+The tests passed when a release assistant paused. They pass again when it resumes. Open `renewals.html` and choose **Try endpoints only** to see the failure that a comparison of those two passes misses.
+
+```sh
+PYTHONPATH=src python3 -m experiments.renewals
+PYTHONPATH=src python3 -m examples.renewal_demo > renewals.html
+```
+
+A [run patch](docs/run-patch.md) sends changed job rows and keeps every recorded observation. In [11 local scenarios](experiments/renewals/RESULTS.md), both agents made the same decisions as a full replay. They issued eight replacement reports and withheld three. Including review messages, the patch used 21,722 bytes against 39,550 for new captures. Both took 23 evidence responses. These figures exclude request headers, prior acknowledgements and transport. [Compare preparation time and compression](experiments/renewals/COST.md).
+
 ## Does a rerun require another review?
 
 If a check passes twice, a note about the verdict may still hold even when the evidence behind it has changed. A failure between those passes matters too.
@@ -602,7 +613,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.42.0
+## Scope of v0.43.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

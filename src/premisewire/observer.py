@@ -48,19 +48,24 @@ def _digest(case_id: str, pins: list) -> str:
     return _hash([_FORMAT, case_id, pins])
 
 
-def _build(case_id: str, samples: list) -> tuple[dict, list]:
-    _count(samples)
-    if samples[0] is None:
+def _rebuild(samples: list) -> list:
+    """Derive each capture and receipt once from an untrusted list of records."""
+    return [None if sample is None else _restore(sample)[0] for sample in samples]
+
+
+def _assemble(case_id: str, captures: list) -> tuple[dict, list]:
+    """Check order across freshly rebuilt captures, including the splice boundary."""
+    _count(captures)
+    if captures[0] is None:
         raise WireError("start a run feed with an available capture")
     last = None
     seen: dict[int, int] = {}
     history = []
     pins = []
-    for sample in samples:
-        if sample is None:
-            capture = pin = None
+    for capture in captures:
+        if capture is None:
+            pin = None
         else:
-            capture, _ = _restore(sample)
             if last is not None:
                 _relation(last, capture)
             # The pairwise relation checks adjacent attempts. Also prevent
@@ -87,7 +92,7 @@ def build_feed(*, case_id: str, samples: list[dict | None]) -> dict:
     """
     _case(case_id)
     _count(samples)
-    feed, _ = _build(case_id, decode(_bounded(samples)))
+    feed, _ = _assemble(case_id, _rebuild(decode(_bounded(samples))))
     _bounded(feed)
     return feed
 
@@ -114,15 +119,15 @@ def _checked(feed: _Message, *, authorized: tuple[str, str] | None = None) -> tu
         raise WireError("invalid run feed fields")
     if authorized is not None and (data["case"], data["digest"]) != authorized:
         raise WireError("run feed does not match the authorized case and digest")
-    rebuilt, pins = _build(_case(data["case"]), data["samples"])
+    _count(data["samples"])
+    rebuilt, pins = _assemble(_case(data["case"]), _rebuild(data["samples"]))
     # Each capture has been rebuilt by _restore. Reject repeated samples on the wire.
     if rebuilt["digest"] != data["digest"] or len(pins) != len(data["samples"]):
         raise WireError("run feed does not match the recomputed history")
     return rebuilt, pins
 
 
-def feed_delta(feed: _Message, *, since: dict) -> dict:
-    """Send only captures after an exact acknowledged head of this trusted feed."""
+def _source_prefix(feed, since):
     if type(since) is not dict or set(since) != {"case", "revision", "fingerprint", "digest"}:
         raise WireError("expected an observer head")
     offset = _revision(since["revision"])
@@ -135,11 +140,17 @@ def feed_delta(feed: _Message, *, since: dict) -> dict:
         or since["digest"] != _digest(case_id, pins[:offset])
     ):
         raise WireError("acknowledgement does not match the source history")
+    return full, offset, since["digest"]
+
+
+def feed_delta(feed: _Message, *, since: dict) -> dict:
+    """Send only captures after an exact acknowledged head of this trusted feed."""
+    full, offset, base = _source_prefix(feed, since)
     delta = dict(
         format=_DELTA,
-        case=case_id,
+        case=full["case"],
         offset=offset,
-        base=since["digest"],
+        base=base,
         digest=full["digest"],
         samples=full["samples"][offset:],
     )
@@ -147,24 +158,23 @@ def feed_delta(feed: _Message, *, since: dict) -> dict:
     return delta
 
 
-def _restore_delta(
-    delta: _Message, base: _Message | None, case_id: str, expected: str
-) -> tuple[dict, list, int]:
+def _extension(packet, base, case_id, expected, kind, field):
+    """Compare with the trusted target pin and check the acknowledged prefix."""
     _case(case_id)
     _pin(expected)
-    data = _message(delta)
+    data = _message(packet)
     if (
-        set(data) != {"format", "case", "offset", "base", "digest", "samples"}
-        or data["format"] != _DELTA
+        set(data) != {"format", "case", "offset", "base", "digest", field}
+        or data["format"] != kind
         or data["case"] != case_id
         or data["digest"] != expected
     ):
-        raise WireError("unexpected run delta fields, case or authorized digest")
+        raise WireError("unexpected run update fields, case or authorized digest")
     offset = _revision(data["offset"])
     _pin(data["base"])
-    samples = data["samples"]
+    samples = data[field]
     if not isinstance(samples, list) or offset + len(samples) > MAX_SAMPLES:
-        raise WireError("invalid run delta length")
+        raise WireError("invalid run update length")
     if base is None:
         raise NeedFullFeed("missing cached history, request the full feed")
     cached, prior = _checked(base)
@@ -173,16 +183,30 @@ def _restore_delta(
     if len(prior) < offset:
         raise NeedFullFeed("cached history is behind, request the full feed")
     if data["base"] != _digest(case_id, prior[:offset]):
-        raise WireError("run delta base conflicts with cached history")
+        raise WireError("run update base conflicts with cached history")
 
+    return cached["samples"][:offset], prior, samples
+
+
+def _join(prefix, prior, samples, case_id, expected):
+    # _extension has already rebuilt the prefix within this call. Only pass a
+    # suffix reconstructed by _rebuild (delta) or from raw job rows (patch).
+    offset = len(prefix)
     # Recheck the boundary, including outages, earlier job IDs and the normalized
     # sample count. Neither digest alone proves that the splice is valid.
-    full, pins = _build(case_id, cached["samples"][:offset] + samples)
+    full, pins = _assemble(case_id, prefix + samples)
     if full["digest"] != expected or len(pins) != offset + len(samples):
-        raise WireError("run delta does not match the authorized history")
+        raise WireError("run update does not match the authorized history")
     _bounded(full)
     _match(prior, pins)
     return full, pins, offset
+
+
+def _restore_delta(
+    delta: _Message, base: _Message | None, case_id: str, expected: str
+) -> tuple[dict, list, int]:
+    prefix, prior, samples = _extension(delta, base, case_id, expected, _DELTA, "samples")
+    return _join(prefix, prior, _rebuild(samples), case_id, expected)
 
 
 def restore_feed(delta: _Message, *, base: _Message | None, case_id: str, expected: str) -> dict:
@@ -246,6 +270,15 @@ class RunObserver:
     ) -> dict:
         """Check the cached evidence and the durable prefix before advancing the case."""
         _, incoming, offset = _restore_delta(delta, base, case_id, expected)
+        return self._publish(case_id, incoming, expected, offset)
+
+    def apply_patch(
+        self, patch: _Message, *, base: _Message | None, case_id: str, expected: str
+    ) -> dict:
+        """Rebuild the target and publish only against a matching committed prefix."""
+        from .run_patch import _restore_patch
+
+        _, incoming, offset = _restore_patch(patch, base, case_id, expected)
         return self._publish(case_id, incoming, expected, offset)
 
     def _publish(self, case_id: str, incoming: list, expected: str, offset: int) -> dict:

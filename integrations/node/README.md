@@ -561,6 +561,12 @@ assert.deepEqual(head, { case: caseId, revision: 2,
 
 Use `encodeChallenge` to preserve canonical key order even for job names like `10` and `2`. Use `null` for a recorded outage after the opening capture. Only a trusted collector may decide which sample comes next. `verifyRunFeed` returns the last observation **in this packet**. To decide whether that observation is current, send the wire and independent digest to the [stateful Python observer](../../docs/observer.md). Use [finishTrackedTurn](#finish-a-revision-tracked-turn) against that database.
 
+## Exchange changed job rows
+
+Use [run-patch.mjs](run-patch.mjs) with a trusted acknowledgement to send only changed jobs while preserving workflow changes, reruns and outages. `buildRunPatch(feed, { since })` returns the update. `restoreRunPatch(patch, { base, caseId, expected })` returns the verified full history. `inspectRunPatch` takes the same arguments and reports every observation since the acknowledgement. Both readers require a separately authorized target digest.
+
+[Run Python and Node on the same transfer](../../docs/run-patch.md#use-python-or-nodejs) and [compare bytes and timing](../../experiments/renewals/COST.md). A restored history does not give permission to reuse a report.
+
 ## Send and restore a run delta
 
 A receiver that retains an earlier full feed can check the new observations locally. Both functions accept full messages as objects, canonical JSON strings or UTF-8 bytes. Use the exact `observer head` object for `since`. This example supplies the two fixture digests separately.

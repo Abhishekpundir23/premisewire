@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [review renewal study](renewals/RESULTS.md) compares three ways to update an independent desk and a shortcut that misses a failure between passes. [Inspect the local costs](renewals/COST.md) or [rebuild a history from changed jobs](../docs/run-patch.md).
+
 The [recipient comparison](recipients/RESULTS.md) runs the same 12 arrival, restart and withdrawal schedules with Python and Node.js, using JSON and A2A. [Replay a read interrupted by a withdrawal](../docs/review-receiver.md).
 
 The [withdrawal study](withdrawals/RESULTS.md) interrupts the producer before it can send corrections. [Compare polling costs](withdrawals/COST.md) or [replay the three recipients](../docs/review-outbox.md).

@@ -83,7 +83,7 @@ function validateRow(row) {
 }
 
 // Rebuild the fixed checks.pass policy and its one observation per decisive job.
-function validateReceipt(capture, names, rows) {
+function deriveReceipt(capture, names, rows) {
   const scope = hash([capture.run_id, capture.attempt, names]).slice(0, 20);
   const session = 'gh.' + capture.sha + '.' + scope;
   const atoms = names.map((_, i) => 'check.' + (i + 1) + '.pass');
@@ -105,8 +105,36 @@ function validateReceipt(capture, names, rows) {
   });
   const status = verdict(rows);
   const receipt = { facts, format: 'premisewire/receipt/1', goal: 'checks.pass', policy, status };
-  check(status === capture.status && capture.snapshot === hash([policy, cursor]) &&
-    encodeChallenge(capture.receipt) === encodeChallenge(receipt), 'Inconsistent CI receipt');
+  return { status, snapshot: hash([policy, cursor]), receipt };
+}
+
+/** Job indices in a run patch use the same scalar ordering as the receipt. */
+export function _jobNames(capture) {
+  return keys(capture.jobs);
+}
+
+export function _jobRows(capture, names = _jobNames(capture)) {
+  return names.map(name => {
+    const { id, status, conclusion } = capture.jobs[name];
+    return [id, status, conclusion];
+  });
+}
+
+/** Rebuild a candidate capture. The observer still checks the entire history and trusted digest. */
+export function _captureFromRows(previous, { attempt, status, conclusion }, rows) {
+  check(positive(attempt), 'Expected a positive attempt');
+  validatePhase(status, conclusion);
+  const names = _jobNames(previous);
+  check(rows.length === names.length, 'Expected one row per job');
+  const jobs = Object.fromEntries(names.map((name, i) => {
+    const row = rows[i];
+    validateRow(row);
+    return [name, { id: row[0], status: row[1], conclusion: row[2], state: verdict([row]) }];
+  }));
+  const { format, repository, workflow_id, run_id, sha } = previous;
+  const body = { format, repository, workflow_id, run_id, sha, attempt, run_status: status,
+    run_conclusion: conclusion, jobs, ...deriveReceipt({ run_id, sha, attempt }, names, rows) };
+  return { ...body, fingerprint: hash(body) };
 }
 
 function validate(capture) {
@@ -120,7 +148,7 @@ function validate(capture) {
     typeof body.repository === 'string' && /^[A-Za-z0-9-]+\/(?!\.{1,2}$)[A-Za-z0-9_.-]+$/.test(body.repository),
     'Invalid capture identity');
   validatePhase(body.run_status, body.run_conclusion);
-  const names = keys(body.jobs);
+  const names = _jobNames(body);
   const ids = new Set();
   check(names.length && names.length <= 16, 'Expected 1–16 selected jobs');
   const rows = names.map(name => {
@@ -138,7 +166,9 @@ function validate(capture) {
     check(job.state === verdict([row]), 'Incorrect job state');
     return row;
   });
-  validateReceipt(capture, names, rows);
+  const { status, snapshot, receipt } = deriveReceipt(capture, names, rows);
+  check(status === capture.status && snapshot === capture.snapshot &&
+    encodeChallenge(capture.receipt) === encodeChallenge(receipt), 'Inconsistent CI receipt');
   return { names, rows };
 }
 
@@ -228,6 +258,16 @@ function transition(before, after, old, current) {
   const header = { after: after.fingerprint, attempt: after.attempt, changed: mask };
   reveal(before, old.rows, changed, { ...header, rows: changed.map(i => current.rows[i]) });
   return { changed, header, rerun };
+}
+
+/** The observer already checked the previous capture in this same traversal. */
+export function _checkObservation(caseId, previous, sample) {
+  validateCase(caseId);
+  const current = validate(sample);
+  if (previous) {
+    const names = _jobNames(previous);
+    transition(previous, sample, { names, rows: _jobRows(previous, names) }, current);
+  }
 }
 
 function prepare(before, after, caseId, scope, old = validate(before), current = validate(after)) {

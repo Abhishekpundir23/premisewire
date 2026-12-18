@@ -9,8 +9,16 @@ from .protocol import MAX_PACKET, canonical, decode
 from .recheck import MAX_REVIEWS, _assess, _batch
 from .review_cause import MAX_CAUSE, MAX_CAUSES, _explain, _explain_many, _verify, _verify_many
 from .review_desk import ReviewDesk
+from .run_patch import feed_patch, inspect_patch, restore_patch
 from .scope import _FIELDS, GRANTS
 
+_READ_TRANSFERS = {
+    "restore": restore_feed,
+    "restore-patch": restore_patch,
+    "inspect-patch": inspect_patch,
+}
+_PUBLISH_TRANSFERS = ("apply-delta", "apply-patch")
+_SEND_TRANSFERS = {"delta": feed_delta, "patch": feed_patch}
 _QUEUES = ("recheck-batch", "review-updates", "prepare-display")
 _CAUSE_BATCHES = ("explain-reviews", "verify-causes")
 _CAUSES = ("explain-review", "verify-cause", *_CAUSE_BATCHES)
@@ -37,6 +45,10 @@ def commands(parsers):
         ("apply", "accept a prefix using an independently trusted digest"),
         ("head", "show the latest accepted revision and history digest"),
         ("delta", "send observations after an acknowledged history"),
+        ("patch", "send only changed job rows after an acknowledged history"),
+        ("restore-patch", "rebuild a full feed from a checked job patch"),
+        ("inspect-patch", "explain each intervening verdict, proof, job or workflow change"),
+        ("apply-patch", "check a job patch and publish it against the committed prefix"),
         ("recheck", "check whether a saved review needs another question"),
         ("recheck-batch", "review multiple saved notes against one history"),
         ("review-updates", "mark new and open items since each note was displayed"),
@@ -139,9 +151,9 @@ def commands(parsers):
                 required=True,
                 help="JSON array of shown IDs and tickets or - for stdin",
             )
-        if op in ("head", "apply", "apply-delta", *_DISPLAYS):
+        if op in ("head", "apply", *_PUBLISH_TRANSFERS, *_DISPLAYS):
             parser.add_argument("database", help="local v2 tracked turn database")
-        if op in ("apply", "delta", "recheck", *_QUEUES, *_CAUSES):
+        if op in ("apply", *_SEND_TRANSFERS, "recheck", *_QUEUES, *_CAUSES):
             parser.add_argument("feed", help="complete run feed JSON path or - for stdin")
         if op in _QUEUES:
             parser.add_argument(
@@ -162,30 +174,34 @@ def commands(parsers):
             parser.add_argument(
                 "--confirmed", action=_Once, required=True, choices=(*_FIELDS, "missing")
             )
-        if op == "delta":
+        if op in _SEND_TRANSFERS:
             parser.add_argument("--since", action=_Once, required=True, help="observer head file")
-        if op in ("apply-delta", "restore"):
-            parser.add_argument("delta", help="run delta JSON path or - for stdin")
+        if op in (*_PUBLISH_TRANSFERS, *_READ_TRANSFERS):
+            parser.add_argument("packet", help="run delta or patch JSON path or - for stdin")
             parser.add_argument("--base", action=_Once, required=True, help="cached full feed")
-        if op in ("apply", "apply-delta", "restore", "recheck", *_QUEUES, *_CAUSES):
+        if op in ("apply", *_PUBLISH_TRANSFERS, *_READ_TRANSFERS, "recheck", *_QUEUES, *_CAUSES):
             parser.add_argument(
                 "--expected", action=_Once, required=True, help="trusted target digest"
             )
 
 
 def _transfer(args, read_bytes):
-    if args.operation == "delta":
+    if args.operation in _SEND_TRANSFERS:
         if args.feed == args.since == "-":
             raise WireError("only one input can use stdin")
         head = decode(read_bytes(args.since, 1024))
         if not isinstance(head, dict) or head.get("case") != args.case:
             raise WireError("expected the requested case in the observer head")
-        return feed_delta(read_bytes(args.feed), since=head)
-    if args.delta == args.base == "-":
+        return _SEND_TRANSFERS[args.operation](read_bytes(args.feed), since=head)
+    if args.packet == args.base == "-":
         raise WireError("only one input can use stdin")
-    accept = restore_feed if args.operation == "restore" else RunObserver(args.database).apply_delta
+    if args.operation in _READ_TRANSFERS:
+        accept = _READ_TRANSFERS[args.operation]
+    else:
+        observer = RunObserver(args.database)
+        accept = observer.apply_patch if args.operation == "apply-patch" else observer.apply_delta
     return accept(
-        read_bytes(args.delta),
+        read_bytes(args.packet),
         base=read_bytes(args.base),
         case_id=args.case,
         expected=args.expected,

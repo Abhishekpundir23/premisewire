@@ -91,6 +91,8 @@ The format is `premisewire/run-feed/1`. The canonical JSON object contains exact
 
 Save a verified feed locally and return the exact `observer head` object. The collector can then [send only the missing observations](feed-delta.md). The complete feed remains the reference for comparison and recovery.
 
+When only a few jobs change, [send a run patch](run-patch.md) to reconstruct the same observations with fewer job rows. The receiver can report an intervening failure even if the final verdict matches its earlier one.
+
 Save the head associated with a confirmed answer to [check later whether that note still holds](recheck.md). A later head cannot establish what the original reviewer saw.
 
 ## Operational limits

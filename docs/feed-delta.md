@@ -2,6 +2,8 @@
 
 A release assistant has a verified history through revision 2. A third observation arrives. The collector can send just the new observation and two digests. The receiver reconstructs the full history from its saved copy and checks that it agrees with the published evidence before updating a question.
 
+For a receiver that already checks [run patches](run-patch.md), compare [sending changed job rows](../experiments/renewals/COST.md) with transferring a complete capture for each new revision.
+
 ## Try the cost comparison
 
 Run this command from the checkout with Python 3.11 or later. Open `transfer.html` locally. Move the slider from one to 64 attempts, compare raw and compressed messages, then select **Lost receiver** to see the cost of a retry.

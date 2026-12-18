@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.42.0
+## What works in 0.43.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -17,6 +17,8 @@ The product question is whether a team can keep multiple assistants in agreement
 - A [tracked turn](docs/tracked.md) checks a case's published revision at claim and again when committing the answer. A later status query distinguishes a historical decision from its current publication.
 - The [offline run observer](docs/observer.md) verifies a trusted series of GitHub checks in Python or Node.js. A Python publisher handles missing or delayed deliveries, repeats and outages in the same SQLite file used by both workers.
 - An [incremental run feed](docs/feed-delta.md) lets a collector send only the observations after a receiver's acknowledged history. Python and Node.js can reconstruct the full target. The publisher checks the committed history again before advancing the case.
+- A [run patch](docs/run-patch.md) preserves ordered evidence using only changed jobs and workflow observations. Python, Node.js and the CLI distinguish a verdict change, new proof, job metadata, workflow completion and recovery from an outage.
+
 - A [review check](docs/recheck.md) in Python, Node.js and the CLI compares only the fields a note covered across every observation since it was written. It cannot issue a fresh answer.
 - A [release desk](docs/review-batch.md) checks up to 256 notes against one verified history. The CLI, Python and Node.js preserve separate permissions, confirmations and original receipts.
 - [Review updates](docs/review-updates.md) distinguish a repeat from fresh activity since each note was last shown. A trusted host can exchange display checkpoints between Python, Node.js and the CLI.
@@ -225,13 +227,19 @@ In [12 schedules per recipient and encoding](experiments/recipients/RESULTS.md),
 
 [Process exit tests](tests/test_review_receiver_workers.py) interrupted Node before and after committing an arrival or withdrawal. The next worker recovered committed records and could retry interrupted operations. The [recipient guide](docs/review-receiver.md) covers switching between Python and Node at one local desk. Network delivery, peer identity and timeouts remain host responsibilities.
 
-## Next engineering experiments
-
 ### 42. When can a reviewer keep a checked answer after an update?
 
-Measure how often a new workflow observation retires a report while the selected facts stay the same. Compare repeating the full review with asking only for changed evidence. Separate changes to the value, its proof and the reader’s permission. Count unnecessary requests, stale returns and transmitted bytes against a fresh computation. Require a new decision from both desks before issuing a replacement. Never revive a withdrawn offer or reuse an expired grant. Include a failed run that recovers between reads.
+The [two-desk experiment](experiments/renewals/RESULTS.md) found that a final pass can hide a failure between observations. An unchanged verdict can also have a different proof. Both desks needed fresh permission to renew a historical claim. A simulated reader that relied on equal endpoints would reuse eight expired approvals, including two after access was withdrawn.
 
-### 43. Validate a paid pilot
+Across 11 updates, changed jobs reduced evidence and review traffic by 45.1% relative to sending each new capture. All three checked approaches returned eight replacements and held three. One bad cache forced an additional full transfer for each incremental approach. [Local timings](experiments/renewals/COST.md) show the cost of rechecking source history during packet creation.
+
+## Next engineering experiments
+
+### 43. Can a small model tell a recovered failure from an uninterrupted pass?
+
+Give release assistants identical questions on held-out histories. Compare raw job records, a compact sequence of verified changes and the first and last verdicts alone. Include skipped attempts, evidence gaps, changed citations, withdrawn grants and a recovery between reads. Keep a deterministic rule as the baseline. Separate advice about an old report from advice about the current build. Measure missed failures, unsupported approvals, unnecessary questions, abstentions, token use and latency by history. Keep access decisions in the host. Use local inference and synthetic evidence.
+
+### 44. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
