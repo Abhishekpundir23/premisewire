@@ -29,6 +29,14 @@ A [LangGraph process exit test](../integrations/langgraph/README.md#what-if-the-
 
 A [live producer check](review-exchange.md) matters when the recipient must honor a remote change before its own copy updates. In 30 scripted reads, the recipient alone returned ten reports after the producer changed. Checking both desks still let one through and also withheld three reports while the desks agreed. A local lookup remains a better fit when the recipient alone decides access.
 
+## When two passes hide a failure
+
+GitHub [preserves the commit on a rerun](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs) and [lists jobs by attempt](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run-attempt). An application can store the reviewer's starting attempt and decisive job IDs, fetch subsequent attempts and compare outcomes. A team investigating individual flaky tests can also use [Codecov Test Analytics](https://docs.codecov.com/docs/test-analytics), which reports test failures and known flakes from JUnit data.
+
+A useful comparison starts with that direct application check. A reader with only the first and last verdicts cannot distinguish the [matched histories](../experiments/interval/RESULTS.md). A reader with all the records can. Our [interval reader](review-interval.md) adds a reusable way for a separate Python or Node.js consumer to check which recorded observations belong to the handoff, preserve explicit gaps and separate a current pass from continued validity of a citation. It depends on the collector tracking outages, a trusted checkpoint and independent access decisions.
+
+Try the direct check first if one service owns the entire review. For two independently maintained services, measure integration time, missed corrections and the cost of changing both implementations when a review rule changes. The local comparison uses synthetic jobs. It gives no performance or coverage estimate for GitHub, Codecov or CodeRabbit.
+
 ## What would justify a paid pilot
 
 Use an authorized read-only replay of one team's existing workflow. Include reruns that recovered before anyone looked, canceled permissions and reports drafted by a second service. Compare the current process, a direct lookup and the verified handoff. Track wrong releases, correct reports withheld, private fields retained, reviewer minutes and maintenance effort. Stop pursuing this workflow if a short local check meets the same requirements for less effort. The [pilot plan](pilot.md) defines proposed thresholds. The project has no measured willingness to pay from this exercise.

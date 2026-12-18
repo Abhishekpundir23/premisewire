@@ -80,6 +80,15 @@ def commands(parsers):
                 "--opening", action=_Once, required=True, help="passing observer head"
             )
             parser.add_argument("--grant", action=_Once, required=True, choices=GRANTS)
+            mode = parser.add_mutually_exclusive_group()
+            mode.add_argument(
+                "--wire", action="store_true", help="print an executable interval statement"
+            )
+            mode.add_argument(
+                "--verify-wire",
+                action=_Once,
+                help="check a statement file or - and emit the verified local copy",
+            )
             continue
         if op in _REVIEW_READS:
             parser.add_argument("feed", help="complete run feed file")
@@ -364,15 +373,33 @@ def run(args, read_bytes):
     elif args.operation == "interval":
         from .review_interval import review_interval
 
-        if args.grant == "both" and args.opening == args.feed == "-":
+        if args.grant != "both":
+            if not args.wire and args.verify_wire is None:
+                sys.stdout.buffer.write(b'{"action":"deny"}\n')
+            return 1
+        if [args.opening, args.feed, args.verify_wire].count("-") > 1:
             raise WireError("only one input can use stdin")
-        result = review_interval(
-            read_bytes(args.feed) if args.grant == "both" else None,
+        host = dict(
             case_id=args.case,
             expected=args.expected,
-            opening=decode(read_bytes(args.opening, 1024)) if args.grant == "both" else None,
+            opening=decode(read_bytes(args.opening, 1024)),
             grant=args.grant,
         )
+        feed = read_bytes(args.feed)
+        if args.wire or args.verify_wire is not None:
+            from .interval_claims import MAX_STATEMENT, interval_wire, verify_interval_wire
+
+            if args.wire:
+                program = interval_wire(feed, **host)
+            else:
+                program = verify_interval_wire(
+                    read_bytes(args.verify_wire, MAX_STATEMENT), feed, **host
+                )
+            if program is None:
+                return 1
+            sys.stdout.buffer.write(program.encode("utf-8"))
+            return 0
+        result = review_interval(feed, **host)
     elif args.operation == "recheck":
         if args.opening == args.feed == "-":
             raise WireError("only one input can use stdin")
@@ -395,8 +422,6 @@ def run(args, read_bytes):
             print(f"premisewire: {exc}", file=sys.stderr)
             return 3
     sys.stdout.buffer.write((canonical(result) + "\n").encode())
-    if args.operation == "interval":
-        return int(result["action"] == "deny")
     if args.operation == "report":
         return int(result["comparison"] in ("invalid", "mismatch"))
     if args.operation in _QUEUES:

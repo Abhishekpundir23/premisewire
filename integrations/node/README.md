@@ -567,6 +567,12 @@ Use [run-patch.mjs](run-patch.mjs) with a trusted acknowledgement to send only c
 
 [Run Python and Node on the same transfer](../../docs/run-patch.md#use-python-or-nodejs) and [compare bytes and timing](../../experiments/renewals/COST.md). A restored history does not give permission to reuse a report.
 
+## Check the interval since a reviewer saw a pass
+
+Call [reviewInterval](review-interval.mjs) with a complete feed and independent `{ caseId, expected, opening, grant }`. It returns separate answers for the latest required checks, continuity since a passing observation and equality of the receipts at either end. A recovered failure changes the second answer even after the job passes again. [Run the same example in Node.js, Python and the CLI](../../docs/review-interval.md).
+
+Use [intervalWire and verifyIntervalWire](interval-claims.mjs) to exchange a standalone program for the same historical interval. The verifier requires the original bytes and independently authorized history. Query only the returned local copy. [Try the recovery rule](../../docs/review-interval.md#send-an-executable-statement-to-another-agent).
+
 ## Send and restore a run delta
 
 A receiver that retains an earlier full feed can check the new observations locally. Both functions accept full messages as objects, canonical JSON strings or UTF-8 bytes. Use the exact `observer head` object for `since`. This example supplies the two fixture digests separately.
