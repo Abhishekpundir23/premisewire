@@ -253,6 +253,7 @@ def _parser():
     from .delivery_cli import commands as delivery_commands
     from .exchange_cli import commands as exchange_commands
     from .observer_cli import commands as observer_commands
+    from .outbox_cli import commands as outbox_commands
     from .pilot_cli import commands as pilot_commands
     from .scope_cli import commands as scope_commands
     from .trial_cli import commands as trial_commands
@@ -262,6 +263,7 @@ def _parser():
     delivery_commands(commands)
     exchange_commands(commands)
     observer_commands(commands)
+    outbox_commands(commands)
     pilot_commands(commands)
     scope_commands(commands)
     trial_commands(commands)
@@ -646,6 +648,10 @@ def run(args):
         from .exchange_cli import run as exchange_run
 
         return exchange_run(args, _read_bytes)
+    if action == "outbox":
+        from .outbox_cli import run as outbox_run
+
+        return outbox_run(args, _read_bytes)
     if action == "delivery":
         from .delivery_cli import run as delivery_run
 

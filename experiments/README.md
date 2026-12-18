@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [withdrawal study](withdrawals/RESULTS.md) interrupts the producer before it can send corrections. [Compare polling costs](withdrawals/COST.md) or [replay the three recipients](../docs/review-outbox.md).
+
 The [independent desk comparison](exchange/RESULTS.md) sends a JSON offer or an A2A artifact between two processes. [Try a withdrawal](../docs/review-exchange.md) during a read or [run the SDK replay](../integrations/a2a/README.md) on a completed task.
 
 The [delivery comparison](delivery/RESULTS.md) tests lost receipts across three processes. A [second writer](delivery/contention.md) attempts a correction during checkpoint I/O. [Try it locally](../docs/review-delivery.md) with a reviewer whose queue changes after arrival.

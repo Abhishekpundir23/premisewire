@@ -449,6 +449,17 @@ In [30 scripted reads](experiments/exchange/RESULTS.md), a direct local lookup r
 
 [Run the Python example](docs/review-exchange.md) · [Use a Node.js producer](integrations/node/README.md#offer-a-review-to-an-independent-recipient) · [Check an A2A task with the SDK](integrations/a2a/README.md)
 
+## Recover withdrawals after a producer restart
+
+A build assistant sends three reports and then revokes access to one note. Its process stops before it tells anyone. The [producer outbox](docs/review-outbox.md) remembers which reports depended on the note, including a report that only displayed a neighboring field. The new worker can withdraw both reports and leave the independent one available.
+
+```sh
+PYTHONPATH=src python3 -m examples.outbox_pipe
+PYTHONPATH=src python3 -m examples.withdrawal_demo > withdrawals.html
+```
+
+Open `withdrawals.html` to follow the lost reply and try a broken connection. In [12 local scenarios](experiments/withdrawals/RESULTS.md), both a custom application outbox and PremiseWire reached 21 of 22 affected tasks in two passes. Adding either to live checks reduced stale reads after known changes from seven to two. Both missed an update the producer never saw. [Compare the cost of polling and registration](experiments/withdrawals/COST.md).
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -580,7 +591,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.40.0
+## Scope of v0.41.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
