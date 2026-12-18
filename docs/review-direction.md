@@ -54,3 +54,5 @@ assert selected == {
 Both Python and [Node.js](../integrations/node/README.md#read-one-value-after-a-review-change) check the shape of the entire row before returning one value. Python raises `WireError` and Node.js throws on invalid input. A hand-built row can pass those shape checks. The embedding host must establish provenance, freshness and permission itself. A forwarded result cannot prove its own source.
 
 Use [the full report](review-report.md) when the reader needs a sentence or a comparison with a proposed claim. The [direction study](../experiments/direction/RESULTS.md) shows why the host fills factual fields itself.
+
+For multiple cells or a draft that leaves the host, [pass references](review-refs.md) and verify the complete report at delivery.

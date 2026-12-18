@@ -65,6 +65,11 @@ def commands(parsers):
                     parser.add_argument(
                         "--draft", action=_Once, required=True, help="reference array file or -"
                     )
+                    parser.add_argument(
+                        "--model-json",
+                        action="store_true",
+                        help="allow JSON spacing outside the quoted references",
+                    )
             if op in ("report", "destination"):
                 parser.add_argument("--id", action=_Once, required=True, help="host-selected note")
             if op == "destination":
@@ -221,7 +226,12 @@ def _report(args, host, read_bytes):
         return review_refs(slots, **host)
     # Pin the host's selection and queue before waiting for the drafting agent.
     report = _Report(slots, **host)
-    return report.resolve(read_bytes(args.draft, MAX_DRAFT))
+    draft = read_bytes(args.draft, MAX_DRAFT)
+    if args.model_json:
+        from .review_draft import _compact
+
+        draft = _compact(draft)
+    return report.resolve(draft)
 
 
 def run(args, read_bytes):

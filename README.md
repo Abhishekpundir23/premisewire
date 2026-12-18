@@ -385,6 +385,35 @@ PYTHONPATH=src python3 -m premisewire observer destination "$d/feed.json" \
 
 The result says `supported` at revision 3 and leaves the live status unverified. In the [direction study](experiments/direction/RESULTS.md), the larger local model missed every held-out receipt expiry even when the record showed only the answer. Use the [CLI, Python or Node.js reader](docs/review-direction.md) to deliver a historical value.
 
+## Pass a correction without copying its value
+
+A drafting assistant can assemble a report from opaque references. The receiving host chooses which facts belong in each cell and checks them together when the report arrives.
+
+```sh
+d="$(mktemp -d)"
+export PYTHONPATH=src
+python3 -m examples.review_tool_demo --write-case "$d"
+echo '[{"id":"brief","field":"status"},{"id":"audit","field":"receipt_current"}]' > "$d/slots.json"
+read_review() {
+  operation="$1"
+  shift
+  python3 -m premisewire observer "$operation" "$d/feed.json" \
+    --database "$d/desk.db" --case reviewtool --reviewer mira \
+    --expected "$(cat "$d/expected.txt")" --pending "$d/pending.json" \
+    --packets "$d/packets.json" --slots "$d/slots.json" "$@"
+}
+read_review refs > "$d/draft.json"
+read_review resolve-refs --draft "$d/draft.json"
+```
+
+Only `draft.json` crosses the drafting boundary. The host fills in the recovery and the expired receipt. A different note, an unapproved order or a stale queue produces no report. If you already have a fixed layout, `read_review values` fills it directly.
+
+Run `python3 -m examples.review_refs_demo > refs.html` in the same shell. Open the page, choose **Revoke access**, then compare the unchecked copy with the checked methods.
+
+[Use references](docs/review-refs.md) · [Node.js](integrations/node/README.md#pass-a-review-by-reference) · [19 scripted cases](experiments/review_refs/RESULTS.md) · [Model comparison](experiments/ref_copy/RESULTS.md)
+
+The [LangGraph replay](integrations/langgraph/README.md) pauses and resumes four versions of the same workflow. [Compare existing options](docs/alternatives.md) before choosing a handoff design.
+
 ## Can a model choose the right follow-up?
 
 In the Quill example, a build passes, times out and passes again. The review rules flag the interruption in passing results. Both small models recommended keeping the note, even when shown the checked decision.
@@ -516,7 +545,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.36.0
+## Scope of v0.37.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

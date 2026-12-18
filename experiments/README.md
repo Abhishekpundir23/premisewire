@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [reference workflow](review_refs/RESULTS.md) tests 19 drafts against the receiving host's chosen fields. The [paired menu experiment](ref_copy/RESULTS.md) compares copying values, opaque references and local aliases with two small models.
+
 The [direction study](direction/RESULTS.md) reverses each status change and varies the order of JSON keys. Compare both local models with the [host reader](../docs/review-direction.md) on the same destinations.
 
 The [historical reporting study](retelling/RESULTS.md) compares two local models on a timeline and an MCP result with a direct host template. [Render the checked event](../docs/review-report.md) and test what happens when a proposal invents a live verdict.
