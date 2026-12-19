@@ -2,8 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.50.0
+## What works in 0.51.0
 
+- [Offline recovery](docs/catchup.md) checks 2–32 consecutive decisions under current permission. The receiver saves one final queue without exposing intermediate states.
 - A [review ledger](docs/review-ledger.md) keeps changed answers open across restarts and reversals. A Node.js peer can send full decision stamps to a Python or CLI receiver.
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -272,13 +273,17 @@ The [paired comparison](experiments/rollout/RESULTS.md) reopened 321 notes, rene
 
 The [durable review comparison](experiments/ledger/RESULTS.md) caught all 792 required reviews across 72 synthetic histories. Comparing endpoints missed 120. Four interrupted writes and replies recovered without duplicate application. A trusted SQLite application matched the queue summaries at about a quarter of the processing time. Prefer it for a single service with trusted ordered inputs.
 
-## Next engineering experiments
-
 ### 50. What happens when a reviewer goes offline and misses several decisions?
 
-Test a receiver missing two or more approved deliveries. Compare a fresh endpoint, a trusted replay and an ordered catch-up that checks the whole chain before exposing a result. Include a conflict that disappears, a missing or reordered predecessor, a changed permission, a competing acknowledgment and a retry after interruption. Measure omitted reviews, partial updates, bytes, delay and state retained. Keep historical evidence distinct from current authorization.
+The [offline study](experiments/catchup/RESULTS.md) recovered all 486 required reviews. Comparing just the first and last answers missed 120. The verified batch took 165 ms across 144 recoveries against 501 ms for separate verified writes. Full trusted replay in memory matched the decisions in 3.64 ms. Caching eliminated the transfer benefit for repeated evidence. Four process exits preserved either the original or the complete new queue.
 
-### 51. Validate a paid pilot
+## Next engineering experiments
+
+### 51. Can the language report a reversal for any saved question?
+
+Generalize the offline result beyond CI. Let a receiving agent ask which answers briefly changed between two trusted positions in an ordinary PremiseWire history. Separate a change of verdict from a change in the supporting evidence for the same verdict. Include withdrawals, alternative proofs, conflicts, repeated corrections and an application outside release management. Compare with full replay at every event and endpoint checks. Measure missed changes, extra alerts, bytes and work per update. State the event ordering assumption explicitly when independent writers disagree on order.
+
+### 52. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

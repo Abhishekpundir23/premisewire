@@ -3,17 +3,21 @@
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from typing import NamedTuple
 
-from .decision_table import Loader, _snapshot
+from .decision_table import Loader, _binding, _snapshot
 from .model import WireError
-from .observer import _message
+from .observer import MAX_SAMPLES, _message
+from .observer import _digest as _feed_digest
 from .policy_queue import Authority, Feed, _digest
 from .protocol import canonical, decode
-from .review_interval import review_interval
+from .review_interval import _CURRENT, _continuous, review_interval
 from .rollout import Stamp, _decision, _hash, _notes
 from .scope import GRANTS
-from .tracked import _case
+from .tracked import _case, _revision
 
+MAX_CATCH_UP = 32
+_HISTORY_FIELDS = {"epoch", "revision", "expected", "table", "previous"}
 _APPLICATION = 0x50574C31  # PWL1
 _SCOPE = b"premisewire/review-subscriptions/1\n"
 _STATE = b"premisewire/review-ledger/1\n"
@@ -25,6 +29,20 @@ _SCHEMA = """CREATE TABLE review_ledgers (
     checksum TEXT NOT NULL,
     PRIMARY KEY (reviewer, case_id)
 ) WITHOUT ROWID"""
+
+
+class _Review(NamedTuple):
+    approval: dict
+    notes: list
+    previous: str | None
+    revision: int | None = None
+
+
+class _Decision(NamedTuple):
+    review: _Review
+    revision: int
+    answers: dict
+    stamp: str
 
 
 def _approval(record):
@@ -44,7 +62,116 @@ def _approval(record):
     previous = record["previous"]
     if previous is not None:
         previous = _digest(previous)
-    return current, _notes(record["notes"], current["table"]["goals"]), previous
+    return _Review(current, _notes(record["notes"], current["table"]["goals"]), previous)
+
+
+def _schedule(record, catch_up):
+    """Snapshot the live grant once. Historical entries contain no grants."""
+    if not catch_up or type(record) is not dict or record.get("grant") != "both":
+        single = _approval(record)
+        return None if single is None else [single]
+
+    host = record.copy()
+    history = host.pop("history", None)
+    if type(history) is not list or not 1 <= len(history) < MAX_CATCH_UP:
+        raise WireError("expected 1–31 missed decisions before the current decision")
+    final = _approval(host)
+    latest = final.approval
+    if final.previous is None:
+        raise WireError("catch-up requires a previous stamp")
+
+    schedule = []
+    earliest = latest["opening"]["revision"]
+    epoch = 0
+    for row in history:
+        if type(row) is not dict or row.keys() != _HISTORY_FIELDS:
+            raise WireError("expected historical decision metadata")
+        revision = _revision(row["revision"])
+        number = _revision(row["epoch"])
+        binding = _binding(row["table"])
+        if not epoch < number < latest["epoch"] or not earliest <= revision <= MAX_SAMPLES:
+            raise WireError("out-of-order decision history")
+        if binding["goals"] != latest["table"]["goals"]:
+            raise WireError("historical questions differ from the current review")
+        # Authority for every read comes from the current host. Only evidence,
+        # epoch and policy may vary within the approved window.
+        step = dict(latest, epoch=number, expected=_digest(row["expected"]), table=binding)
+        schedule.append(_Review(step, final.notes, _digest(row["previous"]), revision))
+        epoch, earliest = number, revision
+    schedule.append(final)
+    return schedule
+
+
+def _interval(target, approval):
+    return review_interval(
+        target,
+        case_id=approval["case_id"],
+        expected=approval["expected"],
+        opening=approval["opening"],
+        grant="both",
+    )
+
+
+def _prefix_digest(case, samples):
+    # The full interval check has already rebuilt each capture and verified
+    # its fingerprint. Outages retain their position in the digest.
+    return _feed_digest(case, [None if row is None else row["fingerprint"] for row in samples])
+
+
+def _prefix_interval(end, samples, length):
+    """Project a prefix of the already verified feed, never an unchecked feed."""
+    offset = end["offset"]
+    if not offset <= length <= end["revision"]:
+        raise WireError("historical revision outside the approved interval")
+    prefix = samples[:length]
+    last = prefix[-1]
+    current = citation = "unknown"
+    if last is not None:
+        current = _CURRENT[last["status"]]
+        same = canonical(prefix[offset - 1]["receipt"]) == canonical(last["receipt"])
+        citation = "yes" if same else "no"
+    return dict(
+        end,
+        revision=length,
+        digest=_prefix_digest(end["case"], prefix),
+        continuous=_continuous(prefix, offset),
+        current=current,
+        citation=citation,
+    )
+
+
+def _verify(schedule, target, load_table, load_stamps, current):
+    # Verify the complete current feed before taking any historical prefix.
+    latest = schedule[-1].approval
+    end = _interval(target, latest)
+    size = end["revision"]
+    intervals = {size: end}
+    decisions = []
+    stamps = bytearray()
+    for review in schedule:
+        approval = review.approval
+        if decisions and review.previous != decisions[-1].stamp:
+            raise WireError("broken predecessor link in decision history")
+        length = size if review.revision is None else review.revision
+        if length not in intervals:
+            intervals[length] = _prefix_interval(end, target["samples"], length)
+        interval = intervals[length]
+        if interval["digest"] != approval["expected"]:
+            raise WireError("historical digest does not match evidence revision")
+
+        table = load_table(approval["table"]["artifact"])
+        if not current():
+            return None
+        _, answers, stamp = _decision(approval, interval, table)
+        decisions.append(_Decision(review, length, answers, stamp.hex()))
+        stamps.extend(stamp)
+
+    saved = load_stamps()
+    if not current():
+        return None
+    if type(saved) is not bytes or saved != bytes(stamps):
+        raise WireError("table delivery differs")
+    return decisions
 
 
 def _begin(db, enroll, read_only):
@@ -145,49 +272,58 @@ def _ack(state, notes, note_id, ticket):
     return "acknowledged"
 
 
-def _transition(state, initial, target, answers, stamp, operation, ack):
-    approval, notes, previous = initial
+def _apply(state, decisions, target, operation, ack):
+    """Join the verified window to the durable head inside the write transaction."""
+    first, final = decisions[0], decisions[-1]
+    approval, notes, previous, _ = final.review
     case = approval["case_id"]
-    opening = approval["opening"]
-    epoch = approval["epoch"]
     scope = _hash(
-        _SCOPE, [case, approval["reviewer"], opening, approval["table"]["goals"], notes]
+        _SCOPE, [case, approval["reviewer"], approval["opening"], approval["table"]["goals"], notes]
     ).hex()
-    # Save only answers to subscribed questions. Never persist the job feed or rules.
-    selected = {g: answers[g] for note in notes for g in note["goals"]}
     if state is None:
-        if operation != "enroll" or previous is not None:
+        if operation != "enroll":
             raise WireError("no enrolled baseline for this review")
         state = dict(scope=scope, pending={})
         action = "enrolled"
     elif state["scope"] != scope:
         raise WireError("review scope differs from the enrolled baseline")
-    elif state["stamp"] == stamp:
+    elif state["stamp"] == final.stamp:
         if previous != state["previous"]:
             raise WireError("incorrect predecessor for this review")
         if operation == "acknowledge":
             return state, _ack(state, notes, *ack)
+        # A retry must preserve acknowledgments made since the first delivery.
         return state, "pending" if operation == "pending" else "duplicate"
     else:
-        if operation != "advance" or previous != state["stamp"] or epoch <= state["epoch"]:
+        if (
+            operation not in ("advance", "catch-up")
+            or first.review.previous != state["stamp"]
+            or first.review.approval["epoch"] <= state["epoch"]
+        ):
             raise WireError("stale or out-of-order review")
         size = state["revision"]
-        if size > len(target["samples"]):
+        if size > first.revision:
             raise WireError("review history was shortened")
-        if state["expected"] != target["digest"]:
-            prefix = dict(target, samples=target["samples"][:size], digest=state["expected"])
-            review_interval(
-                prefix, case_id=case, expected=state["expected"], opening=opening, grant="both"
-            )
-        _record_changes(state, notes, selected, epoch)
+        # The interval check rebuilt every capture and verified its fingerprint.
+        # Reuse those fingerprints to compare the enrolled prefix under the lock.
+        if state["expected"] != first.review.approval["expected"]:
+            if _prefix_digest(case, target["samples"][:size]) != state["expected"]:
+                raise WireError("review history diverged from the enrolled prefix")
         action = "advanced"
+
+    # Apply against the latest acknowledgments, including those that arrived
+    # during verification. Never save or return an intermediate queue.
+    for step in decisions:
+        selected = {g: step.answers[g] for note in notes for g in note["goals"]}
+        if action == "advanced":
+            _record_changes(state, notes, selected, step.review.approval["epoch"])
+        state["answers"] = selected
     state.update(
-        stamp=stamp,
+        stamp=final.stamp,
         previous=previous,
-        epoch=epoch,
-        expected=target["digest"],
-        revision=len(target["samples"]),
-        answers=selected,
+        epoch=approval["epoch"],
+        expected=approval["expected"],
+        revision=final.revision,
         confirmed={},
     )
     return state, action
@@ -209,6 +345,12 @@ class ReviewLedger:
         """Apply one ordered successor or recognize a retry of the current one."""
         return self._run("advance", authority, load_feed, load_table, load_stamp)
 
+    def catch_up(
+        self, authority: Authority, load_feed: Feed, load_table: Loader, load_stamps: Stamp
+    ):
+        """Check missed decisions and the current receipt, then save only the final queue."""
+        return self._run("catch-up", authority, load_feed, load_table, load_stamps)
+
     def pending(self, authority: Authority, load_feed: Feed, load_table: Loader, load_stamp: Stamp):
         """Reconstruct the current decision before disclosing pending changes."""
         return self._run("pending", authority, load_feed, load_table, load_stamp)
@@ -229,13 +371,14 @@ class ReviewLedger:
 
     def _run(self, operation, authority, load_feed, load_table, load_stamp, ack=None):
         denied = {"action": "deny"}
-        initial = _approval(authority())
-        if initial is None:
+        catch_up = operation == "catch-up"
+        schedule = _schedule(authority(), catch_up)
+        if schedule is None:
             return denied
-        approval, notes, previous = initial
+        approval, notes, previous, _ = schedule[-1]
 
         def current():
-            return initial == _approval(authority())
+            return schedule == _schedule(authority(), catch_up)
 
         if operation == "enroll" and previous is not None:
             raise WireError("enrollment requires a new baseline")
@@ -245,24 +388,10 @@ class ReviewLedger:
         if not current():
             return denied
         target = _message(feed)
+        decisions = _verify(schedule, target, load_table, load_stamp, current)
+        if decisions is None:
+            return denied
         case = approval["case_id"]
-        interval = review_interval(
-            target,
-            case_id=case,
-            expected=approval["expected"],
-            opening=approval["opening"],
-            grant="both",
-        )
-        table = load_table(approval["table"]["artifact"])
-        if not current():
-            return denied
-        _, answers, stamp = _decision(approval, interval, table)
-        saved = load_stamp()
-        if not current():
-            return denied
-        if type(saved) is not bytes or saved != stamp:
-            raise WireError("table delivery differs")
-
         key = approval["reviewer"], case
         read_only = operation == "pending"
         mode = "ro" if read_only else "rwc" if operation == "enroll" else "rw"
@@ -271,9 +400,7 @@ class ReviewLedger:
                 _begin(db, operation == "enroll", read_only)
                 if not current():
                     return denied
-                state, action = _transition(
-                    _read(db, key), initial, target, answers, stamp.hex(), operation, ack
-                )
+                state, action = _apply(_read(db, key), decisions, target, operation, ack)
                 if action not in ("pending", "duplicate"):
                     _write(db, key, state)
                 report = dict(

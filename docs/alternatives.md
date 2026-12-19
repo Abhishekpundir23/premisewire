@@ -54,6 +54,10 @@ In the [saved review study](../experiments/rollout/RESULTS.md), this shortcut mi
 
 For a single trusted application, yes. In the [five-decision experiment](../experiments/ledger/RESULTS.md), a plain SQLite implementation and the verified receiver each recovered the same 792 pending reviews over 1,152 synthetic checks. The local application took 106 ms across the workload against 425 ms for the receiver. A comparison with the last reviewed answers alone missed 120 checks. The reason to consider the [ledger](review-ledger.md) is the need to check a second worker's evidence, authority and retries independently. Measure whether maintaining those checks in the team's own system costs more than integration.
 
+## What if a worker already keeps the history?
+
+In the [offline comparison](../experiments/catchup/RESULTS.md), trusted replay, separate verified updates and one verified catch-up all recovered the same 486 required reviews. An application with reliable local history could reconstruct the pending summaries in memory at the lowest cost. Compare the verified options when the receiver has to check another worker's decisions. At 32 decisions with growing evidence, sending checked deltas separately took 36,623 evidence bytes against 29,470 for a single delta. A shared cache closed that gap entirely when evidence stayed fixed. The [atomic update](catchup.md) still protects against committing half of an unverified sequence.
+
 ## What would justify a paid pilot
 
 Use an authorized read-only replay of one team's existing workflow. Include reruns that recovered before anyone looked, canceled permissions and reports drafted by a second service. Compare the current process, a direct lookup and the verified handoff. Track wrong releases, correct reports withheld, private fields retained, reviewer minutes and maintenance effort. Stop pursuing this workflow if a short local check meets the same requirements for less effort. The [pilot plan](pilot.md) defines proposed thresholds. The project has no measured willingness to pay from this exercise.

@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [offline recovery study](catchup/RESULTS.md) tests 144 windows, four process exits and sequences of up to 32 decisions. Comparing endpoints missed 120 of 486 reviews. [Try an incomplete delivery](../docs/catchup.md) and compare full feeds with caching and deltas.
+
 The [review ledger study](ledger/RESULTS.md) follows four notes through five decisions. Full replay, ordinary SQLite and the ledger all found 792 required reviews. The ledger also checks interrupted writes and replies. [Follow a conflict that disappears](../docs/review-ledger.md) in the offline viewer.
 
 The [saved review study](rollout/RESULTS.md) checks 936 synthetic notes across policy changes, reruns, interruptions and withdrawals. Comparing both rules on the latest jobs alone missed 177 necessary reviews. [Try the four-note example](../docs/rollout.md) using the original evidence.

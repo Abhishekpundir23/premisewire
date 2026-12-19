@@ -80,13 +80,16 @@ def commands(parsers):
         if op in ("policy-queue", "contract", "table", "rollout", "ledger"):
             if op == "ledger":
                 parser.add_argument(
-                    "command", choices=("enroll", "advance", "pending", "acknowledge")
+                    "command", choices=("enroll", "advance", "catch-up", "pending", "acknowledge")
                 )
                 parser.add_argument(
                     "--ledger", action=_Once, required=True, help="private SQLite file"
                 )
                 parser.add_argument(
-                    "--stamp", action=_Once, required=True, help="current table receipt or -"
+                    "--stamp",
+                    action=_Once,
+                    required=True,
+                    help="current receipt, or ordered receipts for catch-up, or -",
                 )
                 parser.add_argument("--note", action=_Once, help="note ID to acknowledge")
                 parser.add_argument("--ticket", action=_Once, help="current ticket for that note")
@@ -379,7 +382,7 @@ def _review_inputs(args, read_bytes, field, inputs):
 
 
 def _ledger(args, read_bytes):
-    from .ledger import ReviewLedger
+    from .ledger import MAX_CATCH_UP, ReviewLedger
 
     if args.ledger == "-":
         raise WireError("use a private ledger file")
@@ -391,16 +394,22 @@ def _ledger(args, read_bytes):
         raise WireError("only acknowledge accepts --note and --ticket")
     authority, load = _review_inputs(args, read_bytes, "approval", (args.feed, args.stamp))
     ledger = ReviewLedger(args.ledger)
+    limit = 32 * MAX_CATCH_UP if args.command == "catch-up" else 32
     arguments = (
         authority,
         lambda: read_bytes(args.feed),
         load,
-        lambda: read_bytes(args.stamp, 32, allow_overflow=True),
+        lambda: read_bytes(args.stamp, limit, allow_overflow=True),
     )
     if args.command == "acknowledge":
         result = ledger.acknowledge(*receipt, *arguments)
     else:
-        command = {"enroll": ledger.enroll, "advance": ledger.advance, "pending": ledger.pending}
+        command = {
+            "enroll": ledger.enroll,
+            "advance": ledger.advance,
+            "catch-up": ledger.catch_up,
+            "pending": ledger.pending,
+        }
         result = command[args.command](*arguments)
     sys.stdout.buffer.write((canonical(result) + "\n").encode())
     return int(result["action"] == "deny")

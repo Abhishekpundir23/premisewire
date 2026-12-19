@@ -90,6 +90,10 @@ Bind `notes` once, using 1â€“64 distinct IDs, each with an ordered subset of 1â€
 
 The operation checks authority at entry, after each of the three input loads, inside the transaction, before commit and before returning. The host must serialize grant changes with disclosure or any consequential action. Polling cannot make a separate authority store atomic with SQLite. Callbacks should be fast and avoid reentering the database. On a permission loss the caller receives only `{"action":"deny"}`. If permission changed after commit, the change can already be durable. Recheck live authority and retry the same decision if it remains current. A write retry against a newer head fails. In the CLI, success exits 0, denial exits 1 and invalid inputs or state exit 2. At most one of the feed and stamp can use stdin.
 
+## Recover missed decisions
+
+If the receiver missed one or more approvals before the current one, use [catch-up](catchup.md). Supply a fresh grant for the entire sequence, the current feed, trusted historical metadata and the ordered stamps. The receiver verifies the window before it commits any changes. A single new decision still uses `advance`.
+
 ## What the queue can establish
 
 - Every pending row identifies one note, first and last changed epochs, number of updates touching that note, and changed goals in subscription order. Each goal stores its baseline, current result and distinct resulting values in order of first appearance. Repeat oscillations increment the update count. The summary omits the full sequence and individual job records.
