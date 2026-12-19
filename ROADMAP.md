@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.45.0
+## What works in 0.46.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -19,6 +19,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - An [incremental run feed](docs/feed-delta.md) lets a collector send only the observations after a receiver's acknowledged history. Python and Node.js can reconstruct the full target. The publisher checks the committed history again before advancing the case.
 - A [run patch](docs/run-patch.md) preserves ordered evidence using only changed jobs and workflow observations. Python, Node.js and the CLI distinguish a verdict change, new proof, job metadata, workflow completion and recovery from an outage.
 - The [interval checker](docs/review-interval.md) separates a current pass, an uninterrupted pass and an unchanged citation. Python and Node.js can exchange and reverify executable statements about recovery.
+- A [policy queue](docs/policy-queue.md) lets agents check up to 32 questions from one history under a single reviewer's current approval. Both readers withhold every answer if that approval changes during the check.
 - Agents can share one [review policy](docs/interval-policy.md), evaluate it independently and compare a JSON decision, executable program or 32-byte stamp.
 
 - A [review check](docs/recheck.md) in Python, Node.js and the CLI compares only the fields a note covered across every observation since it was written. It cannot issue a fresh answer.
@@ -245,13 +246,19 @@ The [interval checker](docs/review-interval.md) agreed with independent job calc
 
 In [186 handoffs per direction](experiments/policy_exchange/RESULTS.md), conventional application checks and both language readers rejected all 30 expired decisions. A direct lookup used less processing time and answered the current question without checking an earlier decision. An application digest and a [policy stamp](docs/interval-policy.md) both used 32 bytes per message. The shared rule allowed both services to adopt a new condition from one file. It changed 33 of 72 answers without edits to either reader.
 
-## Next engineering experiments
-
 ### 45. Can repeated checks reuse work without extending access?
 
-Measure a queue of questions against one authorized history. Compare a direct lookup, full verification per question and a bounded batch that validates its common inputs once. Vary queue length and number of distinct rules. Reject mixed snapshots, expired grants, duplicate or reordered questions and a policy change during processing. Measure time and memory, including setup, and count any disclosures after withdrawal. Keep every access decision outside the reusable calculation.
+In the [paired replay](experiments/policy_queue/RESULTS.md) each reader verified 288 queues, withheld 24 after an authority change and rejected 24 stale or edited deliveries. For 32 questions under one policy the median Python queue took 0.786 ms against 34.865 ms for separate full checks. A trusted application took 0.029 ms. A final check still leaves a race before an external action.
 
-### 46. Validate a paid pilot
+[Open Policy Agent](integrations/opa/README.md), direct application logic and PremiseWire agreed on all 288 answers given the same verified facts. The cost of maintaining the history and exchange alongside an existing policy engine remains an open question.
+
+## Next engineering experiments
+
+### 46. Can a team keep its existing policy engine?
+
+Compare a receiving service using an existing Rego policy plus application code with one using checked queues. Both services should start with the same trusted raw attempts, reviewer approval and policy revision. Test an unchanged answer after a rerun, a replacement rule, missing evidence, delivery out of order and a withdrawal between verification and use. Count stale disclosures, unnecessary holds, code changes per rollout, transmitted bytes and local work separately. Keep the policy decision distinct from the authorization to act. If the application control matches the verified exchange with less work, prefer an integration with the existing engine.
+
+### 47. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

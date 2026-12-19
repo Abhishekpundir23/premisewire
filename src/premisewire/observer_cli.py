@@ -51,6 +51,7 @@ def commands(parsers):
         ("apply-patch", "check a job patch and publish it against the committed prefix"),
         ("interval", "compare current checks, continuity and citation since a passing head"),
         ("policy", "evaluate or verify an approved review policy against an interval"),
+        ("policy-queue", "evaluate a fixed queue with repeated authority checks"),
         ("recheck", "check whether a saved review needs another question"),
         ("recheck-batch", "review multiple saved notes against one history"),
         ("review-updates", "mark new and open items since each note was displayed"),
@@ -72,6 +73,21 @@ def commands(parsers):
     ):
         parser = ops.add_parser(op, help=description, allow_abbrev=False)
         parser.add_argument("--case", action=_Once, required=True)
+        if op == "policy-queue":
+            parser.add_argument("feed", help="complete feed file or - for stdin")
+            parser.add_argument(
+                "--authority", action=_Once, required=True, help="live trusted approval file"
+            )
+            parser.add_argument(
+                "--reviewer", action=_Once, required=True, help="authenticated reviewer ID"
+            )
+            parser.add_argument(
+                "--rules", action=_Once, required=True, help="directory of SHA-256.pw files"
+            )
+            mode = parser.add_mutually_exclusive_group()
+            mode.add_argument("--stamp", action="store_true", help="output the raw 32-byte stamp")
+            mode.add_argument("--verify-stamp", action=_Once, help="stamp file or - for stdin")
+            continue
         if op in ("interval", "policy"):
             parser.add_argument("feed", help="complete run feed JSON or - for stdin")
             parser.add_argument(
@@ -309,7 +325,48 @@ def _report(args, host, read_bytes):
     return report.resolve(draft)
 
 
+def _policy_queue(args, read_bytes):
+    from pathlib import Path
+
+    from .interval_policy import MAX_POLICY
+    from .policy_queue import _queue
+
+    if args.authority == "-" or args.rules == "-" or args.feed == args.verify_stamp == "-":
+        raise WireError("use a trusted authority file, a policy directory and at most one stdin")
+
+    def authority():
+        record = decode(read_bytes(args.authority, 16384))
+        if type(record) is dict and record.get("grant") == "both":
+            if record.get("case") != args.case or record.get("reviewer") != args.reviewer:
+                return {"grant": "none"}
+        return record
+
+    def load(pin):
+        return read_bytes(str(Path(args.rules) / (pin + ".pw")), MAX_POLICY)
+
+    def proposed():
+        return read_bytes(args.verify_stamp, 32, allow_overflow=True)
+
+    result = _queue(
+        authority,
+        lambda: read_bytes(args.feed),
+        load,
+        send=args.stamp,
+        read_stamp=proposed if args.verify_stamp is not None else None,
+    )
+    if args.stamp:
+        if result is None:
+            return 1
+        sys.stdout.buffer.write(result)
+        return 0
+    sys.stdout.buffer.write((canonical(result) + "\n").encode())
+    return int(result["action"] == "deny")
+
+
 def run(args, read_bytes):
+    if args.operation == "policy-queue":
+        return _policy_queue(args, read_bytes)
+
     if args.operation == "save-draft":
         from .review_checkpoint import save_review_draft
         from .review_refs import MAX_DRAFT

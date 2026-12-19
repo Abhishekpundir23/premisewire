@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [queue comparison](policy_queue/RESULTS.md) checks the cost of answering up to 32 questions and what each reader releases if permission changes. [Replay a withdrawal](../docs/policy-queue.md) or [compare four decisions with Open Policy Agent](../integrations/opa/README.md).
+
 The [policy exchange](policy_exchange/RESULTS.md) compares two services with a single owner on 186 synthetic handoffs. Change the review policy without changing either reader. [Try it locally](../docs/interval-policy.md).
 
 The [interval study](interval/RESULTS.md) tests whether two local models distinguish matching pairs of builds when only one had a failure in the middle. [Compare what the reader sees](../docs/review-interval.md) across four evidence formats.

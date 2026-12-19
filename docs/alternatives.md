@@ -8,6 +8,7 @@ A release owner already has a CI dashboard. The useful question is whether one a
 | --- | --- | --- |
 | [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) | Required status checks and dismissal of stale approvals after changes to a diff | Show a missed failure and a later recovery in a reviewer's own interval. A [workflow rerun](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs) can reuse the same commit. |
 | [CodeRabbit Explain](https://docs.coderabbit.ai/explain) | A structured review of a pull request and a merge control that refuses stale review artifacts | Demonstrate value across separate workers and reviewer histories beyond a single review surface. CodeRabbit already has the workflow integration a reviewer expects. |
+| [Open Policy Agent](https://www.openpolicyagent.org/docs) | Declarative Rego rules over structured data with policy decisions separated from enforcement | Measure what it costs to verify changing inputs, deliver an answer and withdraw it across two services. |
 | [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence) | Checkpoints, interrupted workflows and recovery of application state | Show that an independent receiving service can verify a draft more cheaply than maintaining the team's own check. LangGraph can host either approach. |
 | [Zep facts](https://help.getzep.com/v4/facts) | Timestamped relationships and inferred validity intervals | Demonstrate a need for replay of specific job records and permission checks, alongside memory. |
 | [Skyflow tokenization](https://docs.skyflow.com/docs/tokenization) | Replacing sensitive data with tokens | Demonstrate the extra value of tying a historical field to an exact current ticket queue. Keeping values out of the model is already an established approach. |
@@ -36,6 +37,10 @@ GitHub [preserves the commit on a rerun](https://docs.github.com/en/actions/how-
 A useful comparison starts with that direct application check. A reader with only the first and last verdicts cannot distinguish the [matched histories](../experiments/interval/RESULTS.md). A reader with all the records can. Our [interval reader](review-interval.md) adds a reusable way for a separate Python or Node.js consumer to check which recorded observations belong to the handoff, preserve explicit gaps and separate a current pass from continued validity of a citation. It depends on the collector tracking outages, a trusted checkpoint and independent access decisions.
 
 Try the direct check first if one service owns the entire review. For two independently maintained services, measure integration time, missed corrections and the cost of changing both implementations when a review rule changes. The local comparison uses synthetic jobs. It gives no performance or coverage estimate for GitHub, Codecov or CodeRabbit.
+
+## Can an existing rules engine reach the same conclusions?
+
+Yes. Our [local Rego comparison](../integrations/opa/README.md) matched all four answers across 72 synthetic histories, including unknown and conflicting answers. The application supplied three verified facts to Rego. The [queue comparison](../experiments/policy_queue/RESULTS.md) tests a different part of the workflow, where two agents independently check the evidence, governing rules and ordered questions as access changes. We have no end-to-end comparison against an application with equivalent checks around Rego. A team that already uses it should measure what the extra handoff costs before switching.
 
 ## What would justify a paid pilot
 

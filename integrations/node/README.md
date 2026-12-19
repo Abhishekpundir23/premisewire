@@ -1073,3 +1073,7 @@ If the producer must withdraw a report, call `withdrawReviewOffer(offer, 'a2a')`
 Verify the withdrawal acknowledgement against the original request, offer and trusted route. A notice delivered to the wrong task can get an acknowledgement from that task while leaving the intended report readable. `verifyReviewWithdrawal` checks the sender, recipient, task, case ID, reviewer, request ID and original offer ID. It accepts either the full host or just its five identity fields (`sender`, `recipient`, `task`, `caseId`, `reviewer`). It needs no current evidence files. The acknowledgement is a deterministic digest, so authenticate the recipient before relying on it.
 
 To receive a report here, use the [Node.js recipient](../../docs/review-receiver.md). The Python producer example sends an A2A artifact and interrupts an open read with a withdrawal.
+
+## Check an ordered group of policy questions
+
+Use `decideQueue`, `offerQueue` or `verifyQueue` from `interval-policy.mjs` with a live authority callback. Each invocation checks one history, reads each policy file once and rechecks the complete approval before returning any decisions. The [queue guide](../../docs/policy-queue.md) shows Python and JavaScript reading the same stamp. The host is responsible for identity, epoch changes and enforcing permission when acting on the result.
