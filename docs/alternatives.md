@@ -50,6 +50,10 @@ OPA also [compiles Rego to WebAssembly](https://www.openpolicyagent.org/docs/was
 
 In the [saved review study](../experiments/rollout/RESULTS.md), this shortcut missed 177 of 243 required checks when the job history also changed. A direct application comparing the original and current answers caught every change and ran faster than either verified reader. The [rollout report](rollout.md) adds an independent way for another service to verify the evidence, selected questions and fresh receipts. The number of notes reopened in the simulation gives no estimate of reviewer minutes saved in a live workflow.
 
+## Would a small local queue do the same job?
+
+For a single trusted application, yes. In the [five-decision experiment](../experiments/ledger/RESULTS.md), a plain SQLite implementation and the verified receiver each recovered the same 792 pending reviews over 1,152 synthetic checks. The local application took 106 ms across the workload against 425 ms for the receiver. A comparison with the last reviewed answers alone missed 120 checks. The reason to consider the [ledger](review-ledger.md) is the need to check a second worker's evidence, authority and retries independently. Measure whether maintaining those checks in the team's own system costs more than integration.
+
 ## What would justify a paid pilot
 
 Use an authorized read-only replay of one team's existing workflow. Include reruns that recovered before anyone looked, canceled permissions and reports drafted by a second service. Compare the current process, a direct lookup and the verified handoff. Track wrong releases, correct reports withheld, private fields retained, reviewer minutes and maintenance effort. Stop pursuing this workflow if a short local check meets the same requirements for less effort. The [pilot plan](pilot.md) defines proposed thresholds. The project has no measured willingness to pay from this exercise.

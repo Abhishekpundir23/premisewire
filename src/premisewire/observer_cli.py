@@ -52,6 +52,7 @@ def commands(parsers):
         ("interval", "compare current checks, continuity and citation since a passing head"),
         ("policy", "evaluate or verify an approved review policy against an interval"),
         ("table", "evaluate or verify an independently approved decision table"),
+        ("ledger", "keep changed answers pending until acknowledged"),
         ("rollout", "reopen changed review notes and renew the others"),
         ("contract", "evaluate the Wire side of an approved Wire and Rego policy pair"),
         ("policy-queue", "evaluate a fixed queue with repeated authority checks"),
@@ -76,7 +77,19 @@ def commands(parsers):
     ):
         parser = ops.add_parser(op, help=description, allow_abbrev=False)
         parser.add_argument("--case", action=_Once, required=True)
-        if op in ("policy-queue", "contract", "table", "rollout"):
+        if op in ("policy-queue", "contract", "table", "rollout", "ledger"):
+            if op == "ledger":
+                parser.add_argument(
+                    "command", choices=("enroll", "advance", "pending", "acknowledge")
+                )
+                parser.add_argument(
+                    "--ledger", action=_Once, required=True, help="private SQLite file"
+                )
+                parser.add_argument(
+                    "--stamp", action=_Once, required=True, help="current table receipt or -"
+                )
+                parser.add_argument("--note", action=_Once, help="note ID to acknowledge")
+                parser.add_argument("--ticket", action=_Once, help="current ticket for that note")
             parser.add_argument("feed", help="complete feed file or - for stdin")
             parser.add_argument(
                 "--authority", action=_Once, required=True, help="live trusted approval file"
@@ -89,9 +102,11 @@ def commands(parsers):
                 action=_Once,
                 required=True,
                 help="directory of SHA-256.pwt files"
-                if op in ("table", "rollout")
+                if op in ("table", "rollout", "ledger")
                 else "directory of SHA-256.pw files",
             )
+            if op == "ledger":
+                continue
             if op == "rollout":
                 parser.add_argument(
                     "--prior-stamp", action=_Once, required=True, help="saved table receipt or -"
@@ -339,20 +354,18 @@ def _report(args, host, read_bytes):
     return report.resolve(draft)
 
 
-def _rollout_review(args, read_bytes):
+def _review_inputs(args, read_bytes, field, inputs):
     from pathlib import Path
 
     from .decision_table import MAX_TABLE
-    from .rollout import MAX_REPORT, _rollout
 
-    inputs = (args.feed, args.prior_stamp, args.verify_report)
     if args.authority == "-" or args.rules == "-" or inputs.count("-") > 1:
         raise WireError("use a trusted authority file, a table directory and at most one stdin")
 
     def authority():
         record = decode(read_bytes(args.authority, 256 * 1024))
         if type(record) is dict and record.get("grant") == "both":
-            target = record.get("after")
+            target = record.get(field)
             if type(target) is not dict:
                 raise WireError("expected a current table approval")
             if target.get("case") != args.case or target.get("reviewer") != args.reviewer:
@@ -361,6 +374,43 @@ def _rollout_review(args, read_bytes):
 
     def load(pin):
         return read_bytes(str(Path(args.rules) / (pin + ".pwt")), MAX_TABLE)
+
+    return authority, load
+
+
+def _ledger(args, read_bytes):
+    from .ledger import ReviewLedger
+
+    if args.ledger == "-":
+        raise WireError("use a private ledger file")
+    receipt = (args.note, args.ticket)
+    if args.command == "acknowledge":
+        if None in receipt:
+            raise WireError("expected --note and --ticket to acknowledge")
+    elif receipt != (None, None):
+        raise WireError("only acknowledge accepts --note and --ticket")
+    authority, load = _review_inputs(args, read_bytes, "approval", (args.feed, args.stamp))
+    ledger = ReviewLedger(args.ledger)
+    arguments = (
+        authority,
+        lambda: read_bytes(args.feed),
+        load,
+        lambda: read_bytes(args.stamp, 32, allow_overflow=True),
+    )
+    if args.command == "acknowledge":
+        result = ledger.acknowledge(*receipt, *arguments)
+    else:
+        command = {"enroll": ledger.enroll, "advance": ledger.advance, "pending": ledger.pending}
+        result = command[args.command](*arguments)
+    sys.stdout.buffer.write((canonical(result) + "\n").encode())
+    return int(result["action"] == "deny")
+
+
+def _rollout_review(args, read_bytes):
+    from .rollout import MAX_REPORT, _rollout
+
+    inputs = (args.feed, args.prior_stamp, args.verify_report)
+    authority, load = _review_inputs(args, read_bytes, "after", inputs)
 
     def proposed():
         return decode(read_bytes(args.verify_report, MAX_REPORT))
@@ -421,6 +471,8 @@ def _policy_queue(args, read_bytes):
 
 
 def run(args, read_bytes):
+    if args.operation == "ledger":
+        return _ledger(args, read_bytes)
     if args.operation == "rollout":
         return _rollout_review(args, read_bytes)
     if args.operation in ("policy-queue", "contract", "table"):

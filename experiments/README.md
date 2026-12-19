@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [review ledger study](ledger/RESULTS.md) follows four notes through five decisions. Full replay, ordinary SQLite and the ledger all found 792 required reviews. The ledger also checks interrupted writes and replies. [Follow a conflict that disappears](../docs/review-ledger.md) in the offline viewer.
+
 The [saved review study](rollout/RESULTS.md) checks 936 synthetic notes across policy changes, reruns, interruptions and withdrawals. Comparing both rules on the latest jobs alone missed 177 necessary reviews. [Try the four-note example](../docs/rollout.md) using the original evidence.
 
 The [decision table study](tables/RESULTS.md) generates two revisions from Rego, checks each against ordinary application logic and Wire, and compares setup and read costs. A [second service](../docs/decision-table.md) can check the resulting decisions using just an approved table and trusted history.

@@ -53,12 +53,15 @@ def _approval(value):
         or not before["opening"]["revision"] <= prior <= MAX_SAMPLES
     ):
         raise WireError("expected a later approval for the same review and a different table")
-    items = value["notes"]
+    return before, after, prior, _notes(value["notes"], before["table"]["goals"])
+
+
+def _notes(items, approved_goals):
     if type(items) is not list or not 1 <= len(items) <= MAX_NOTES:
         raise WireError("expected 1–64 saved notes")
     notes = []
     seen = set()
-    allowed = set(before["table"]["goals"])
+    allowed = set(approved_goals)
     for item in items:
         if type(item) is not dict or item.keys() != {"id", "goals"}:
             raise WireError("expected a saved note ID and its goals")
@@ -67,7 +70,7 @@ def _approval(value):
             raise WireError("expected unique note IDs and approved goals")
         seen.add(name)
         notes.append(dict(id=name, goals=goals))
-    return before, after, prior, notes
+    return notes
 
 
 @dataclass(frozen=True, slots=True, init=False, repr=False)

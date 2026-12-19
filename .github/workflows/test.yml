@@ -6,7 +6,7 @@ jobs:
   package:
     name: Python ${{ matrix.python }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -26,6 +26,8 @@ jobs:
           python -m pip install ruff==0.14.5
           ruff format --check
           ruff check
+      - name: Test Node.js peers
+        run: node --test integrations/node/*.test.mjs
       - name: Build and test installed package
         run: |
           python -m pip wheel . --no-deps -w dist

@@ -2,8 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.49.0
+## What works in 0.50.0
 
+- A [review ledger](docs/review-ledger.md) keeps changed answers open across restarts and reversals. A Node.js peer can send full decision stamps to a Python or CLI receiver.
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
 - A reviewer can [inspect draft reports](docs/review.md), defer uncertain readings, see which edits change a verdict together and share the outcome with a read-only agent. Drafts stay outside committed history.
@@ -267,13 +268,17 @@ For the [three-fact policy](experiments/tables/RESULTS.md), one Rego file produc
 
 The [paired comparison](experiments/rollout/RESULTS.md) reopened 321 notes, renewed 567 and withheld 48 in a synthetic workload. A direct application matched both verified readers at lower cost. Comparing policies on current evidence alone missed 177 of 243 necessary reviews when history advanced. A change index brought no material speed improvement. Recheck all selected answers by default and compare authority again at use.
 
-## Next engineering experiments
-
 ### 49. Can a saved review survive repeated changes and a process restart?
 
-Follow the same notes through three or more rule and evidence updates. Test a return to the original answer after an intervening conflict. Distinguish a note awaiting a person's review from a note acknowledged under an approved baseline. Compare direct reconstruction from the last acknowledged decision, comparing only adjacent states, and a durable queue that records pending work. Simulate a crash before and after recording a result, duplicate delivery, a delayed acknowledgment and permission withdrawal during restart. Count lost changes, duplicate applications, unnecessary reviews, retained bytes and processing time. Never let an old approval or a note receipt authorize a new action.
+The [durable review comparison](experiments/ledger/RESULTS.md) caught all 792 required reviews across 72 synthetic histories. Comparing endpoints missed 120. Four interrupted writes and replies recovered without duplicate application. A trusted SQLite application matched the queue summaries at about a quarter of the processing time. Prefer it for a single service with trusted ordered inputs.
 
-### 50. Validate a paid pilot
+## Next engineering experiments
+
+### 50. What happens when a reviewer goes offline and misses several decisions?
+
+Test a receiver missing two or more approved deliveries. Compare a fresh endpoint, a trusted replay and an ordered catch-up that checks the whole chain before exposing a result. Include a conflict that disappears, a missing or reordered predecessor, a changed permission, a competing acknowledgment and a retry after interruption. Measure omitted reviews, partial updates, bytes, delay and state retained. Keep historical evidence distinct from current authorization.
+
+### 51. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
