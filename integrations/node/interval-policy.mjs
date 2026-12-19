@@ -294,6 +294,14 @@ function agreementSnapshot(host, field, local) {
   return { ...approved, [field]: bindingSnapshot(host[field], local) };
 }
 
+/** Internal copy in host format for reviewers checking two table approvals together. */
+export function _tableApproval(host) {
+  const approved = agreementSnapshot(host, 'table', 'artifact');
+  if (!approved) throw new Error('Expected full table authority');
+  const { caseId, ...fields } = approved;
+  return { ...fields, case: caseId };
+}
+
 const tableFacts = ['current', 'continuous', 'citation'];
 const factCodes = new Map([['yes', 'Y'], ['no', 'N'], ['unknown', 'U']]);
 const tableStates = { S: 'supported', R: 'refuted', U: 'unknown', C: 'conflict' };

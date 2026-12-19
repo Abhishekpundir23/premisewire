@@ -46,6 +46,10 @@ A team migrating between engines can [test a proposed pair](review-contract.md) 
 
 OPA also [compiles Rego to WebAssembly](https://www.openpolicyagent.org/docs/wasm). For a small, fixed input domain we tested [a 429-byte decision table](../experiments/tables/RESULTS.md). It lets another service inspect all possible answers, [review the exact changes](decision-table.md) and check a receipt using only the table and local evidence. The direct trusted application was faster. A [second benchmark](../experiments/tables/RESULTS.md#keep-opa-running) compares the same evidence checks against a running local OPA service. Integration effort, concurrent workloads and an embedded evaluator remain open comparisons.
 
+## Can we just compare two policies on the latest jobs?
+
+In the [saved review study](../experiments/rollout/RESULTS.md), this shortcut missed 177 of 243 required checks when the job history also changed. A direct application comparing the original and current answers caught every change and ran faster than either verified reader. The [rollout report](rollout.md) adds an independent way for another service to verify the evidence, selected questions and fresh receipts. The number of notes reopened in the simulation gives no estimate of reviewer minutes saved in a live workflow.
+
 ## What would justify a paid pilot
 
 Use an authorized read-only replay of one team's existing workflow. Include reruns that recovered before anyone looked, canceled permissions and reports drafted by a second service. Compare the current process, a direct lookup and the verified handoff. Track wrong releases, correct reports withheld, private fields retained, reviewer minutes and maintenance effort. Stop pursuing this workflow if a short local check meets the same requirements for less effort. The [pilot plan](pilot.md) defines proposed thresholds. The project has no measured willingness to pay from this exercise.

@@ -52,6 +52,7 @@ def commands(parsers):
         ("interval", "compare current checks, continuity and citation since a passing head"),
         ("policy", "evaluate or verify an approved review policy against an interval"),
         ("table", "evaluate or verify an independently approved decision table"),
+        ("rollout", "reopen changed review notes and renew the others"),
         ("contract", "evaluate the Wire side of an approved Wire and Rego policy pair"),
         ("policy-queue", "evaluate a fixed queue with repeated authority checks"),
         ("recheck", "check whether a saved review needs another question"),
@@ -75,7 +76,7 @@ def commands(parsers):
     ):
         parser = ops.add_parser(op, help=description, allow_abbrev=False)
         parser.add_argument("--case", action=_Once, required=True)
-        if op in ("policy-queue", "contract", "table"):
+        if op in ("policy-queue", "contract", "table", "rollout"):
             parser.add_argument("feed", help="complete feed file or - for stdin")
             parser.add_argument(
                 "--authority", action=_Once, required=True, help="live trusted approval file"
@@ -88,9 +89,15 @@ def commands(parsers):
                 action=_Once,
                 required=True,
                 help="directory of SHA-256.pwt files"
-                if op == "table"
+                if op in ("table", "rollout")
                 else "directory of SHA-256.pw files",
             )
+            if op == "rollout":
+                parser.add_argument(
+                    "--prior-stamp", action=_Once, required=True, help="saved table receipt or -"
+                )
+                parser.add_argument("--verify-report", action=_Once, help="rollout report or -")
+                continue
             mode = parser.add_mutually_exclusive_group()
             mode.add_argument("--stamp", action="store_true", help="output the raw 32-byte stamp")
             mode.add_argument("--verify-stamp", action=_Once, help="stamp file or - for stdin")
@@ -332,6 +339,44 @@ def _report(args, host, read_bytes):
     return report.resolve(draft)
 
 
+def _rollout_review(args, read_bytes):
+    from pathlib import Path
+
+    from .decision_table import MAX_TABLE
+    from .rollout import MAX_REPORT, _rollout
+
+    inputs = (args.feed, args.prior_stamp, args.verify_report)
+    if args.authority == "-" or args.rules == "-" or inputs.count("-") > 1:
+        raise WireError("use a trusted authority file, a table directory and at most one stdin")
+
+    def authority():
+        record = decode(read_bytes(args.authority, 256 * 1024))
+        if type(record) is dict and record.get("grant") == "both":
+            target = record.get("after")
+            if type(target) is not dict:
+                raise WireError("expected a current table approval")
+            if target.get("case") != args.case or target.get("reviewer") != args.reviewer:
+                return {"grant": "none"}
+        return record
+
+    def load(pin):
+        return read_bytes(str(Path(args.rules) / (pin + ".pwt")), MAX_TABLE)
+
+    def proposed():
+        return decode(read_bytes(args.verify_report, MAX_REPORT))
+
+    result = _rollout(
+        authority,
+        lambda: read_bytes(args.feed),
+        load,
+        lambda: read_bytes(args.prior_stamp, 32, allow_overflow=True),
+        None,
+        proposed if args.verify_report is not None else None,
+    )
+    sys.stdout.buffer.write((canonical(result) + "\n").encode())
+    return int(result["action"] == "deny")
+
+
 def _policy_queue(args, read_bytes):
     from pathlib import Path
 
@@ -376,6 +421,8 @@ def _policy_queue(args, read_bytes):
 
 
 def run(args, read_bytes):
+    if args.operation == "rollout":
+        return _rollout_review(args, read_bytes)
     if args.operation in ("policy-queue", "contract", "table"):
         return _policy_queue(args, read_bytes)
 

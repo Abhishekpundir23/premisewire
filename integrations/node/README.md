@@ -1085,3 +1085,7 @@ Use `decideContract`, `offerContract` or `verifyContract` from `interval-policy.
 ## Verify a release from a generated decision table
 
 Use `prepareTable`, `decideTable`, `offerTable` and `verifyTable` from `interval-policy.mjs`. The [walkthrough](../../docs/decision-table.md) checks a receipt from a Python service using Rego. Keep only the prepared policy in memory. Each call still needs current host approval and evidence.
+
+## Reopen only affected notes
+
+Use `checkRollout` and `verifyRollout` from [rollout.mjs](rollout.mjs) to compare a saved review with an updated policy. Both readers need an independently approved history, the earlier table receipt, the current authorization for both revisions and the host's saved questions. [Run a two-language verification](../../docs/rollout.md) with four synthetic notes.

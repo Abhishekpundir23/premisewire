@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [saved review study](rollout/RESULTS.md) checks 936 synthetic notes across policy changes, reruns, interruptions and withdrawals. Comparing both rules on the latest jobs alone missed 177 necessary reviews. [Try the four-note example](../docs/rollout.md) using the original evidence.
+
 The [decision table study](tables/RESULTS.md) generates two revisions from Rego, checks each against ordinary application logic and Wire, and compares setup and read costs. A [second service](../docs/decision-table.md) can check the resulting decisions using just an approved table and trusted history.
 
 The [mixed policy comparison](contracts/RESULTS.md) checks 192 deliveries per method across two Rego services, two Wire readers and a Wire-to-Rego handoff. [Try the rollout check](../docs/review-contract.md) on a policy pair before requesting a receipt.

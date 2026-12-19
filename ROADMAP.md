@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.48.0
+## What works in 0.49.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -19,6 +19,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - An [incremental run feed](docs/feed-delta.md) lets a collector send only the observations after a receiver's acknowledged history. Python and Node.js can reconstruct the full target. The publisher checks the committed history again before advancing the case.
 - A [run patch](docs/run-patch.md) preserves ordered evidence using only changed jobs and workflow observations. Python, Node.js and the CLI distinguish a verdict change, new proof, job metadata, workflow completion and recovery from an outage.
 - The [interval checker](docs/review-interval.md) separates a current pass, an uninterrupted pass and an unchanged citation. Python and Node.js can exchange and reverify executable statements about recovery.
+- A [rollout report](docs/rollout.md) checks an earlier decision against its exact history prefix, identifies changed answers per saved note and renews unchanged notes under current approval.
 - An [approved table](docs/decision-table.md) lets a second service check release decisions from one Rego source. The comparison command groups the exact changes between revisions.
 - [Review contracts](docs/review-contract.md) let a Wire reader check a decision computed by a separate Rego service. A local preflight compares 27 fact combinations before a rollout.
 - A [policy queue](docs/policy-queue.md) lets agents check up to 32 questions from one history under a single reviewer's current approval. Both readers withhold every answer if that approval changes during the check.
@@ -262,13 +263,17 @@ In the [mixed-engine study](experiments/contracts/RESULTS.md) a conventional app
 
 For the [three-fact policy](experiments/tables/RESULTS.md), one Rego file produced a 429-byte table per revision. Python with OPA and Node.js with a table accepted 144 current receipts and rejected 72 stale receipts in each direction, including 39 with unchanged answers. A direct application check was fastest. The table recovered setup work in an estimated 53–54 reads compared with starting a new OPA process each time. The experiment covers a finite domain with trusted policies.
 
-## Next engineering experiments
-
 ### 48. Which saved reviews really need a person's attention after a rule change?
 
-Measure whether the exact policy differences can reduce the number of reports a reviewer must reopen. Compare reviewing everything, comparing each fresh decision, and using the changed conditions to locate affected notes. Include a source edit with identical answers, a single changed goal on a multi-goal note, partial access, intervening evidence changes, late withdrawals and interrupted processing. Keep old receipts invalid. Require fresh authority and verified evidence before issuing any replacement. Count missed changes, unnecessary reviews, withheld answers and total processing time against direct application logic.
+The [paired comparison](experiments/rollout/RESULTS.md) reopened 321 notes, renewed 567 and withheld 48 in a synthetic workload. A direct application matched both verified readers at lower cost. Comparing policies on current evidence alone missed 177 of 243 necessary reviews when history advanced. A change index brought no material speed improvement. Recheck all selected answers by default and compare authority again at use.
 
-### 49. Validate a paid pilot
+## Next engineering experiments
+
+### 49. Can a saved review survive repeated changes and a process restart?
+
+Follow the same notes through three or more rule and evidence updates. Test a return to the original answer after an intervening conflict. Distinguish a note awaiting a person's review from a note acknowledged under an approved baseline. Compare direct reconstruction from the last acknowledged decision, comparing only adjacent states, and a durable queue that records pending work. Simulate a crash before and after recording a result, duplicate delivery, a delayed acknowledgment and permission withdrawal during restart. Count lost changes, duplicate applications, unnecessary reviews, retained bytes and processing time. Never let an old approval or a note receipt authorize a new action.
+
+### 50. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
