@@ -26,6 +26,18 @@ def pack(policy: Policy, events: Iterable[Event], since: dict | None = None) -> 
     return _pack_log(_Log(policy, events), {} if since is None else since)
 
 
+def _write_row(buffer: bytearray, event: Event, numbers: dict[str, int]) -> None:
+    if event.kind == "retract":
+        code = _RETRACT | int(event.value.partition(":")[2])
+    else:
+        code = numbers[event.value.removeprefix("!")]
+        if event.value.startswith("!"):
+            code |= _NEGATIVE
+    evidence = event.evidence.encode("utf-8")
+    buffer.extend(_ROW.pack(code, len(evidence)))
+    buffer.extend(evidence)
+
+
 def _pack_log(log: _Log, base: dict) -> bytes:
     """Encode an already checked history held inside a transaction."""
     policy = log.policy
@@ -44,16 +56,7 @@ def _pack_log(log: _Log, base: dict) -> bytes:
         buffer.extend(_COUNT.pack(end - start))
         numbers = {atom: i for i, atom in enumerate(sorted(policy.sources[writer]))}
         for seq in range(start + 1, end + 1):
-            event = log.by_id[f"{writer}:{seq}"]
-            if event.kind == "retract":
-                code = _RETRACT | int(event.value.partition(":")[2])
-            else:
-                code = numbers[event.value.removeprefix("!")]
-                if event.value.startswith("!"):
-                    code |= _NEGATIVE
-            evidence = event.evidence.encode("utf-8")
-            buffer.extend(_ROW.pack(code, len(evidence)))
-            buffer.extend(evidence)
+            _write_row(buffer, log.by_id[f"{writer}:{seq}"], numbers)
     return bytes(buffer)
 
 
@@ -84,6 +87,18 @@ def _literal(code: int, writer: str, seq: int, atoms: list[str]) -> tuple[str, s
     if number >= len(atoms):
         raise WireError("invalid PWB1 atom index or reserved bits")
     return "assert", ("!" if code & _NEGATIVE else "") + atoms[number]
+
+
+def _read_row(reader: _Reader, writer: str, seq: int, atoms: list[str]) -> tuple[str, str, str]:
+    code, length = reader.read(_ROW)
+    kind, value = _literal(code, writer, seq, atoms)
+    if not 1 <= length <= 2048:
+        raise WireError("invalid PWB1 evidence length")
+    try:
+        evidence = reader.take(length).decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise WireError("invalid UTF-8 evidence in PWB1 packet") from exc
+    return kind, value, evidence
 
 
 def _decode(policy: Policy, data: bytes) -> dict:
@@ -117,14 +132,7 @@ def _decode(policy: Policy, data: bytes) -> dict:
         if not start + count or total > MAX_EVENTS:
             raise WireError("invalid PWB1 stream length")
         for seq in range(start + 1, start + count + 1):
-            code, length = reader.read(_ROW)
-            kind, value = _literal(code, writer, seq, atoms)
-            if not 1 <= length <= 2048:
-                raise WireError("invalid PWB1 evidence length")
-            try:
-                evidence = reader.take(length).decode("utf-8")
-            except UnicodeDecodeError as exc:
-                raise WireError("invalid UTF-8 evidence in PWB1 packet") from exc
+            kind, value, evidence = _read_row(reader, writer, seq, atoms)
             row = asdict(Event(writer, seq, kind, value, evidence, previous))
             rows.append(row)
             previous = _hash(row)

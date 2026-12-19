@@ -257,6 +257,7 @@ def _parser():
     from .challenge_cli import commands as challenge_commands
     from .delivery_cli import commands as delivery_commands
     from .exchange_cli import commands as exchange_commands
+    from .journal_cli import commands as journal_commands
     from .observer_cli import commands as observer_commands
     from .outbox_cli import commands as outbox_commands
     from .pilot_cli import commands as pilot_commands
@@ -267,6 +268,7 @@ def _parser():
     challenge_commands(commands)
     delivery_commands(commands)
     exchange_commands(commands)
+    journal_commands(commands)
     observer_commands(commands)
     outbox_commands(commands)
     pilot_commands(commands)
@@ -675,6 +677,10 @@ def _network_run(args):
 
 def run(args):
     action = args.action
+    if action == "journal":
+        from .journal_cli import run as journal_run
+
+        return journal_run(args, _read_bytes)
     if action == "issue-checkpoint":
         _write_network_json(
             issue_checkpoint(

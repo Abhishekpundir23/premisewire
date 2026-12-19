@@ -1,0 +1,87 @@
+"""Command-line exchange between a publisher and a persistent reviewer."""
+
+import sys
+
+from .challenge_cli import _Once
+from .journal import Journal
+from .journal_store import JournalStore
+from .model import WireError
+from .protocol import canonical, decode, parse, policy_id
+
+
+def commands(parsers):
+    parser = parsers.add_parser("journal", help="verify a receiver's publication history")
+    actions = parser.add_subparsers(dest="operation", required=True)
+    for name, help_text in (
+        ("pin", "derive a trusted pin from the receiver's own history"),
+        ("send", "encode publications as a binary update"),
+        ("apply", "advance the reviewer's SQLite journal atomically"),
+        ("show", "read a verified decision history from SQLite"),
+    ):
+        cmd = actions.add_parser(name, help=help_text, allow_abbrev=False)
+        cmd.add_argument("receiver", help="trusted receiver name")
+        if name in ("pin", "send"):
+            cmd.add_argument("source", help="full .pw history")
+            cmd.add_argument("boundaries", help="JSON receiver groups starting at empty")
+        else:
+            cmd.add_argument("source", help=".pw source for its policy declarations only")
+            cmd.add_argument("store", help="reviewer's journal database")
+            cmd.add_argument("--target", required=True, action=_Once, help="trusted journal pin")
+        if name in ("show", "send"):
+            cmd.add_argument("--since", action=_Once, help="previous journal pin (default empty)")
+        if name == "send":
+            cmd.add_argument("--cached", action="store_true", help="send only grouping information")
+        if name == "apply":
+            cmd.add_argument("update", help="binary update or - for stdin")
+            cmd.add_argument("--cache", action=_Once, help="exact closing .pw history for PWC1")
+        if name == "show":
+            cmd.add_argument("goal", help="unsigned atom to replay")
+
+
+def run(args, read):
+    inputs = [getattr(args, name, None) for name in ("source", "boundaries", "update", "cache")]
+    if inputs.count("-") > 1:
+        raise WireError("only one journal input can use stdin")
+    policy, events = parse(read(args.source).decode("utf-8"))
+    if args.operation in ("pin", "send"):
+        groups = decode(read(args.boundaries))
+        if not isinstance(groups, list):
+            raise WireError("expected a list of receiver groups")
+        history = Journal(policy, args.receiver, events, boundaries=groups)
+        if args.operation == "pin":
+            print(history.pin)
+        else:
+            if sys.stdout.isatty():
+                raise WireError("redirect binary output to a file or pipe")
+            sys.stdout.buffer.write(history.update(args.since, cached=args.cached))
+        return 0
+
+    if args.store == "-":
+        raise WireError("expected a journal database path")
+    if args.operation == "show":
+        saved = JournalStore(args.store, policy, args.receiver, read_only=True).read()
+        if saved.pin != args.target:
+            raise WireError("saved journal does not match the expected target")
+        print(canonical(saved.visibility(args.goal, since=args.since)))
+        return 0
+
+    cache = None
+    if args.cache is not None:
+        other, cache = parse(read(args.cache).decode("utf-8"))
+        if policy_id(other) != policy_id(policy):
+            raise WireError("different cache policy")
+    data = read(args.update)
+    store = JournalStore(args.store, policy, args.receiver)
+    checked = store.apply(data, target=args.target, cache=cache)
+    print(
+        canonical(
+            dict(
+                pin=checked.pin,
+                receiver=checked.receiver,
+                snapshot=checked.snapshot,
+                events=len(checked.events),
+                groups=len(checked.boundaries),
+            )
+        )
+    )
+    return 0

@@ -1,0 +1,9 @@
+wire 1 release
+source build tests.pass
+source owner approved
+source lab blocker
+rule ship release.ready <- tests.pass & approved
+rule halt !release.ready <- blocker
+
+build:1 + tests.pass "Build 418 passed all required tests on Linux and macOS."
+owner:1 + approved "The release owner approved build 418 for the stable channel."

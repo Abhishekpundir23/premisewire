@@ -27,6 +27,16 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Send just the updates since a review
+
+The release agent saved a lab failure, then a correction. A second reviewer has the earlier approval. Open `journal.html` and try sending the two new reports, using an existing cache, or substituting the staging agent's record. All three histories end at the same snapshot. A separate pin identifies the release agent's actual sequence of saves.
+
+```sh
+python3 -m examples.journal_demo > journal.html
+```
+
+[Resume a review in SQLite](docs/journal.md) · [Exchange updates with Node.js](integrations/node/journal.md) · [Measure savings and cache costs](experiments/journal/RESULTS.md)
+
 ## Did the correction arrive with the mistake?
 
 The venue announces a closure and withdraws it. Open `visibility.html` and change how the receiver saved the two messages. The booking ends up ready every time. Only separate commits make a conflict available to read. Lose the record of how they were grouped and the answer becomes unknown.
@@ -715,7 +725,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.53.0
+## Scope of v0.54.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

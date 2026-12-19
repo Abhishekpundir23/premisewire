@@ -1,0 +1,94 @@
+"""The publisher's stdout is the reviewer's stdin. Reads require the expected tip."""
+
+import json
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import BytesIO, StringIO, TextIOWrapper
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from premisewire import JournalStore, parse
+from premisewire.cli import main
+
+D = Path(__file__).resolve().parents[1] / "examples" / "journal"
+A, B = str(D / "before.pw"), str(D / "after.pw")
+FIRST, LAST = str(D / "before.json"), str(D / "after.json")
+
+
+class JournalCLITest(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.db = str(Path(temp.name) / "journal.db")
+        self.start = self.call("pin", "release", A, FIRST).decode().strip()
+        self.tip = self.call("pin", "release", B, LAST).decode().strip()
+        self.show = ("show", "release", A, self.db, "release.ready")
+        self.accept = ("apply", "release", A, self.db, "-")
+        self.send = ("send", "release", B, LAST, "--since", self.start)
+
+    def call(self, *args, data=b"", fail=False):
+        err = StringIO()
+        with TextIOWrapper(BytesIO(), encoding="utf-8") as out, TextIOWrapper(BytesIO(data)) as inp:
+            with redirect_stderr(err), redirect_stdout(out), patch("sys.stdin", inp):
+                try:
+                    status = main(["journal", *args])
+                except SystemExit as exc:
+                    status = exc.code
+            out.flush()
+            result = out.buffer.getvalue()
+        self.assertEqual(status, 2 if fail else 0, err.getvalue())
+        if fail:
+            self.assertEqual(result, b"")
+            self.assertTrue(err.getvalue().strip())
+        else:
+            self.assertEqual(err.getvalue(), "")
+        return result
+
+    def seed(self):
+        msg = self.call("send", "release", A, FIRST)
+        result = json.loads(self.call(*self.accept, "--target", self.start, data=msg))
+        self.assertEqual(result["pin"], self.start)
+        self.assertEqual(result["events"], 2)
+
+    def test_full_then_suffix_and_checked_report(self):
+        self.seed()
+        msg = self.call(*self.send)
+        self.assertEqual(len(msg), 127)
+        ack = self.call(*self.accept, "--target", self.tip, data=msg)
+        self.assertEqual(ack, self.call(*self.accept, "--target", self.tip, data=msg))
+        report = json.loads(self.call(*self.show, "--target", self.tip, "--since", self.start))
+        self.assertEqual(report["events"], 2)
+        self.assertEqual(report["findings"]["returned"], "yes")
+        self.call(*self.show, "--target", self.start, fail=True)
+        self.call(*self.show, "--target", self.tip, "--since", report["before_snapshot"], fail=True)
+
+    def test_cached_replay_requires_correct_source_and_cache(self):
+        self.seed()
+        msg = self.call(*self.send, "--cached")
+        self.assertEqual(len(msg), 38)
+        for option in [(), ("--cache", A), ("--cache", str(D.parent / "visibility" / "after.pw"))]:
+            self.call(*self.accept, "--target", self.tip, *option, data=msg, fail=True)
+        self.call(*self.show, "--target", self.start)
+        self.call(*self.accept, "--target", self.tip, "--cache", B, data=msg)
+        policy, _ = parse(Path(A).read_text())
+        self.assertEqual(JournalStore(self.db, policy, "release").read().pin, self.tip)
+
+    def test_show_does_not_create_store_and_ambiguous_inputs_are_rejected(self):
+        self.call(*self.show, "--target", self.tip, fail=True)
+        self.assertFalse(Path(self.db).exists())
+        self.call("pin", "release", "-", "-", fail=True)
+        self.call("pin", "release", A, "-", data=b"null", fail=True)
+        self.call(
+            "pin",
+            "release",
+            A,
+            "-",
+            data=b'[{"kind":"gap","kind":"commit","events":[]}]',
+            fail=True,
+        )
+        self.call(*self.send, "--since", self.start, fail=True)
+        self.call(*self.accept, "--cache", "-", "--target", self.tip, fail=True)
+        self.call(*self.accept, "--target", self.tip, "--target", self.start, fail=True)
+        self.call(*self.accept, fail=True)
+        self.assertFalse(Path(self.db).exists())

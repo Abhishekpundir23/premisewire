@@ -1,6 +1,7 @@
 /** Single-source PremiseWire v1 producer. The host pins the policy and permissions. */
 import { createHash } from 'node:crypto';
 
+const FORK = Symbol();
 const NAME = /^[a-z][a-z0-9_-]{0,47}$/;
 const ATOM = /^[a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)*$/;
 const FORBIDDEN = /[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/u;
@@ -26,7 +27,19 @@ export class Writer {
   #tips = [];
   #active = new Set();
 
-  constructor({ policy, agent, sources }) {
+  constructor(options, mode = null) {
+    if (mode === FORK) {
+      // Codes never change after construction. Existing event rows are frozen.
+      this.#policy = options.#policy;
+      this.#agent = options.#agent;
+      this.#agentIndex = options.#agentIndex;
+      this.#codes = options.#codes;
+      this.#events = options.#events.slice();
+      this.#tips = options.#tips.slice();
+      this.#active = new Set(options.#active);
+      return;
+    }
+    const { policy, agent, sources } = options;
     if (typeof policy !== 'string' || !/^[0-9a-f]{64}$/.test(policy)) {
       throw new TypeError('Expected the pinned SHA-256 policy ID');
     }
@@ -56,6 +69,11 @@ export class Writer {
       this.#codes.set(atom, index);
       this.#codes.set('!' + atom, index | 0x80);
     });
+  }
+
+  /** Append independently from this checkpoint without replaying old evidence. */
+  fork() {
+    return new Writer(this, FORK);
   }
 
   assert(literal, evidence) {

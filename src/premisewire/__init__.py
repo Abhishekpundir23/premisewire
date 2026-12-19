@@ -9,6 +9,8 @@ from .followup import check_followup
 from .impact import impact
 from .inbox import ReplyInbox
 from .investigation import investigate
+from .journal import Journal
+from .journal_store import JournalStore
 from .model import Event, Policy, Rule, WireError
 from .network import capture_network, explain_network, trace_network, verify_trace
 from .protocol import (
@@ -31,10 +33,12 @@ from .temporal import assess_acceptance
 from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 
-__version__ = "0.53.0"
+__version__ = "0.54.0"
 
 __all__ = [
     "Replica",
+    "Journal",
+    "JournalStore",
     "ReplyInbox",
     "AcceptanceLog",
     "verify_acceptance",

@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.53.0
+## What works in 0.54.0
+
+- A [receiver journal](docs/journal.md) lets a second reviewer check new evidence and publication boundaries from a saved pin. Python and Node.js can exchange both updates and cache instructions. A Python reviewer can keep its verified history in SQLite.
 
 - [Receiver histories](docs/visibility.md) record which decisions became available after SQLite commits. Python and Node.js check reported conflicts and reversals, including cases where the grouping is unknown.
 
@@ -289,13 +291,17 @@ On [453 saved openings](experiments/changes/RESULTS.md), the answers to 47 retur
 
 The [visibility study](experiments/visibility/RESULTS.md) matched direct logs in 6,594 trials. Replaying messages individually gave different findings in 2,496. The recorder preserved grouping across 325 lost replies. Missing boundaries left some questions unresolved. A direct log remained faster for trusted local decisions.
 
-## Next engineering experiments
-
 ### 53. Can a second reviewer check a receiver's history incrementally?
 
-Two recipients can share every event and snapshot digest while publishing different histories. Bind a saved observation to its receiver, event prefixes and prior grouping. Send only the evidence needed since that observation. Compare with resending the full history and with a locally trusted log. Test interchanged recipients, lost replies, missing ranges and restarts. Measure bytes, work and disclosure, including cases where the smaller format loses.
+The [journal study](experiments/journal/RESULTS.md) verified 737 updates. Sending just new events saved 38.1% against full retransmission. Reusing the exact closing cache saved 75.5%. Fetching new events separately to use the cache cost more than the direct update every time. All 120 retries preserved the recorded history. A trusted local application still answered faster.
 
-### 54. Validate a paid pilot
+## Next engineering experiments
+
+### 54. How much work must a reviewer repeat after a single correction?
+
+The journal reduces transfer size, but a fresh decision query still checks both histories. Maintain a verified current answer and evidence for a set of saved questions. Compare incremental evaluation with full receipt and visibility replay. Test a withdrawal that affects multiple goals, a changed proof with the same verdict, a conflict that resolves between reviews, an interruption during a batch and a missing boundary. Measure how many rules and facts need another look, and include cases where bookkeeping outweighs the savings.
+
+### 55. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

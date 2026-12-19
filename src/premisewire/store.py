@@ -9,6 +9,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 
 from .binary import MAGIC, _pack_log
+from .journal import Journal
 from .model import Event, Policy, WireError
 from .protocol import MAX_PACKET, _Log, canonical, decode, load_packet, policy_id
 from .visibility import trace_visibility
@@ -158,6 +159,11 @@ class Replica:
             if start is None:
                 raise WireError("expected a known replica boundary digest")
             return (self.policy, events[:start]), (self.policy, events), boundaries
+
+    def journal(self, receiver: str) -> Journal:
+        """Bind this replica's observed groups to a host-selected receiver name."""
+        _, (_, events), boundaries = self.observations()
+        return Journal(self.policy, receiver, events, boundaries=boundaries)
 
     def visibility(self, goal: str, *, since: str | None = None) -> dict:
         """Trace which decisions were available after local commits."""

@@ -1,5 +1,7 @@
 # Node.js writer
 
+For a reviewer who already has a previous publication, use the [journal reader and writer](journal.md). A reviewer with an exact event cache can check new group boundaries without receiving the evidence text again.
+
 For messages received in groups, the [visibility reader](visibility.md) checks a Python or Node.js report against the recipient's transaction log. It distinguishes recorded conflicts, hypothetical ones and gaps in the record.
 
 To check whether an ordinary question changed between snapshots, see the [independent Node.js change reader](changes.md). It supports both a trusted arrival order and the exact set of possible writer orders within the documented limits.
