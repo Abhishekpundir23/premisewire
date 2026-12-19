@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [question history study](changes/RESULTS.md) compares recorded deliveries and all possible writer orders against 8,392 receipt checks. The [model follow-up](changes/READINGS.md) tests whether correct endings conceal earlier mistakes.
+
 The [offline recovery study](catchup/RESULTS.md) tests 144 windows, four process exits and sequences of up to 32 decisions. Comparing endpoints missed 120 of 486 reviews. [Try an incomplete delivery](../docs/catchup.md) and compare full feeds with caching and deltas.
 
 The [review ledger study](ledger/RESULTS.md) follows four notes through five decisions. Full replay, ordinary SQLite and the ledger all found 792 required reviews. The ledger also checks interrupted writes and replies. [Follow a conflict that disappears](../docs/review-ledger.md) in the offline viewer.

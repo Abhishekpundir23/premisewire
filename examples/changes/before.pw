@@ -1,0 +1,10 @@
+wire 1 booking
+source calendar slot.busy
+source desk slot.busy room.fits
+source venue room.fits room.closed
+source host host.confirmed
+rule fit slot.suitable <- !slot.busy & room.fits
+rule meet meeting.ready <- slot.suitable & host.confirmed
+rule clash !meeting.ready <- slot.busy
+rule size !meeting.ready <- !room.fits
+rule closed !meeting.ready <- room.closed

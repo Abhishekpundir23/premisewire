@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.51.0
+## What works in 0.52.0
+
+- [Question histories](docs/changes.md) distinguish recorded changes from possible ones. Python and Node.js independently count and replay answers across writer orders, including changes to the evidence alone.
 
 - [Offline recovery](docs/catchup.md) checks 2–32 consecutive decisions under current permission. The receiver saves one final queue without exposing intermediate states.
 - A [review ledger](docs/review-ledger.md) keeps changed answers open across restarts and reversals. A Node.js peer can send full decision stamps to a Python or CLI receiver.
@@ -277,13 +279,17 @@ The [durable review comparison](experiments/ledger/RESULTS.md) caught all 792 re
 
 The [offline study](experiments/catchup/RESULTS.md) recovered all 486 required reviews. Comparing just the first and last answers missed 120. The verified batch took 165 ms across 144 recoveries against 501 ms for separate verified writes. Full trusted replay in memory matched the decisions in 3.64 ms. Caching eliminated the transfer benefit for repeated evidence. Four process exits preserved either the original or the complete new queue.
 
-## Next engineering experiments
-
 ### 51. Can the language report a reversal for any saved question?
 
-Generalize the offline result beyond CI. Let a receiving agent ask which answers briefly changed between two trusted positions in an ordinary PremiseWire history. Separate a change of verdict from a change in the supporting evidence for the same verdict. Include withdrawals, alternative proofs, conflicts, repeated corrections and an application outside release management. Compare with full replay at every event and endpoint checks. Measure missed changes, extra alerts, bytes and work per update. State the event ordering assumption explicitly when independent writers disagree on order.
+On [453 saved openings](experiments/changes/RESULTS.md), the answers to 47 return questions depended on the order. Comparing endpoints missed 45 of 998 verdict changes. Ordered queries agreed with every replay. The [archived model readings](experiments/changes/READINGS.md) gave three examples of early support despite a correct ending in one 60-case run.
 
-### 52. Validate a paid pilot
+## Next engineering experiments
+
+### 52. Which changes could a recipient actually see?
+
+A consumer may see a batch only after an atomic merge. Replaying a withdrawal and replacement separately can report a transient state that the consumer never saw. Track the receiver's observation boundaries with trusted snapshots. Separate visible changes, possible changes between observations and gaps in the recorder. Test independent recipients that merge identical events in different groups, including lost replies, corrections and a restart. Compare false alerts and missed changes against a direct application log. Measure the additional storage and verification work.
+
+### 53. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

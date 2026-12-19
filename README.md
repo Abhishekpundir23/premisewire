@@ -27,6 +27,18 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Did both agents see a conflict?
+
+The host confirms a meeting. The venue mistakenly announces a closure, then retracts it. One agent received the confirmation late. Both end up ready, but only one saw a conflict. Open `meeting.html` to step through the two inboxes and explore the 20 possible message orders.
+
+```sh
+python3 -m examples.changes_demo > meeting.html
+```
+
+The [changes command](docs/changes.md) follows any declared question between two snapshots. Give it a recorded order to distinguish verdict changes from evidence updates. Without a log it reports which changes are certain or possible when each writer’s own sequence is preserved.
+
+[Verify in Node.js](integrations/node/changes.md) · [Compare full replay](experiments/changes/RESULTS.md) · [Inspect premature approvals in two models](experiments/changes/READINGS.md)
+
 ## Trace one correction across several agents
 
 A build result is withdrawn. QA has an independent device pass, so its answer still holds. Packaging needs the build and changes its answer. A coordinator sees both reports. There is only one underlying correction.
@@ -693,7 +705,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.51.0
+## Scope of v0.52.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

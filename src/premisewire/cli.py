@@ -22,6 +22,8 @@ from . import (
     parse,
     render,
     review,
+    trace_changes,
+    verify_changes,
 )
 from .checkpoint import MAX_CHECKPOINT, SCOPES
 from .followup import PROPOSALS
@@ -315,6 +317,21 @@ def _parser():
         "after", help="later .pw source with the same session, rules and permissions"
     )
     transition.add_argument("goal")
+    for action, help_text in (
+        ("changes", "trace changes in one goal across a growing history"),
+        ("verify-changes", "replay a change report against two trusted snapshots"),
+    ):
+        cmd = commands.add_parser(action, help=help_text)
+        cmd.add_argument("before", help="earlier .pw snapshot")
+        cmd.add_argument("after", help="later .pw snapshot extending the same history")
+        cmd.add_argument("goal", help="unsigned atom to follow")
+        if action == "verify-changes":
+            cmd.add_argument("report", help="change report JSON")
+        cmd.add_argument(
+            "--order",
+            metavar="FILE",
+            help="JSON list of new event ids in arrival order (default explores all orders)",
+        )
     examples = commands.add_parser("example", help="print a bundled document")
     examples.add_argument(
         "name", choices=[s[1] for s in SAMPLES] + ["visit"], default="release", nargs="?"
@@ -758,6 +775,24 @@ def run(args):
                 }
             )
         )
+        return 0
+    if action in ("changes", "verify-changes"):
+        files = (args.before, args.after, args.order, getattr(args, "report", None))
+        if files.count("-") > 1:
+            raise WireError("only one change input can use stdin")
+        before = parse(_read(args.before))
+        after = parse(_read(args.after))
+        order = None
+        if args.order is not None:
+            order = decode(_read_bytes(args.order, MAX_PACKET))
+            if not isinstance(order, list):
+                raise WireError("expected a JSON list of new event ids")
+        if action == "verify-changes":
+            report = decode(_read_bytes(args.report, MAX_PACKET))
+            checked = verify_changes(before, after, args.goal, report, order=order)
+        else:
+            checked = trace_changes(before, after, args.goal, order=order)
+        print(canonical(checked))
         return 0
     if action == "transition":
         if args.before == args.after == "-":
