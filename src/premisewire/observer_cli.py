@@ -51,6 +51,7 @@ def commands(parsers):
         ("apply-patch", "check a job patch and publish it against the committed prefix"),
         ("interval", "compare current checks, continuity and citation since a passing head"),
         ("policy", "evaluate or verify an approved review policy against an interval"),
+        ("table", "evaluate or verify an independently approved decision table"),
         ("contract", "evaluate the Wire side of an approved Wire and Rego policy pair"),
         ("policy-queue", "evaluate a fixed queue with repeated authority checks"),
         ("recheck", "check whether a saved review needs another question"),
@@ -74,7 +75,7 @@ def commands(parsers):
     ):
         parser = ops.add_parser(op, help=description, allow_abbrev=False)
         parser.add_argument("--case", action=_Once, required=True)
-        if op in ("policy-queue", "contract"):
+        if op in ("policy-queue", "contract", "table"):
             parser.add_argument("feed", help="complete feed file or - for stdin")
             parser.add_argument(
                 "--authority", action=_Once, required=True, help="live trusted approval file"
@@ -83,7 +84,12 @@ def commands(parsers):
                 "--reviewer", action=_Once, required=True, help="authenticated reviewer ID"
             )
             parser.add_argument(
-                "--rules", action=_Once, required=True, help="directory of SHA-256.pw files"
+                "--rules",
+                action=_Once,
+                required=True,
+                help="directory of SHA-256.pwt files"
+                if op == "table"
+                else "directory of SHA-256.pw files",
             )
             mode = parser.add_mutually_exclusive_group()
             mode.add_argument("--stamp", action="store_true", help="output the raw 32-byte stamp")
@@ -329,6 +335,7 @@ def _report(args, host, read_bytes):
 def _policy_queue(args, read_bytes):
     from pathlib import Path
 
+    from .decision_table import MAX_TABLE, _table
     from .interval_policy import MAX_POLICY
     from .policy_queue import _queue
     from .review_contract import _contract
@@ -344,12 +351,14 @@ def _policy_queue(args, read_bytes):
         return record
 
     def load(pin):
+        if args.operation == "table":
+            return read_bytes(str(Path(args.rules) / (pin + ".pwt")), MAX_TABLE)
         return read_bytes(str(Path(args.rules) / (pin + ".pw")), MAX_POLICY)
 
     def proposed():
         return read_bytes(args.verify_stamp, 32, allow_overflow=True)
 
-    check = _contract if args.operation == "contract" else _queue
+    check = {"contract": _contract, "policy-queue": _queue, "table": _table}[args.operation]
     result = check(
         authority,
         lambda: read_bytes(args.feed),
@@ -367,7 +376,7 @@ def _policy_queue(args, read_bytes):
 
 
 def run(args, read_bytes):
-    if args.operation in ("policy-queue", "contract"):
+    if args.operation in ("policy-queue", "contract", "table"):
         return _policy_queue(args, read_bytes)
 
     if args.operation == "save-draft":

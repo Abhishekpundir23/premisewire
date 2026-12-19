@@ -42,7 +42,9 @@ Try the direct check first if one service owns the entire review. For two indepe
 
 Yes. Our [local Rego comparison](../integrations/opa/README.md) matched all four answers across 72 synthetic histories, including unknown and conflicting answers. The application supplied three verified facts to Rego. In the [handoff experiment](../experiments/contracts/RESULTS.md) an application using Rego on both sides caught the same expired deliveries as two Wire readers. Both needed a final permission check at use.
 
-A team migrating between engines can [test a proposed pair](review-contract.md) and exchange a receipt for one actual review. This detected a rule mismatch in six deliberate mixed rollouts. Two copies of either rule agreed with each other. Keeping two policies in sync adds maintenance, and the local command-line timings include OPA process startup. We have no evidence of a performance or cost advantage over an existing OPA service.
+A team migrating between engines can [test a proposed pair](review-contract.md) and exchange a receipt for one actual review. This detected a rule mismatch in six deliberate mixed rollouts. Two copies of either rule agreed with each other. Keeping two policies in sync adds maintenance, and the local command-line timings include OPA process startup. This first comparison leaves the cost of a running service open.
+
+OPA also [compiles Rego to WebAssembly](https://www.openpolicyagent.org/docs/wasm). For a small, fixed input domain we tested [a 429-byte decision table](../experiments/tables/RESULTS.md). It lets another service inspect all possible answers, [review the exact changes](decision-table.md) and check a receipt using only the table and local evidence. The direct trusted application was faster. A [second benchmark](../experiments/tables/RESULTS.md#keep-opa-running) compares the same evidence checks against a running local OPA service. Integration effort, concurrent workloads and an embedded evaluator remain open comparisons.
 
 ## What would justify a paid pilot
 

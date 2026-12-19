@@ -22,17 +22,21 @@ def _snapshot(record):
     contract = record["contract"]
     if type(contract) is not dict or contract.keys() != {"wire", "rego", "goals"}:
         raise WireError("expected two approved policy digests and an ordered list of goals")
-    goals = contract["goals"]
+    goals = _goals(contract["goals"])
+    approved["contract"] = dict(
+        wire=_digest(contract["wire"]), rego=_digest(contract["rego"]), goals=goals
+    )
+    return approved
+
+
+def _goals(goals):
     if type(goals) is not list or not 1 <= len(goals) <= MAX_QUESTIONS:
         raise WireError("expected 1–32 contract goals")
     if any(type(g) is not str or len(g) > 64 or not ATOM.fullmatch(g) for g in goals) or len(
         set(goals)
     ) != len(goals):
         raise WireError("expected distinct unsigned contract goals")
-    approved["contract"] = dict(
-        wire=_digest(contract["wire"]), rego=_digest(contract["rego"]), goals=goals.copy()
-    )
-    return approved
+    return goals.copy()
 
 
 def _answers(states, goals):
@@ -74,9 +78,12 @@ def _evaluate(row, contract, load_policy, rego, current):
     return _answers(states, goals)
 
 
-def _contract(authority, load_feed, load_policy, *, rego=None, send=False, read_stamp=None):
+def _delivery(
+    authority, load_feed, load_policy, *, field, domain, snapshot, evaluate, rego, send, read_stamp
+):
+    """Shared five checks for preapproved local programs and artifacts."""
     denied = None if send else {"action": "deny"}
-    initial = _snapshot(authority())
+    initial = snapshot(authority())
     if initial is None:
         return denied
 
@@ -84,31 +91,44 @@ def _contract(authority, load_feed, load_policy, *, rego=None, send=False, read_
         raise WireError("expected a local Rego evaluator")
 
     def current():
-        return initial == _snapshot(authority())
+        return initial == snapshot(authority())
 
     row = review_interval(
         load_feed(), **{k: initial[k] for k in ("case_id", "expected", "opening", "grant")}
     )
     if not current():
         return denied
-    answers = _evaluate(row, initial["contract"], load_policy, rego, current)
+    answers = evaluate(row, initial[field], load_policy, rego, current)
     if answers is None:
         return denied
-    row.update(
-        {k: initial[k] for k in ("reviewer", "epoch", "opening", "contract")}, answers=answers
-    )
+    row.update({k: initial[k] for k in ("reviewer", "epoch", "opening", field)}, answers=answers)
     stamp = None
     matches = True
     if send or read_stamp is not None:
-        stamp = sha256(_DOMAIN + canonical(row).encode() + b"\n").digest()
+        stamp = sha256(domain + canonical(row).encode() + b"\n").digest()
         if read_stamp is not None:
             received = read_stamp()
             matches = type(received) is bytes and received == stamp
     if not current():
         return denied
     if not matches:
-        raise WireError("contract delivery differs")
+        raise WireError(f"{field} delivery differs")
     return stamp if send else row
+
+
+def _contract(authority, load_feed, load_policy, *, rego=None, send=False, read_stamp=None):
+    return _delivery(
+        authority,
+        load_feed,
+        load_policy,
+        field="contract",
+        domain=_DOMAIN,
+        snapshot=_snapshot,
+        evaluate=_evaluate,
+        rego=rego,
+        send=send,
+        read_stamp=read_stamp,
+    )
 
 
 def decide_contract(

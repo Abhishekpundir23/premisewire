@@ -249,6 +249,7 @@ def _parser():
     _network_commands(commands)
     _inbox_commands(commands)
     _archive_commands(commands)
+    from .challenge_cli import _Once
     from .challenge_cli import commands as challenge_commands
     from .delivery_cli import commands as delivery_commands
     from .exchange_cli import commands as exchange_commands
@@ -268,6 +269,17 @@ def _parser():
     scope_commands(commands)
     trial_commands(commands)
     turns_commands(commands)
+    diff = commands.add_parser(
+        "table-diff", help="compare approved release tables over all 27 inputs", allow_abbrev=False
+    )
+    for side in ("before", "after"):
+        diff.add_argument(side, help=f"{side} table file")
+        diff.add_argument(
+            f"--{side}-approval",
+            action=_Once,
+            required=True,
+            help=f"trusted {side} binding JSON file",
+        )
     for action, help_text in (
         ("from-github", "convert a gh run view export to an evidence document"),
         ("capture-github", "capture required checks from a specific GitHub run attempt"),
@@ -656,6 +668,20 @@ def run(args):
         from .delivery_cli import run as delivery_run
 
         return delivery_run(args, _read_bytes)
+    if action == "table-diff":
+        from .decision_table import MAX_TABLE, compare_tables, prepare_table
+
+        def approved(path, approval):
+            if path == "-" or approval == "-":
+                raise WireError("use separate table and approval files")
+            binding = decode(_read_bytes(approval, 16384))
+            return prepare_table(_read_bytes(path, MAX_TABLE), binding)
+
+        report = compare_tables(
+            approved(args.before, args.before_approval), approved(args.after, args.after_approval)
+        )
+        print(canonical(report))
+        return 0
     if action == "observer":
         from .observer_cli import run as observer_run
 

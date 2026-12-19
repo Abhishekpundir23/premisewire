@@ -2,6 +2,10 @@
 
 For a team that already has verified build facts, a [Rego policy](release.rego) can express all four questions in this replay. [Open Policy Agent](https://www.openpolicyagent.org/docs) (OPA) v1.23.3, PremiseWire and the direct application lookup agreed on **288 of 288 decisions** across 72 authorized synthetic histories. The results included 75 supported, 153 refuted, 36 unknown and 24 conflicting answers. Those 72 histories reduced to just eight distinct combinations of the three input facts.
 
+## Send the same policy to a service without OPA
+
+[Build and check a table](../../docs/decision-table.md) with the [compiler](compile_table.py). The destination needs independently approved digests and the original evidence. [Compare the local costs](../../experiments/tables/RESULTS.md) before choosing this approach. It covers only trusted, deterministic release rules over the three declared facts.
+
 ## Verify a handoff across engines
 
 The [review contract guide](../../docs/review-contract.md) walks through a local policy preflight and a two-way exchange with the [Python CLI adapter](adapter.py). The [paired study](../../experiments/contracts/RESULTS.md) includes both v1 and [v2](release_v2.rego), an interrupted delivery and a rule substitution that leaves today's answers unchanged. The adapter is optional. It executes trusted, self-contained Rego locally and provides no sandbox for untrusted policies.

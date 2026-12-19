@@ -1081,3 +1081,7 @@ Use `decideQueue`, `offerQueue` or `verifyQueue` from `interval-policy.mjs` with
 ## Verify a decision from a Rego service
 
 Use `decideContract`, `offerContract` or `verifyContract` from `interval-policy.mjs`. The [two-engine walkthrough](../../docs/review-contract.md) uses Node's Wire reader to verify a Python service running OPA. One host-approved contract names both policy files by digest. Each endpoint reads only its local file. A host can also supply a synchronous Rego evaluator as the last argument.
+
+## Verify a release from a generated decision table
+
+Use `prepareTable`, `decideTable`, `offerTable` and `verifyTable` from `interval-policy.mjs`. The [walkthrough](../../docs/decision-table.md) checks a receipt from a Python service using Rego. Keep only the prepared policy in memory. Each call still needs current host approval and evidence.

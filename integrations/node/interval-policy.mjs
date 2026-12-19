@@ -10,6 +10,7 @@ const source = 'source observer interval.checked checks.pass checks.steady citat
 const domain = 'premisewire/interval-decision/1\n';
 const queueDomain = 'premisewire/policy-queue/1\n';
 const contractDomain = 'premisewire/review-contract/1\n';
+const tableDomain = 'premisewire/decision-table/1\n';
 const validName = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,47}$/.test(value);
 const atom = value => typeof value === 'string' && value.length <= 64 &&
   /^[a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)*$/.test(value);
@@ -180,7 +181,7 @@ function exact(value, names) {
 }
 
 function approval(host, field) {
-  const kind = field === 'questions' ? 'queue' : 'contract';
+  const kind = field === 'questions' ? 'queue' : field;
   if (!record(host) || !data(host, 'grant')) throw new Error(`Expected a ${kind} grant`);
   const { grant } = host;
   if (['none', 'status', 'receipt'].includes(grant)) return null;
@@ -272,69 +273,143 @@ export function verifyQueue(proposed, authority, loadFeed, loadPolicy) {
   return queue(authority, loadFeed, loadPolicy, 'verify', proposed);
 }
 
-function contractSnapshot(host) {
-  const approved = approval(host, 'contract');
-  if (!approved) return null;
-  const pair = host.contract;
-  if (!exact(pair, ['wire', 'rego', 'goals']) || !pin(pair.wire) || !pin(pair.rego) ||
+function bindingSnapshot(pair, local) {
+  if (!exact(pair, [local, 'rego', 'goals']) || !pin(pair[local]) || !pin(pair.rego) ||
       !boundedList(pair.goals)) {
-    throw new Error('Expected two policy digests and 1–32 contract goals');
+    throw new Error('Expected two policy digests and 1–32 approved goals');
   }
   const goals = [];
   for (let i = 0; i < pair.goals.length; i++) {
     if (!data(pair.goals, i) || !atom(pair.goals[i]) || goals.includes(pair.goals[i])) {
-      throw new Error('Expected distinct unsigned contract goals');
+      throw new Error('Expected distinct unsigned goals');
     }
     goals.push(pair.goals[i]);
   }
-  return { ...approved, contract: { wire: pair.wire, rego: pair.rego, goals } };
+  return { [local]: pair[local], rego: pair.rego, goals };
 }
 
-function reviewContract(authority, loadFeed, loadPolicy, rego, mode, proposed) {
+function agreementSnapshot(host, field, local) {
+  const approved = approval(host, field);
+  if (!approved) return null;
+  return { ...approved, [field]: bindingSnapshot(host[field], local) };
+}
+
+const tableFacts = ['current', 'continuous', 'citation'];
+const factCodes = new Map([['yes', 'Y'], ['no', 'N'], ['unknown', 'U']]);
+const tableStates = { S: 'supported', R: 'refuted', U: 'unknown', C: 'conflict' };
+const preparedTables = new WeakMap();
+
+function tableReader(bytes, { rego, goals }) {
+  // latin1 preserves every input byte, including high bits. All accepted
+  // headers, keys, separators and status codes below are exact ASCII.
+  const [format, policy, facts, columns, ...lines] = bytes.toString('latin1').split('\n');
+  if (format !== 'pwtable 1' || policy !== 'rego ' + rego ||
+      facts !== 'facts current continuous citation' || columns !== 'goals ' + goals.join(' ') ||
+      lines.pop() !== '' || lines.length !== 27) {
+    throw new Error('Expected a canonical decision table for this approval');
+  }
+  const rows = Object.create(null);
+  let i = 0;
+  for (const a of 'YNU') for (const b of 'YNU') for (const c of 'YNU') {
+    const key = a + b + c;
+    const line = lines[i++];
+    if (!line.startsWith(key + ' ') || line.length !== 4 + goals.length ||
+        /[^SRUC]/.test(line.slice(4))) {
+      throw new Error('Expected one ordered decision table row for ' + key);
+    }
+    rows[key] = line.slice(4);
+  }
+  Object.freeze(rows);
+  return input => {
+    if (!exact(input, tableFacts) || tableFacts.some(key => !factCodes.has(input[key]))) {
+      throw new Error('Expected exactly three decision table facts');
+    }
+    const codes = rows[tableFacts.map(key => factCodes.get(input[key])).join('')];
+    return Object.fromEntries(goals.map((goal, j) => [goal, tableStates[codes[j]]]));
+  };
+}
+
+/** Check a whole table once. The handle retains no host, grant or evidence. */
+export function prepareTable(raw, binding) {
+  const approved = bindingSnapshot(binding, 'artifact');
+  const bytes = pinnedBytes(raw, approved.artifact, 4096);
+  const handle = Object.freeze({ evaluate: tableReader(bytes, approved) });
+  // A structural imitation, proxy or clone must never bypass the byte checks.
+  preparedTables.set(handle, approved);
+  return handle;
+}
+
+function reviewAgreement(field, authority, loadFeed, loadPolicy, rego, mode, proposed) {
   const denied = mode === 'offer' ? null : { action: 'deny' };
-  const initial = contractSnapshot(authority());
+  const table = field === 'table';
+  const local = table ? 'artifact' : 'wire';
+  const read = () => agreementSnapshot(authority(), field, local);
+  const initial = read();
   if (!initial) return denied;
   const useRego = rego !== undefined;
   if (useRego && typeof rego !== 'function') throw new Error('Expected a local Rego evaluator');
-  const current = () => isDeepStrictEqual(initial, contractSnapshot(authority()));
+  const current = () => isDeepStrictEqual(initial, read());
   const row = reviewInterval(loadFeed(), initial);
   if (!current()) return denied;
 
-  const { opening, epoch, reviewer, contract } = initial;
-  const { goals } = contract;
-  const digest = useRego ? contract.rego : contract.wire;
-  const bytes = pinnedBytes(loadPolicy(digest), digest, useRego ? 65536 : 8192);
+  const { opening, epoch, reviewer, [field]: binding } = initial;
+  const { goals } = binding;
+  const digest = binding[useRego ? 'rego' : local];
+  const loaded = loadPolicy(digest);
+  const prepared = table && !useRego && preparedTables.get(loaded);
+  if (prepared && !isDeepStrictEqual(prepared, binding)) {
+    throw new Error('Prepared table differs from the current approval');
+  }
+  const bytes = prepared ? null : pinnedBytes(loaded, digest, useRego ? 65536 : table ? 4096 : 8192);
   if (!current()) return denied;
 
-  // The callback receives only the approved program and the three verified
-  // facts. It never sees the delivery, access record, raw jobs or goal order.
-  const result = useRego ?
-    rego(bytes, { current: row.current, continuous: row.continuous, citation: row.citation }) :
-    solve(row, bytes, goals[0]).states;
+  // Only the three verified facts cross into a table or local evaluator.
+  // A Wire program can also derive internal goals outside the selected list.
+  const facts = { current: row.current, continuous: row.continuous, citation: row.citation };
+  let result;
+  if (useRego) result = rego(bytes, facts);
+  else if (table) result = prepared ? loaded.evaluate(facts) : tableReader(bytes, binding)(facts);
+  else result = solve(row, bytes, goals[0]).states;
   if (!current()) return denied;
   if (useRego && !exact(result, goals)) throw new Error('Expected exactly the approved Rego goals');
   const answers = goals.map(goal => {
-    const status = useRego ? result[goal] : result.get(goal);
+    const status = useRego || table ? result[goal] : result.get(goal);
     if (!['supported', 'refuted', 'conflict', 'unknown'].includes(status)) {
-      throw new Error('Expected a derived status for every contract goal');
+      throw new Error('Expected a derived status for every approved goal');
     }
     return { goal, status };
   });
-  const decision = { ...row, reviewer, epoch, opening, contract, answers };
-  return deliver(decision, mode, proposed, current, contractDomain, 'contract delivery differs');
+  const decision = { ...row, reviewer, epoch, opening, [field]: binding, answers };
+  return deliver(decision, mode, proposed, current, table ? tableDomain : contractDomain,
+    field + ' delivery differs');
 }
 
 /** Omit the synchronous Rego callback to use the local PremiseWire rules. */
 export function decideContract(authority, loadFeed, loadPolicy, rego) {
-  return reviewContract(authority, loadFeed, loadPolicy, rego, 'decide');
+  return reviewAgreement('contract', authority, loadFeed, loadPolicy, rego, 'decide');
 }
 
 /** Bind both approved policy digests to one ordered set of conclusions. */
 export function offerContract(authority, loadFeed, loadPolicy, rego) {
-  return reviewContract(authority, loadFeed, loadPolicy, rego, 'offer');
+  return reviewAgreement('contract', authority, loadFeed, loadPolicy, rego, 'offer');
 }
 
 /** Recompute locally, even if the other service uses a different rule engine. */
 export function verifyContract(proposed, authority, loadFeed, loadPolicy, rego) {
-  return reviewContract(authority, loadFeed, loadPolicy, rego, 'verify', proposed);
+  return reviewAgreement('contract', authority, loadFeed, loadPolicy, rego, 'verify', proposed);
+}
+
+/** Evaluate using an approved table, a prepared handle or pinned local Rego. */
+export function decideTable(authority, loadFeed, loadPolicy, rego) {
+  return reviewAgreement('table', authority, loadFeed, loadPolicy, rego, 'decide');
+}
+
+/** Bind the source and artifact digests to the ordered conclusions and evidence. */
+export function offerTable(authority, loadFeed, loadPolicy, rego) {
+  return reviewAgreement('table', authority, loadFeed, loadPolicy, rego, 'offer');
+}
+
+/** Check a peer's delivery under fresh authority, including on prepared reads. */
+export function verifyTable(proposed, authority, loadFeed, loadPolicy, rego) {
+  return reviewAgreement('table', authority, loadFeed, loadPolicy, rego, 'verify', proposed);
 }

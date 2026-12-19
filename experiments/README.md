@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [decision table study](tables/RESULTS.md) generates two revisions from Rego, checks each against ordinary application logic and Wire, and compares setup and read costs. A [second service](../docs/decision-table.md) can check the resulting decisions using just an approved table and trusted history.
+
 The [mixed policy comparison](contracts/RESULTS.md) checks 192 deliveries per method across two Rego services, two Wire readers and a Wire-to-Rego handoff. [Try the rollout check](../docs/review-contract.md) on a policy pair before requesting a receipt.
 
 The [queue comparison](policy_queue/RESULTS.md) checks the cost of answering up to 32 questions and what each reader releases if permission changes. [Replay a withdrawal](../docs/policy-queue.md) or [compare four decisions with Open Policy Agent](../integrations/opa/README.md).
