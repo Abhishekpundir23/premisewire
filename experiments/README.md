@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [policy exchange](policy_exchange/RESULTS.md) compares two services with a single owner on 186 synthetic handoffs. Change the review policy without changing either reader. [Try it locally](../docs/interval-policy.md).
+
 The [interval study](interval/RESULTS.md) tests whether two local models distinguish matching pairs of builds when only one had a failure in the middle. [Compare what the reader sees](../docs/review-interval.md) across four evidence formats.
 
 The [review renewal study](renewals/RESULTS.md) compares three ways to update an independent desk and a shortcut that misses a failure between passes. [Inspect the local costs](renewals/COST.md) or [rebuild a history from changed jobs](../docs/run-patch.md).

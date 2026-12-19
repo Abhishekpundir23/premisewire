@@ -2,7 +2,7 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.44.0
+## What works in 0.45.0
 
 - A writer can send the same history from Python or Node.js in JSON or PWB1 binary. A Python replica can check and merge an incremental transfer atomically.
 - The engine can show why a goal holds, identify unresolved inputs and evaluate every individual withdrawal without modifying the record. MCP clients can inspect a bounded summary.
@@ -19,6 +19,7 @@ The product question is whether a team can keep multiple assistants in agreement
 - An [incremental run feed](docs/feed-delta.md) lets a collector send only the observations after a receiver's acknowledged history. Python and Node.js can reconstruct the full target. The publisher checks the committed history again before advancing the case.
 - A [run patch](docs/run-patch.md) preserves ordered evidence using only changed jobs and workflow observations. Python, Node.js and the CLI distinguish a verdict change, new proof, job metadata, workflow completion and recovery from an outage.
 - The [interval checker](docs/review-interval.md) separates a current pass, an uninterrupted pass and an unchanged citation. Python and Node.js can exchange and reverify executable statements about recovery.
+- Agents can share one [review policy](docs/interval-policy.md), evaluate it independently and compare a JSON decision, executable program or 32-byte stamp.
 
 - A [review check](docs/recheck.md) in Python, Node.js and the CLI compares only the fields a note covered across every observation since it was written. It cannot issue a fresh answer.
 - A [release desk](docs/review-batch.md) checks up to 256 notes against one verified history. The CLI, Python and Node.js preserve separate permissions, confirmations and original receipts.
@@ -240,13 +241,17 @@ In the [frozen comparison](experiments/interval/RESULTS.md), neither local Qwen3
 
 The [interval checker](docs/review-interval.md) agreed with independent job calculations on all 216 held-out answers and denied the six restricted histories without a prompt. An agent can now send a standalone program. A receiving agent checks the exact evidence and rules against its own trusted history before asking whether the build recovered.
 
-## Next engineering experiments
-
 ### 44. When does verifying a handoff earn its cost?
 
-Start with the simplest competitor in [the alternatives review](docs/alternatives.md). Compare a direct job lookup, sending literal answers with a fresh receiving check and receiving an executable statement. Keep the same authorized evidence and questions. Test two independent Python and Node.js services, including a delivery that arrives after a rerun or a permission change. Measure total bytes including the trusted inputs, work at each desk, stale and unnecessary refusals and how many places must change when the rule evolves. Use a separate control where only one process owns the data. If a direct check meets the same needs more cheaply, recommend it for that setting.
+In [186 handoffs per direction](experiments/policy_exchange/RESULTS.md), conventional application checks and both language readers rejected all 30 expired decisions. A direct lookup used less processing time and answered the current question without checking an earlier decision. An application digest and a [policy stamp](docs/interval-policy.md) both used 32 bytes per message. The shared rule allowed both services to adopt a new condition from one file. It changed 33 of 72 answers without edits to either reader.
 
-### 45. Validate a paid pilot
+## Next engineering experiments
+
+### 45. Can repeated checks reuse work without extending access?
+
+Measure a queue of questions against one authorized history. Compare a direct lookup, full verification per question and a bounded batch that validates its common inputs once. Vary queue length and number of distinct rules. Reject mixed snapshots, expired grants, duplicate or reordered questions and a policy change during processing. Measure time and memory, including setup, and count any disclosures after withdrawal. Keep every access decision outside the reusable calculation.
+
+### 46. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

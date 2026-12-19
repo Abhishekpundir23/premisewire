@@ -1,0 +1,5 @@
+wire 1 release.review
+source observer interval.checked checks.pass checks.steady citation.matches
+rule failure review.required <- !checks.steady
+rule replacement review.required <- !citation.matches
+rule clear !review.required <- checks.steady & citation.matches

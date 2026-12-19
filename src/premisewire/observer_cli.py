@@ -50,6 +50,7 @@ def commands(parsers):
         ("inspect-patch", "explain each intervening verdict, proof, job or workflow change"),
         ("apply-patch", "check a job patch and publish it against the committed prefix"),
         ("interval", "compare current checks, continuity and citation since a passing head"),
+        ("policy", "evaluate or verify an approved review policy against an interval"),
         ("recheck", "check whether a saved review needs another question"),
         ("recheck-batch", "review multiple saved notes against one history"),
         ("review-updates", "mark new and open items since each note was displayed"),
@@ -71,7 +72,7 @@ def commands(parsers):
     ):
         parser = ops.add_parser(op, help=description, allow_abbrev=False)
         parser.add_argument("--case", action=_Once, required=True)
-        if op == "interval":
+        if op in ("interval", "policy"):
             parser.add_argument("feed", help="complete run feed JSON or - for stdin")
             parser.add_argument(
                 "--expected", action=_Once, required=True, help="trusted target digest"
@@ -81,6 +82,24 @@ def commands(parsers):
             )
             parser.add_argument("--grant", action=_Once, required=True, choices=GRANTS)
             mode = parser.add_mutually_exclusive_group()
+            if op == "policy":
+                from .interval_policy import KINDS
+
+                parser.add_argument(
+                    "--rules", action=_Once, required=True, help="approved policy file"
+                )
+                parser.add_argument(
+                    "--policy-digest", action=_Once, required=True, help="trusted SHA-256"
+                )
+                parser.add_argument("--goal", action=_Once, required=True, help="derived atom")
+                mode.add_argument(
+                    "--send", action=_Once, choices=KINDS, help="output delivery bytes"
+                )
+                mode.add_argument(
+                    "--verify", action=_Once, choices=KINDS, help="check a received delivery"
+                )
+                parser.add_argument("--message", action=_Once, help="file or - for --verify")
+                continue
             mode.add_argument(
                 "--wire", action="store_true", help="print an executable interval statement"
             )
@@ -370,6 +389,45 @@ def run(args, read_bytes):
             result = ReviewDesk(args.database)._prepare(load, reviewer=args.reviewer, **options)
         else:
             result = _batch(load, updates=args.operation == "review-updates", **options)
+    elif args.operation == "policy":
+        from .interval_policy import (
+            MAX_DELIVERY,
+            MAX_POLICY,
+            interval_decision,
+            offer_interval,
+            verify_interval,
+        )
+
+        if (args.verify is None) != (args.message is None):
+            raise WireError("use --verify and --message together")
+        if args.grant != "both":
+            if args.send is None:
+                sys.stdout.buffer.write(b'{"action":"deny"}\n')
+            return 1
+        if [args.feed, args.opening, args.rules, args.message].count("-") > 1:
+            raise WireError("only one input can use stdin")
+        host = dict(
+            case_id=args.case,
+            expected=args.expected,
+            opening=decode(read_bytes(args.opening, 1024)),
+            grant=args.grant,
+            policy_digest=args.policy_digest,
+            goal=args.goal,
+        )
+        rules = read_bytes(args.rules, MAX_POLICY)
+        feed = read_bytes(args.feed)
+        if args.send is not None:
+            delivery = offer_interval(feed, rules, args.send, **host)
+            if delivery is None:
+                return 1
+            sys.stdout.buffer.write(delivery)
+            return 0
+        if args.verify is not None:
+            result = verify_interval(
+                read_bytes(args.message, MAX_DELIVERY), feed, rules, args.verify, **host
+            )
+        else:
+            result = interval_decision(feed, rules, **host)
     elif args.operation == "interval":
         from .review_interval import review_interval
 

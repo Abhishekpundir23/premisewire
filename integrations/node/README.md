@@ -573,6 +573,10 @@ Call [reviewInterval](review-interval.mjs) with a complete feed and independent 
 
 Use [intervalWire and verifyIntervalWire](interval-claims.mjs) to exchange a standalone program for the same historical interval. The verifier requires the original bytes and independently authorized history. Query only the returned local copy. [Try the recovery rule](../../docs/review-interval.md#send-an-executable-statement-to-another-agent).
 
+## Apply the same approved rules as a Python service
+
+[interval-policy.mjs](interval-policy.mjs) reads a bounded PremiseWire rule file in Node.js. Supply the trusted policy digest, goal, evidence pins and current grant separately. A receiver can verify JSON, a program or a 32-byte stamp. Use the returned local decision. [Check a policy update across Python and Node.js](../../docs/interval-policy.md).
+
 ## Send and restore a run delta
 
 A receiver that retains an earlier full feed can check the new observations locally. Both functions accept full messages as objects, canonical JSON strings or UTF-8 bytes. Use the exact `observer head` object for `since`. This example supplies the two fixture digests separately.
