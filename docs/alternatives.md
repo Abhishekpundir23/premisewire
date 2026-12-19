@@ -40,7 +40,9 @@ Try the direct check first if one service owns the entire review. For two indepe
 
 ## Can an existing rules engine reach the same conclusions?
 
-Yes. Our [local Rego comparison](../integrations/opa/README.md) matched all four answers across 72 synthetic histories, including unknown and conflicting answers. The application supplied three verified facts to Rego. The [queue comparison](../experiments/policy_queue/RESULTS.md) tests a different part of the workflow, where two agents independently check the evidence, governing rules and ordered questions as access changes. We have no end-to-end comparison against an application with equivalent checks around Rego. A team that already uses it should measure what the extra handoff costs before switching.
+Yes. Our [local Rego comparison](../integrations/opa/README.md) matched all four answers across 72 synthetic histories, including unknown and conflicting answers. The application supplied three verified facts to Rego. In the [handoff experiment](../experiments/contracts/RESULTS.md) an application using Rego on both sides caught the same expired deliveries as two Wire readers. Both needed a final permission check at use.
+
+A team migrating between engines can [test a proposed pair](review-contract.md) and exchange a receipt for one actual review. This detected a rule mismatch in six deliberate mixed rollouts. Two copies of either rule agreed with each other. Keeping two policies in sync adds maintenance, and the local command-line timings include OPA process startup. We have no evidence of a performance or cost advantage over an existing OPA service.
 
 ## What would justify a paid pilot
 

@@ -16,7 +16,7 @@ from .tracked import _case, _revision
 MAX_QUESTIONS = 32
 MAX_POLICIES = 8
 _DOMAIN = b"premisewire/policy-queue/1\n"
-_REQUIRED = {"case", "expected", "opening", "grant", "reviewer", "epoch", "questions"}
+_REQUIRED = {"case", "expected", "opening", "grant", "reviewer", "epoch"}
 _STATES = {"yes": "supported", "no": "refuted", "unknown": "unknown"}
 Authority = Callable[[], dict]
 Feed = Callable[[], _Message]
@@ -29,7 +29,7 @@ def _digest(value):
     return _pin(value)
 
 
-def _snapshot(record):
+def _approval(record, field):
     """Keep no references into the host's mutable approval or question list."""
     if (
         type(record) is not dict
@@ -39,7 +39,7 @@ def _snapshot(record):
         raise WireError("expected a current queue grant")
     if record["grant"] != "both":
         return None
-    if record.keys() != _REQUIRED:
+    if record.keys() != _REQUIRED | {field}:
         raise WireError("expected complete queue authority")
     case = _case(record["case"])
     head = record["opening"]
@@ -55,6 +55,20 @@ def _snapshot(record):
         fingerprint=_digest(head["fingerprint"]),
         digest=_digest(head["digest"]),
     )
+    return dict(
+        case_id=case,
+        expected=_digest(record["expected"]),
+        opening=opening,
+        grant="both",
+        reviewer=_case(record["reviewer"]),
+        epoch=_revision(record["epoch"]),
+    )
+
+
+def _snapshot(record):
+    initial = _approval(record, "questions")
+    if initial is None:
+        return None
     items = record["questions"]
     if type(items) is not list or not 1 <= len(items) <= MAX_QUESTIONS:
         raise WireError("expected 1–32 queue questions")
@@ -73,32 +87,29 @@ def _snapshot(record):
         policies.add(pin)
     if len(policies) > MAX_POLICIES:
         raise WireError("expected at most eight queue policies")
-    return dict(
-        case_id=case,
-        expected=_digest(record["expected"]),
-        opening=opening,
-        grant="both",
-        reviewer=_case(record["reviewer"]),
-        epoch=_revision(record["epoch"]),
-        questions=questions,
-    )
+    initial["questions"] = questions
+    return initial
 
 
-def _answers(row, questions, load_policy, current):
+def _derive(row, policy):
     # The same forward-chaining kernel as single evaluation, without computing
     # counterfactual repair plans or producing observation logs for each goal.
     inputs = {"interval.checked": "supported"}
     inputs.update({atom: _STATES[row[key]] for key, atom in _FIELDS.items()})
+    graph = _graph(list(policy.rules))
+    states, fired = _propagate(inputs, graph)
+    return {key: states[key] for key in graph}, sorted(fired)
+
+
+def _answers(row, questions, load_policy, current):
     compiled = {}
     answers = []
     for pin, goal in questions:
         if pin not in compiled:
             policy = _policy(load_policy(pin), pin, goal)
-            graph = _graph(list(policy.rules))
-            states, fired = _propagate(inputs, graph)
+            compiled[pin] = _derive(row, policy)
             if not current():
                 return None
-            compiled[pin] = ({key: states[key] for key in graph}, sorted(fired))
         derived, fired_ids = compiled[pin]
         if goal not in derived:
             raise WireError("expected a goal derived by its queue policy")

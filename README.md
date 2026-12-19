@@ -288,6 +288,16 @@ PYTHONPATH=src python3 -m examples.renewal_demo > renewals.html
 
 A [run patch](docs/run-patch.md) sends changed job rows and keeps every recorded observation. In [11 local scenarios](experiments/renewals/RESULTS.md), both agents made the same decisions as a full replay. They issued eight replacement reports and withheld three. Including review messages, the patch used 21,722 bytes against 39,550 for new captures. Both took 23 evidence responses. These figures exclude request headers, prior acknowledgements and transport. [Compare preparation time and compression](experiments/renewals/COST.md).
 
+## Keep a team's existing Rego rules
+
+QA uses Open Policy Agent. The release assistant uses PremiseWire. Both agree that the build passed, but only one notices that a rerun replaced the cited jobs. Open `contract.html` to see why the mixed rollout rejects the receipt. The default replay uses a table for the Rego side and needs only Python.
+
+```sh
+PYTHONPATH=src python3 -m examples.contract_demo > contract.html
+```
+
+[Check a real Wire and Rego pair](docs/review-contract.md) · [Compare three implementations](experiments/contracts/RESULTS.md)
+
 ## Answer several questions under one approval
 
 A release assistant checks a queue of questions about one build. The reviewer loses access just before the answers arrive. Open `queue.html` to see which checks already ran and why the recipient withholds all 16 answers. The example uses Python and Node.js locally.
@@ -643,7 +653,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.46.0
+## Scope of v0.47.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

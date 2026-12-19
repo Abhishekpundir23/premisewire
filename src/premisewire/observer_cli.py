@@ -51,6 +51,7 @@ def commands(parsers):
         ("apply-patch", "check a job patch and publish it against the committed prefix"),
         ("interval", "compare current checks, continuity and citation since a passing head"),
         ("policy", "evaluate or verify an approved review policy against an interval"),
+        ("contract", "evaluate the Wire side of an approved Wire and Rego policy pair"),
         ("policy-queue", "evaluate a fixed queue with repeated authority checks"),
         ("recheck", "check whether a saved review needs another question"),
         ("recheck-batch", "review multiple saved notes against one history"),
@@ -73,7 +74,7 @@ def commands(parsers):
     ):
         parser = ops.add_parser(op, help=description, allow_abbrev=False)
         parser.add_argument("--case", action=_Once, required=True)
-        if op == "policy-queue":
+        if op in ("policy-queue", "contract"):
             parser.add_argument("feed", help="complete feed file or - for stdin")
             parser.add_argument(
                 "--authority", action=_Once, required=True, help="live trusted approval file"
@@ -330,6 +331,7 @@ def _policy_queue(args, read_bytes):
 
     from .interval_policy import MAX_POLICY
     from .policy_queue import _queue
+    from .review_contract import _contract
 
     if args.authority == "-" or args.rules == "-" or args.feed == args.verify_stamp == "-":
         raise WireError("use a trusted authority file, a policy directory and at most one stdin")
@@ -347,7 +349,8 @@ def _policy_queue(args, read_bytes):
     def proposed():
         return read_bytes(args.verify_stamp, 32, allow_overflow=True)
 
-    result = _queue(
+    check = _contract if args.operation == "contract" else _queue
+    result = check(
         authority,
         lambda: read_bytes(args.feed),
         load,
@@ -364,7 +367,7 @@ def _policy_queue(args, read_bytes):
 
 
 def run(args, read_bytes):
-    if args.operation == "policy-queue":
+    if args.operation in ("policy-queue", "contract"):
         return _policy_queue(args, read_bytes)
 
     if args.operation == "save-draft":

@@ -9,6 +9,7 @@ const fields = [['current', 'checks.pass'], ['continuous', 'checks.steady'],
 const source = 'source observer interval.checked checks.pass checks.steady citation.matches';
 const domain = 'premisewire/interval-decision/1\n';
 const queueDomain = 'premisewire/policy-queue/1\n';
+const contractDomain = 'premisewire/review-contract/1\n';
 const validName = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,47}$/.test(value);
 const atom = value => typeof value === 'string' && value.length <= 64 &&
   /^[a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)*$/.test(value);
@@ -83,14 +84,25 @@ function evaluate(groups, states) {
   return fired.sort();
 }
 
-function solve(row, policy, policyDigest, goal) {
-  if (!types.isUint8Array(policy) || !policy.byteLength || policy.byteLength > 8192) {
-    throw new Error('Expected up to 8192 interval policy bytes');
+const byteLength = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype),
+  'byteLength').get;
+
+function pinnedBytes(policy, policyDigest, limit = 8192) {
+  // A loader may return a view over mutable storage. Copy just that view into
+  // a dedicated buffer before checking the pin or calling a local evaluator.
+  const size = types.isUint8Array(policy) ? byteLength.call(policy) : 0;
+  if (!size || size > limit) {
+    throw new Error(`Expected up to ${limit} interval policy bytes`);
   }
-  const bytes = Buffer.from(policy);
+  const bytes = Buffer.alloc(size);
+  bytes.set(policy);
   if (createHash('sha256').update(bytes).digest('hex') !== policyDigest) {
     throw new Error('Interval policy digest differs');
   }
+  return bytes;
+}
+
+function solve(row, bytes, goal) {
   const states = new Map([['interval.checked', 'supported']]);
   for (const [key, name] of fields) {
     states.set(name, row[key] === 'yes' ? 'supported' : row[key] === 'no' ? 'refuted' : 'unknown');
@@ -100,14 +112,15 @@ function solve(row, policy, policyDigest, goal) {
   // Only derived atoms are legal goals for subsequent questions.
   states.delete('interval.checked');
   for (const [, input] of fields) states.delete(input);
-  return { bytes, states, fired };
+  return { states, fired };
 }
 
 function check(feed, policy, host) {
   const row = reviewInterval(feed, host);
   if (row.action === 'deny') return { decision: row };
   const { policyDigest, goal } = host;
-  const { bytes, states, fired } = solve(row, policy, policyDigest, goal);
+  const bytes = pinnedBytes(policy, policyDigest);
+  const { states, fired } = solve(row, bytes, goal);
   return { decision: { ...row, policy: policyDigest, goal, status: states.get(goal), fired }, bytes };
 }
 
@@ -166,24 +179,34 @@ function exact(value, names) {
     names.every(key => data(value, key));
 }
 
-function snapshot(host) {
-  if (!record(host) || !data(host, 'grant')) throw new Error('Expected a queue grant');
+function approval(host, field) {
+  const kind = field === 'questions' ? 'queue' : 'contract';
+  if (!record(host) || !data(host, 'grant')) throw new Error(`Expected a ${kind} grant`);
   const { grant } = host;
   if (['none', 'status', 'receipt'].includes(grant)) return null;
   if (grant !== 'both' ||
-      !exact(host, ['grant', 'case', 'expected', 'opening', 'epoch', 'reviewer', 'questions'])) {
-    throw new Error('Expected complete queue authority');
+      !exact(host, ['grant', 'case', 'expected', 'opening', 'epoch', 'reviewer', field])) {
+    throw new Error(`Expected complete ${kind} authority`);
   }
-  const { case: caseId, expected, opening, epoch, reviewer, questions: items } = host;
+  const { case: caseId, expected, opening, epoch, reviewer } = host;
   if (!validName(caseId) || !pin(expected) || !positive(epoch) || !validName(reviewer) ||
       !exact(opening, ['case', 'revision', 'fingerprint', 'digest']) || opening.case !== caseId ||
       !positive(opening.revision) || !pin(opening.fingerprint) || !pin(opening.digest)) {
-    throw new Error('Invalid queue target, opening, epoch or reviewer');
+    throw new Error(`Invalid ${kind} target, opening, epoch or reviewer`);
   }
-  if (types.isProxy(items) || !Array.isArray(items) || Object.getPrototypeOf(items) !== Array.prototype ||
-      items.length < 1 || items.length > 32 || Reflect.ownKeys(items).length !== items.length + 1) {
-    throw new Error('Expected 1–32 queue questions');
-  }
+  return { grant, caseId, expected, opening: { ...opening }, epoch, reviewer };
+}
+
+function boundedList(items) {
+  return !types.isProxy(items) && Array.isArray(items) && Object.getPrototypeOf(items) === Array.prototype &&
+    items.length >= 1 && items.length <= 32 && Reflect.ownKeys(items).length === items.length + 1;
+}
+
+function snapshot(host) {
+  const approved = approval(host, 'questions');
+  if (!approved) return null;
+  const items = host.questions;
+  if (!boundedList(items)) throw new Error('Expected 1–32 queue questions');
   const questions = [], policies = new Set(), seen = new Set();
   for (let i = 0; i < items.length; i++) {
     if (!data(items, i) || !exact(items[i], ['policy', 'goal'])) {
@@ -197,7 +220,17 @@ function snapshot(host) {
     questions.push({ policy, goal });
   }
   if (policies.size > 8) throw new Error('Expected at most eight queue policies');
-  return { grant, caseId, expected, opening: { ...opening }, epoch, reviewer, questions };
+  return { ...approved, questions };
+}
+
+function deliver(decision, mode, proposed, current, stampDomain, mismatch) {
+  const stamp = mode === 'decide' ? null : createHash('sha256').update(stampDomain)
+    .update(encodeChallenge(decision)).update('\n').digest();
+  const differs = mode === 'verify' && (!types.isUint8Array(proposed) || !stamp.equals(proposed));
+  // A last-minute withdrawal must withhold even the outcome of a comparison.
+  if (!current()) return mode === 'offer' ? null : { action: 'deny' };
+  if (differs) throw new Error(mismatch);
+  return mode === 'offer' ? stamp : decision;
 }
 
 function queue(authority, loadFeed, loadPolicy, mode, proposed) {
@@ -212,7 +245,7 @@ function queue(authority, loadFeed, loadPolicy, mode, proposed) {
   const results = new Map(), answers = [];
   for (const { policy, goal } of initial.questions) {
     if (!results.has(policy)) {
-      const { states, fired } = solve(row, loadPolicy(policy), policy, goal);
+      const { states, fired } = solve(row, pinnedBytes(loadPolicy(policy), policy), goal);
       if (!current()) return denied;
       results.set(policy, { states, fired });
     }
@@ -221,13 +254,7 @@ function queue(authority, loadFeed, loadPolicy, mode, proposed) {
     answers.push({ policy, goal, status: states.get(goal), fired: [...fired] });
   }
   const decision = { ...row, epoch: initial.epoch, reviewer: initial.reviewer, answers };
-  const stamp = mode === 'decide' ? null : createHash('sha256').update(queueDomain)
-    .update(encodeChallenge(decision)).update('\n').digest();
-  const differs = mode === 'verify' && (!types.isUint8Array(proposed) || !stamp.equals(proposed));
-  // A last-minute withdrawal must withhold even the outcome of a comparison.
-  if (!current()) return denied;
-  if (differs) throw new Error('queue delivery differs');
-  return mode === 'offer' ? stamp : decision;
+  return deliver(decision, mode, proposed, current, queueDomain, 'queue delivery differs');
 }
 
 /** Evaluate one ordered queue under repeatedly checked host authority. */
@@ -243,4 +270,71 @@ export function offerQueue(authority, loadFeed, loadPolicy) {
 /** Rebuild every answer with fresh host inputs before accepting the delivery. */
 export function verifyQueue(proposed, authority, loadFeed, loadPolicy) {
   return queue(authority, loadFeed, loadPolicy, 'verify', proposed);
+}
+
+function contractSnapshot(host) {
+  const approved = approval(host, 'contract');
+  if (!approved) return null;
+  const pair = host.contract;
+  if (!exact(pair, ['wire', 'rego', 'goals']) || !pin(pair.wire) || !pin(pair.rego) ||
+      !boundedList(pair.goals)) {
+    throw new Error('Expected two policy digests and 1–32 contract goals');
+  }
+  const goals = [];
+  for (let i = 0; i < pair.goals.length; i++) {
+    if (!data(pair.goals, i) || !atom(pair.goals[i]) || goals.includes(pair.goals[i])) {
+      throw new Error('Expected distinct unsigned contract goals');
+    }
+    goals.push(pair.goals[i]);
+  }
+  return { ...approved, contract: { wire: pair.wire, rego: pair.rego, goals } };
+}
+
+function reviewContract(authority, loadFeed, loadPolicy, rego, mode, proposed) {
+  const denied = mode === 'offer' ? null : { action: 'deny' };
+  const initial = contractSnapshot(authority());
+  if (!initial) return denied;
+  const useRego = rego !== undefined;
+  if (useRego && typeof rego !== 'function') throw new Error('Expected a local Rego evaluator');
+  const current = () => isDeepStrictEqual(initial, contractSnapshot(authority()));
+  const row = reviewInterval(loadFeed(), initial);
+  if (!current()) return denied;
+
+  const { opening, epoch, reviewer, contract } = initial;
+  const { goals } = contract;
+  const digest = useRego ? contract.rego : contract.wire;
+  const bytes = pinnedBytes(loadPolicy(digest), digest, useRego ? 65536 : 8192);
+  if (!current()) return denied;
+
+  // The callback receives only the approved program and the three verified
+  // facts. It never sees the delivery, access record, raw jobs or goal order.
+  const result = useRego ?
+    rego(bytes, { current: row.current, continuous: row.continuous, citation: row.citation }) :
+    solve(row, bytes, goals[0]).states;
+  if (!current()) return denied;
+  if (useRego && !exact(result, goals)) throw new Error('Expected exactly the approved Rego goals');
+  const answers = goals.map(goal => {
+    const status = useRego ? result[goal] : result.get(goal);
+    if (!['supported', 'refuted', 'conflict', 'unknown'].includes(status)) {
+      throw new Error('Expected a derived status for every contract goal');
+    }
+    return { goal, status };
+  });
+  const decision = { ...row, reviewer, epoch, opening, contract, answers };
+  return deliver(decision, mode, proposed, current, contractDomain, 'contract delivery differs');
+}
+
+/** Omit the synchronous Rego callback to use the local PremiseWire rules. */
+export function decideContract(authority, loadFeed, loadPolicy, rego) {
+  return reviewContract(authority, loadFeed, loadPolicy, rego, 'decide');
+}
+
+/** Bind both approved policy digests to one ordered set of conclusions. */
+export function offerContract(authority, loadFeed, loadPolicy, rego) {
+  return reviewContract(authority, loadFeed, loadPolicy, rego, 'offer');
+}
+
+/** Recompute locally, even if the other service uses a different rule engine. */
+export function verifyContract(proposed, authority, loadFeed, loadPolicy, rego) {
+  return reviewContract(authority, loadFeed, loadPolicy, rego, 'verify', proposed);
 }

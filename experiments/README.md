@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [mixed policy comparison](contracts/RESULTS.md) checks 192 deliveries per method across two Rego services, two Wire readers and a Wire-to-Rego handoff. [Try the rollout check](../docs/review-contract.md) on a policy pair before requesting a receipt.
+
 The [queue comparison](policy_queue/RESULTS.md) checks the cost of answering up to 32 questions and what each reader releases if permission changes. [Replay a withdrawal](../docs/policy-queue.md) or [compare four decisions with Open Policy Agent](../integrations/opa/README.md).
 
 The [policy exchange](policy_exchange/RESULTS.md) compares two services with a single owner on 186 synthetic handoffs. Change the review policy without changing either reader. [Try it locally](../docs/interval-policy.md).

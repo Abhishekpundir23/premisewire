@@ -22,6 +22,10 @@ def _policy(raw, digest, goal):
         raise WireError("expected a bounded ASCII interval policy")
     if sha256(raw).hexdigest() != _pin(digest):
         raise WireError("interval policy differs from the approved digest")
+    return _parse_policy(raw, goal)
+
+
+def _parse_policy(raw, goal):
     policy, events = parse(raw.decode("ascii"))
     if (
         events

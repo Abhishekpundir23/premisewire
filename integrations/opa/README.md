@@ -2,6 +2,10 @@
 
 For a team that already has verified build facts, a [Rego policy](release.rego) can express all four questions in this replay. [Open Policy Agent](https://www.openpolicyagent.org/docs) (OPA) v1.23.3, PremiseWire and the direct application lookup agreed on **288 of 288 decisions** across 72 authorized synthetic histories. The results included 75 supported, 153 refuted, 36 unknown and 24 conflicting answers. Those 72 histories reduced to just eight distinct combinations of the three input facts.
 
+## Verify a handoff across engines
+
+The [review contract guide](../../docs/review-contract.md) walks through a local policy preflight and a two-way exchange with the [Python CLI adapter](adapter.py). The [paired study](../../experiments/contracts/RESULTS.md) includes both v1 and [v2](release_v2.rego), an interrupted delivery and a rule substitution that leaves today's answers unchanged. The adapter is optional. It executes trusted, self-contained Rego locally and provides no sandbox for untrusted policies.
+
 ## What the engines decide
 
 The [runner](replay.py) uses the held-out [interval histories](../../experiments/interval/corpus.py). It compares the queue with an [application lookup](../../experiments/policy_queue/fixtures.py) over raw job records. It checks three interval facts against the labels from the original exports and sends only those facts to OPA through standard input. The host withholds all six restricted histories before constructing the Rego input.

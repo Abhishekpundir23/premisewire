@@ -1077,3 +1077,7 @@ To receive a report here, use the [Node.js recipient](../../docs/review-receiver
 ## Check an ordered group of policy questions
 
 Use `decideQueue`, `offerQueue` or `verifyQueue` from `interval-policy.mjs` with a live authority callback. Each invocation checks one history, reads each policy file once and rechecks the complete approval before returning any decisions. The [queue guide](../../docs/policy-queue.md) shows Python and JavaScript reading the same stamp. The host is responsible for identity, epoch changes and enforcing permission when acting on the result.
+
+## Verify a decision from a Rego service
+
+Use `decideContract`, `offerContract` or `verifyContract` from `interval-policy.mjs`. The [two-engine walkthrough](../../docs/review-contract.md) uses Node's Wire reader to verify a Python service running OPA. One host-approved contract names both policy files by digest. Each endpoint reads only its local file. A host can also supply a synchronous Rego evaluator as the last argument.
