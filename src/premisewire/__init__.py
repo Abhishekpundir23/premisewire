@@ -29,8 +29,9 @@ from .runtime import evaluate
 from .store import Replica
 from .temporal import assess_acceptance
 from .transition import explain_transition
+from .visibility import trace_visibility, verify_visibility
 
-__version__ = "0.52.0"
+__version__ = "0.53.0"
 
 __all__ = [
     "Replica",
@@ -55,6 +56,8 @@ __all__ = [
     "explain_transition",
     "trace_changes",
     "verify_changes",
+    "trace_visibility",
+    "verify_visibility",
     "impact",
     "investigate",
     "issue_checkpoint",

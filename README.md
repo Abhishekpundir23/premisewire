@@ -27,6 +27,16 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Did the correction arrive with the mistake?
+
+The venue announces a closure and withdraws it. Open `visibility.html` and change how the receiver saved the two messages. The booking ends up ready every time. Only separate commits make a conflict available to read. Lose the record of how they were grouped and the answer becomes unknown.
+
+```sh
+python3 -m examples.visibility_demo > visibility.html
+```
+
+[Record receiver commits](docs/visibility.md) · [Check a report in Node.js](integrations/node/visibility.md) · [Compare with application logs](experiments/visibility/RESULTS.md)
+
 ## Did both agents see a conflict?
 
 The host confirms a meeting. The venue mistakenly announces a closure, then retracts it. One agent received the confirmation late. Both end up ready, but only one saw a conflict. Open `meeting.html` to step through the two inboxes and explore the 20 possible message orders.
@@ -705,7 +715,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.52.0
+## Scope of v0.53.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

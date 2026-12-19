@@ -1,0 +1,16 @@
+wire 1 booking
+source calendar slot.busy
+source desk slot.busy room.fits
+source venue room.fits room.closed
+source host host.confirmed
+rule fit slot.suitable <- !slot.busy & room.fits
+rule meet meeting.ready <- slot.suitable & host.confirmed
+rule clash !meeting.ready <- slot.busy
+rule size !meeting.ready <- !room.fits
+rule closed !meeting.ready <- room.closed
+
+desk:1 + !slot.busy "No booking overlaps the requested hour."
+host:1 + host.confirmed "I'm confirmed for the meeting."
+venue:1 + room.fits "The room seats the entire group with space to spare."
+venue:2 + room.closed "The room will be closed for repainting."
+venue:3 - venue:2 "Retract venue:2. I mixed up the rooms."

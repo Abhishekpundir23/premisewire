@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [visibility study](visibility/RESULTS.md) compares 6,594 ways to publish updates and 9,487 missing transaction records. It also reopens two SQLite recipients after 325 lost replies.
+
 The [question history study](changes/RESULTS.md) compares recorded deliveries and all possible writer orders against 8,392 receipt checks. The [model follow-up](changes/READINGS.md) tests whether correct endings conceal earlier mistakes.
 
 The [offline recovery study](catchup/RESULTS.md) tests 144 windows, four process exits and sequences of up to 32 decisions. Comparing endpoints missed 120 of 486 reviews. [Try an incomplete delivery](../docs/catchup.md) and compare full feeds with caching and deltas.

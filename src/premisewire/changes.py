@@ -79,12 +79,7 @@ def _layout(streams):
     return axes, size
 
 
-def _answers(log, goal, axes, size):
-    graph = _graph(_canonical_rules(log.policy))
-    inputs = {atom for names in log.policy.sources.values() for atom in names}
-    if not isinstance(goal, str) or (goal not in inputs and goal not in graph):
-        raise WireError("expected a declared, unsigned goal")
-    relevant = _dependencies(goal, graph)
+def _arrivals(axes, size):
     # Bit p denotes position p. A sender's digit repeats every 'period' bits.
     # Replicate one run of bits per message, then subtract its withdrawal.
     worlds = (1 << size) - 1
@@ -95,6 +90,17 @@ def _answers(log, goal, axes, size):
         for n, event in enumerate(axis.stream, 1):
             start = n * axis.stride
             arrived[event.id] = repeat * ((1 << period) - (1 << start))
+    return arrived
+
+
+def _answers(log, goal, arrived, size):
+    """Evaluate all positions. Events absent from arrived predate the window."""
+    graph = _graph(_canonical_rules(log.policy))
+    inputs = {atom for names in log.policy.sources.values() for atom in names}
+    if not isinstance(goal, str) or (goal not in inputs and goal not in graph):
+        raise WireError("expected a declared, unsigned goal")
+    relevant = _dependencies(goal, graph)
+    worlds = (1 << size) - 1
 
     active = {}
     touched = set()
@@ -201,7 +207,7 @@ def trace_changes(
     old, new = _interval(before, after)
     streams = _streams(old, new, order)
     axes, size = _layout(streams)
-    statuses, touched, different = _answers(new, goal, axes, size)
+    statuses, touched, different = _answers(new, goal, _arrivals(axes, size), size)
     paths = _paths(axes, statuses, touched)
     steps = None
     if order is not None:

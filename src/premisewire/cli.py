@@ -23,7 +23,9 @@ from . import (
     render,
     review,
     trace_changes,
+    trace_visibility,
     verify_changes,
+    verify_visibility,
 )
 from .checkpoint import MAX_CHECKPOINT, SCOPES
 from .followup import PROPOSALS
@@ -332,6 +334,17 @@ def _parser():
             metavar="FILE",
             help="JSON list of new event ids in arrival order (default explores all orders)",
         )
+    for action, help_text in (
+        ("visibility", "trace decisions at recorded receiver boundaries"),
+        ("verify-visibility", "verify the decisions available after each receiver commit"),
+    ):
+        cmd = commands.add_parser(action, help=help_text)
+        cmd.add_argument("before", help="earlier .pw snapshot")
+        cmd.add_argument("after", help="later .pw snapshot extending the same history")
+        cmd.add_argument("goal", help="unsigned atom to follow")
+        cmd.add_argument("boundaries", help="trusted JSON list of commit or gap groups")
+        if action == "verify-visibility":
+            cmd.add_argument("report", help="visibility report JSON")
     examples = commands.add_parser("example", help="print a bundled document")
     examples.add_argument(
         "name", choices=[s[1] for s in SAMPLES] + ["visit"], default="release", nargs="?"
@@ -775,6 +788,20 @@ def run(args):
                 }
             )
         )
+        return 0
+    if action in ("visibility", "verify-visibility"):
+        files = (args.before, args.after, args.boundaries, getattr(args, "report", None))
+        if files.count("-") > 1:
+            raise WireError("only one visibility input can use stdin")
+        before = parse(_read(args.before))
+        after = parse(_read(args.after))
+        boundaries = decode(_read_bytes(args.boundaries))
+        if action == "verify-visibility":
+            report = decode(_read_bytes(args.report))
+            checked = verify_visibility(before, after, args.goal, report, boundaries=boundaries)
+        else:
+            checked = trace_visibility(before, after, args.goal, boundaries=boundaries)
+        print(canonical(checked))
         return 0
     if action in ("changes", "verify-changes"):
         files = (args.before, args.after, args.order, getattr(args, "report", None))

@@ -11,6 +11,7 @@ from pathlib import Path
 from .binary import MAGIC, _pack_log
 from .model import Event, Policy, WireError
 from .protocol import MAX_PACKET, _Log, canonical, decode, load_packet, policy_id
+from .visibility import trace_visibility
 
 _DELIVERY = b"PWD1"
 _ID_BYTES = 16
@@ -26,6 +27,35 @@ def _prefix(log: _Log, raw: str) -> dict:
     checkpoint = decode(raw)
     log.check_prefix(checkpoint)
     return checkpoint
+
+
+def _checksum(first, last, events):
+    rows = [[e.id, e.kind, e.value, e.evidence, e.prev] for e in events]
+    return hashlib.sha256(canonical([first, last, rows]).encode()).digest()
+
+
+def _boundaries(db, events):
+    # Unjournaled ranges may predate the recorder or come from older clients.
+    # The surrounding snapshots are known but grouping inside the range is not.
+    offset = 0
+    for first, last, checksum in db.execute(
+        "SELECT first_arrival,last_arrival,checksum FROM pw_commits ORDER BY first_arrival"
+    ):
+        if (
+            type(first) is not int
+            or type(last) is not int
+            or not offset < first <= last <= len(events)
+        ):
+            raise WireError("invalid replica commit range")
+        if first > offset + 1:
+            yield "gap", events[offset : first - 1]
+        group = events[first - 1 : last]
+        if checksum != _checksum(first, last, group):
+            raise WireError("replica commit does not match saved events")
+        yield "commit", group
+        offset = last
+    if offset < len(events):
+        yield "gap", events[offset:]
 
 
 class Replica:
@@ -47,6 +77,10 @@ class Replica:
                 kind TEXT NOT NULL, value TEXT NOT NULL, evidence TEXT NOT NULL, prev TEXT NOT NULL,
                 UNIQUE(agent,seq))""")
             self._load(db)
+            db.execute("""CREATE TABLE IF NOT EXISTS pw_commits (
+                first_arrival INTEGER PRIMARY KEY,
+                last_arrival INTEGER NOT NULL CHECK(last_arrival >= first_arrival),
+                checksum BLOB NOT NULL CHECK(length(checksum) = 32))""")
             # Additive migration. Existing v1 replicas have no delivery state.
             db.execute("""CREATE TABLE IF NOT EXISTS pw_delivery (
                 peer TEXT PRIMARY KEY NOT NULL,
@@ -78,10 +112,57 @@ class Replica:
 
     @staticmethod
     def _save(db, new: Iterable[Event]):
+        new = tuple(new)
+        if not new:
+            return
         db.executemany(
             "INSERT INTO pw_events(agent,seq,kind,value,evidence,prev) VALUES(?,?,?,?,?,?)",
             ((e.agent, e.seq, e.kind, e.value, e.evidence, e.prev) for e in new),
         )
+        # All inserts share the writer transaction. No duplicate delivery can
+        # leave an empty step, and a rollback removes events and journal together.
+        last = db.execute("SELECT max(arrival) FROM pw_events").fetchone()[0]
+        first = last - len(new) + 1
+        db.execute(
+            "INSERT INTO pw_commits VALUES(?,?,?)",
+            (first, last, _checksum(first, last, new)),
+        )
+
+    def observations(self, *, since: str | None = None) -> tuple:
+        """Read two snapshots and receiver boundaries in one transaction.
+
+        Start at the empty replica or a previously saved boundary digest.
+        Missing journal ranges remain explicit gaps. Never split a commit.
+        """
+        if since is not None and (
+            not isinstance(since, str) or not re.fullmatch("[0-9a-f]{64}", since)
+        ):
+            raise WireError("expected a replica boundary digest")
+        with self._transaction() as db:
+            events = tuple(self._load(db).by_id.values())
+            if events and db.execute(
+                "SELECT min(arrival),max(arrival) FROM pw_events"
+            ).fetchone() != (1, len(events)):
+                raise WireError("invalid replica arrival history")
+            boundaries = []
+            prefix = _Log(self.policy)
+            start = 0 if since is None or since == prefix.digest() else None
+            for kind, group in _boundaries(db, events):
+                if start is None:
+                    for event in group:
+                        prefix.append(event)
+                    if prefix.digest() == since:
+                        start = len(prefix.by_id)
+                else:
+                    boundaries.append(dict(kind=kind, events=[e.id for e in group]))
+            if start is None:
+                raise WireError("expected a known replica boundary digest")
+            return (self.policy, events[:start]), (self.policy, events), boundaries
+
+    def visibility(self, goal: str, *, since: str | None = None) -> dict:
+        """Trace which decisions were available after local commits."""
+        before, after, boundaries = self.observations(since=since)
+        return trace_visibility(before, after, goal, boundaries=boundaries)
 
     def snapshot(self, *, require: dict | None = None) -> tuple[Event, ...]:
         """Return a consistent view containing at least the supplied writer prefixes.

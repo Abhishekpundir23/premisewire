@@ -71,7 +71,8 @@ function interval({ policy, events, opening, before_snapshot, after_snapshot, go
       apply(start);
       base.set(agent, tip);
     } else {
-      const item = { id, agent, literal, touches, delta: kind === 'assert' ? 1 : -1 };
+      const fact = kind === 'assert' ? id : value;
+      const item = { id, agent, literal, touches, fact, tip, delta: kind === 'assert' ? 1 : -1 };
       queues.get(agent).push(item);
       suffix.set(id, item);
     }
@@ -94,7 +95,15 @@ function interval({ policy, events, opening, before_snapshot, after_snapshot, go
   const counts = new Map();
   for (const literal of start.values()) counts.set(literal, (counts.get(literal) ?? 0) + 1);
   const different = start.size !== end.size || [...start.keys()].some(id => !end.has(id));
-  return { evaluate, counts, streams, different, length: suffix.size };
+  const snapshot = cursor => hash([pid, cursor]);
+  return { evaluate, counts, streams, different, snapshot, length: suffix.size };
+}
+
+function apply(counts, event) {
+  if (!event.touches) return;
+  const n = (counts.get(event.literal) ?? 0) + event.delta;
+  if (n) counts.set(event.literal, n);
+  else counts.delete(event.literal);
 }
 
 // Build a layer at each distance from the opening. Prefixes with the same
@@ -114,11 +123,7 @@ function graph({ evaluate, counts, streams }) {
         const key = at.join(',');
         if (!next.has(key)) {
           const copy = new Map(active);
-          if (event.touches) {
-            const n = (copy.get(event.literal) ?? 0) + event.delta;
-            if (n) copy.set(event.literal, n);
-            else copy.delete(event.literal);
-          }
+          apply(copy, event);
           const child = { status: evaluate(copy), edges: [] };
           nodes.push(child);
           next.set(key, { node: child, offsets: at, active: copy });
@@ -193,15 +198,22 @@ export function traceChanges(host) {
   };
 }
 
-/** Compare untrusted canonical UTF-8 bytes with an independent replay. */
-export function verifyChanges(wire, host) {
+function verifyReport(wire, host, replay) {
   if (!(typeof wire === 'string' || wire instanceof Uint8Array) ||
       Buffer.byteLength(wire) > 1024 * 1024) throw new Error('Expected a report up to 1 MiB');
   const text = typeof wire === 'string' ? wire :
     new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(wire);
-  const expected = traceChanges(host);
+  const expected = replay(host);
   if (encode(expected) !== (text.endsWith('\n') ? text.slice(0, -1) : text)) {
     throw new Error('Change report does not match replay');
   }
   return expected;
 }
+
+/** Compare untrusted canonical UTF-8 bytes with an independent replay. */
+export function verifyChanges(wire, host) {
+  return verifyReport(wire, host, traceChanges);
+}
+
+// Shared replay internals for the visibility reader.
+export { apply as _apply, graph as _graph, interval as _interval, verifyReport as _verifyReport };

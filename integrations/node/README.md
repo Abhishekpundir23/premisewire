@@ -1,5 +1,7 @@
 # Node.js writer
 
+For messages received in groups, the [visibility reader](visibility.md) checks a Python or Node.js report against the recipient's transaction log. It distinguishes recorded conflicts, hypothetical ones and gaps in the record.
+
 To check whether an ordinary question changed between snapshots, see the [independent Node.js change reader](changes.md). It supports both a trusted arrival order and the exact set of possible writer orders within the documented limits.
 
 A single JavaScript agent can publish observations to a Python replica. Node.js 22+ and its built-in modules are sufficient. The trusted host supplies the pinned `policy` ID, one declared `agent` and the **complete** `sources` mapping from the same Python policy. Include all agents, even if this process writes for only one. Binary frames use their sorted indexes. The writer pins a copy of the selected indexes and permissions at construction and cannot verify the mapping from the policy ID alone.

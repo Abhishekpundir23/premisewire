@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.52.0
+## What works in 0.53.0
+
+- [Receiver histories](docs/visibility.md) record which decisions became available after SQLite commits. Python and Node.js check reported conflicts and reversals, including cases where the grouping is unknown.
 
 - [Question histories](docs/changes.md) distinguish recorded changes from possible ones. Python and Node.js independently count and replay answers across writer orders, including changes to the evidence alone.
 
@@ -283,13 +285,17 @@ The [offline study](experiments/catchup/RESULTS.md) recovered all 486 required r
 
 On [453 saved openings](experiments/changes/RESULTS.md), the answers to 47 return questions depended on the order. Comparing endpoints missed 45 of 998 verdict changes. Ordered queries agreed with every replay. The [archived model readings](experiments/changes/READINGS.md) gave three examples of early support despite a correct ending in one 60-case run.
 
-## Next engineering experiments
-
 ### 52. Which changes could a recipient actually see?
 
-A consumer may see a batch only after an atomic merge. Replaying a withdrawal and replacement separately can report a transient state that the consumer never saw. Track the receiver's observation boundaries with trusted snapshots. Separate visible changes, possible changes between observations and gaps in the recorder. Test independent recipients that merge identical events in different groups, including lost replies, corrections and a restart. Compare false alerts and missed changes against a direct application log. Measure the additional storage and verification work.
+The [visibility study](experiments/visibility/RESULTS.md) matched direct logs in 6,594 trials. Replaying messages individually gave different findings in 2,496. The recorder preserved grouping across 325 lost replies. Missing boundaries left some questions unresolved. A direct log remained faster for trusted local decisions.
 
-### 53. Validate a paid pilot
+## Next engineering experiments
+
+### 53. Can a second reviewer check a receiver's history incrementally?
+
+Two recipients can share every event and snapshot digest while publishing different histories. Bind a saved observation to its receiver, event prefixes and prior grouping. Send only the evidence needed since that observation. Compare with resending the full history and with a locally trusted log. Test interchanged recipients, lost replies, missing ranges and restarts. Measure bytes, work and disclosure, including cases where the smaller format loses.
+
+### 54. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
