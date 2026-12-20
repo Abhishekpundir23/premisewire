@@ -1,5 +1,7 @@
 # Node.js writer
 
+Use the [watch reader](watch.md) to keep several answers and their evidence up to date as a receiver publishes corrections.
+
 For a reviewer who already has a previous publication, use the [journal reader and writer](journal.md). A reviewer with an exact event cache can check new group boundaries without receiving the evidence text again.
 
 For messages received in groups, the [visibility reader](visibility.md) checks a Python or Node.js report against the recipient's transaction log. It distinguishes recorded conflicts, hypothetical ones and gaps in the record.

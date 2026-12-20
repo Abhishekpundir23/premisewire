@@ -11,7 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Barrier
 
-from premisewire import Journal, JournalStore, Replica, WireError, pack, parse
+from premisewire import Journal, JournalStore, Replica, Watch, WireError, pack, parse
 
 SOURCE = """wire 1 queue
 source qa passed
@@ -123,7 +123,18 @@ class JournalStoreTest(unittest.TestCase):
                 timeout=20,
             )
             self.assertEqual(child.returncode, code, child.stderr)
-            self.assertEqual(self.reopen().read().pin, pin)
+            recovered = self.reopen().read()
+            self.assertEqual(recovered.pin, pin)
+            if stage == "before":
+                with self.assertRaises(WireError):
+                    Watch.replay(recovered, ["passed"], since=OPEN.pin, target=END.pin)
+            watch, report = Watch.replay(recovered, ["passed"], since=OPEN.pin, target=pin)
+            self.assertEqual(report["events"], 0 if stage == "before" else 2)
+            self.assertEqual(
+                report["answers"]["passed"]["findings"]["returned"],
+                "no" if stage == "before" else "yes",
+            )
+            self.assertEqual(watch.receipt("passed")["status"], "supported")
         self.assertEqual(self.reopen().apply(data, target=END.pin).pin, END.pin)
         self.assertEqual(self.sql("SELECT count(*) FROM pw_publications"), [(3,)])
 

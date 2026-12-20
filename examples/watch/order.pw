@@ -1,0 +1,13 @@
+wire 1 fulfillment
+source till paid
+source depot reserved
+source courier booked
+rule pack packing.ready <- paid & reserved
+rule send dispatch.ready <- packing.ready & booked
+rule email receipt.ready <- paid
+
+till:1 + paid "Payment cleared for order 8421."
+courier:1 + booked "The courier booked a 4 pm pickup."
+depot:1 + reserved "Two units reserved in bin C4."
+depot:2 - depot:1 "Cancel the reservation until we recount bin C4."
+depot:3 + reserved "Recount complete. Both units reserved again."

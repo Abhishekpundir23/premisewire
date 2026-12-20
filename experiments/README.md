@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [watch study](watch/RESULTS.md) measures how many rules a reviewer needs to revisit when several decisions share a changing fact. It compares a running view, full replay and an application built for one policy.
+
 The [journal study](journal/RESULTS.md) tests 737 incremental updates and 120 retries. It measures when reusing a verified prefix or an existing cache saves bytes and when filling that cache costs more.
 
 The [visibility study](visibility/RESULTS.md) compares 6,594 ways to publish updates and 9,487 missing transaction records. It also reopens two SQLite recipients after 325 lost replies.

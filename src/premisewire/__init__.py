@@ -32,13 +32,15 @@ from .store import Replica
 from .temporal import assess_acceptance
 from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
+from .watch import Watch
 
-__version__ = "0.54.0"
+__version__ = "0.55.0"
 
 __all__ = [
     "Replica",
     "Journal",
     "JournalStore",
+    "Watch",
     "ReplyInbox",
     "AcceptanceLog",
     "verify_acceptance",

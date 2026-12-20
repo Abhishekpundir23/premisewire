@@ -7,6 +7,7 @@ from .journal import Journal
 from .journal_store import JournalStore
 from .model import WireError
 from .protocol import canonical, decode, parse, policy_id
+from .watch import Watch
 
 
 def commands(parsers):
@@ -16,6 +17,7 @@ def commands(parsers):
         ("pin", "derive a trusted pin from the receiver's own history"),
         ("send", "encode publications as a binary update"),
         ("apply", "advance the reviewer's SQLite journal atomically"),
+        ("watch", "recover changes to several saved questions from SQLite"),
         ("show", "read a verified decision history from SQLite"),
     ):
         cmd = actions.add_parser(name, help=help_text, allow_abbrev=False)
@@ -27,13 +29,15 @@ def commands(parsers):
             cmd.add_argument("source", help=".pw source for its policy declarations only")
             cmd.add_argument("store", help="reviewer's journal database")
             cmd.add_argument("--target", required=True, action=_Once, help="trusted journal pin")
-        if name in ("show", "send"):
+        if name in ("show", "send", "watch"):
             cmd.add_argument("--since", action=_Once, help="previous journal pin (default empty)")
         if name == "send":
             cmd.add_argument("--cached", action="store_true", help="send only grouping information")
         if name == "apply":
             cmd.add_argument("update", help="binary update or - for stdin")
             cmd.add_argument("--cache", action=_Once, help="exact closing .pw history for PWC1")
+        if name == "watch":
+            cmd.add_argument("goals", nargs="+", help="distinct unsigned atoms to track")
         if name == "show":
             cmd.add_argument("goal", help="unsigned atom to replay")
 
@@ -58,11 +62,15 @@ def run(args, read):
 
     if args.store == "-":
         raise WireError("expected a journal database path")
-    if args.operation == "show":
+    if args.operation in ("show", "watch"):
         saved = JournalStore(args.store, policy, args.receiver, read_only=True).read()
         if saved.pin != args.target:
             raise WireError("saved journal does not match the expected target")
-        print(canonical(saved.visibility(args.goal, since=args.since)))
+        if args.operation == "watch":
+            _, report = Watch.replay(saved, args.goals, target=args.target, since=args.since)
+        else:
+            report = saved.visibility(args.goal, since=args.since)
+        print(canonical(report))
         return 0
 
     cache = None

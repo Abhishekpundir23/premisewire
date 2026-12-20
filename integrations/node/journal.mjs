@@ -205,6 +205,10 @@ function options(input, keys) {
 export class Journal {
   #state;
 
+  static isJournal(value) {
+    return value instanceof Journal && #state in value && Object.getPrototypeOf(value) === Journal.prototype;
+  }
+
   constructor(options, mode = null) {
     const state = mode === CONTINUE ? options : build(options);
     Object.freeze(state.events);
@@ -215,6 +219,7 @@ export class Journal {
   }
 
   get receiver() { return this.#state.receiver; }
+  get policy() { return structuredClone(this.#state.policy); }
   get policyId() { return this.#state.pid; }
   get events() { return this.#state.events; }
   get boundaries() { return this.#state.boundaries; }

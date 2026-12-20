@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.54.0
+## What works in 0.55.0
+
+- A [watch](docs/watch.md) maintains several decisions and their active evidence after each verified update. Python and Node.js distinguish changed answers, replacement evidence and unresolved gaps. The CLI can recover an interval from a saved journal.
 
 - A [receiver journal](docs/journal.md) lets a second reviewer check new evidence and publication boundaries from a saved pin. Python and Node.js can exchange both updates and cache instructions. A Python reviewer can keep its verified history in SQLite.
 
@@ -295,13 +297,17 @@ The [visibility study](experiments/visibility/RESULTS.md) matched direct logs in
 
 The [journal study](experiments/journal/RESULTS.md) verified 737 updates. Sending just new events saved 38.1% against full retransmission. Reusing the exact closing cache saved 75.5%. Fetching new events separately to use the cache cost more than the direct update every time. All 120 retries preserved the recorded history. A trusted local application still answered faster.
 
-## Next engineering experiments
-
 ### 54. How much work must a reviewer repeat after a single correction?
 
-The journal reduces transfer size, but a fresh decision query still checks both histories. Maintain a verified current answer and evidence for a set of saved questions. Compare incremental evaluation with full receipt and visibility replay. Test a withdrawal that affects multiple goals, a changed proof with the same verdict, a conflict that resolves between reviews, an interruption during a batch and a missing boundary. Measure how many rules and facts need another look, and include cases where bookkeeping outweighs the savings.
+The [watch study](experiments/watch/RESULTS.md) matched 15,263 question results in each of two encodings. On a 16-target release, withdrawing one test needed two rule checks, removing shared approval needed all 32 and replacing evidence without changing the answer needed none. A dedicated application with trusted input was faster. Full visibility replay also won on 128 consecutive changes to a deep rule chain.
 
-### 55. Validate a paid pilot
+## Next engineering experiments
+
+### 55. When should we evaluate a whole batch together?
+
+A watcher visits affected rules once per publication. Many changes along one deep chain can make a single pass over every position cheaper. Evaluate a batch of known publication endpoints together. Preserve gaps, exact receipt facts, same-verdict evidence changes and the original report across both engines. Choose a method using only information available before evaluation. Freeze the selection rule before testing new correction schedules, then measure missed opportunities and overhead against always using either method.
+
+### 56. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

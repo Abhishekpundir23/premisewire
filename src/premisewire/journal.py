@@ -44,7 +44,8 @@ def _check_pin(value):
 
 def _fork(log: _Log) -> _Log:
     """Isolate mutable writer state while sharing immutable events and the pinned policy."""
-    trial = _Log(log.policy)
+    # The journal owns a checked, private copy of the policy. Reuse its ID.
+    trial = copy(log)
     trial.by_id = log.by_id.copy()
     trial.tips = {name: chain.copy() for name, chain in log.tips.items()}
     trial.retired = log.retired.copy()
