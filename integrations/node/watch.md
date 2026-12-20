@@ -48,6 +48,17 @@ const small = current.update({ since, cached: true });
 assert.deepEqual(review.advance(small, { target, cache: current.events }).report, report);
 assert.deepEqual(review.follow(current, { target }).report, report);
 assert.deepEqual(Watch.replay(current, review.goals, { target, since }).report, report);
+
+assert.deepEqual(review.plan(current, { target }), {
+  strategy: 'incremental', publications: 2, rules: 1, potential: 2,
+});
+for (const strategy of ['incremental', 'batch', 'auto']) {
+  const result = review.advance(frame, { target, strategy });
+  assert.deepEqual(result.report, report);
+  assert.deepEqual(result.watch.receipt('ready'), watch.receipt('ready'));
+  assert.deepEqual(review.follow(current, { target, strategy }).report, report);
+  assert.deepEqual(Watch.replay(current, review.goals, { target, since, strategy }).report, report);
+}
 JS
 ```
 
@@ -69,4 +80,16 @@ The report has one step per new commit or gap. Each step lists the event IDs and
 
 `report.answers[goal]` compares the opening and closing status and evidence and gives the [visibility findings](visibility.md). A gap retains both endpoints. Findings that lack a witness become `unknown` when any new boundary is missing. The opening can already be in conflict. Use `journal.visibility(goal, { since })` for hypothetical decisions inside a group.
 
-`report.events` counts all new events. `report.work.hashed` counts newly hashed relevant assertions, even if later withdrawn. `report.work.rules` counts rules evaluated after any immediate input or derived premise changed status. The counters exclude initialization, journal checks, state copies and receipt formatting. The host still pays for those operations.
+`report.events` counts all new events. `report.work.hashed` counts newly hashed relevant assertions, even if later withdrawn. `report.work.rules` counts the rules an incremental evaluator would check after any immediate input or derived premise changed status. The counters exclude initialization, journal checks, state copies and receipt formatting. The host still pays for those operations.
+
+## Choose how to evaluate an interval
+
+`advance`, `follow` and `Watch.replay` accept an optional `strategy` in the same object as the trusted target. Each method produces the same report, including the logical rule count, for all three strategies.
+
+- `incremental` checks affected rules after each save and stops when changes no longer propagate.
+- `batch` evaluates each watched rule once across all publication endpoints. Each position in a pair of bit masks records positive and negative support. A conflict blocks both signs as premises. Each save still has its own position, and a gap leaves the interior unresolved.
+- `auto` is the default. It applies the [fixed selection rule](../../experiments/watch_batch/PLAN.md) before evaluating the answers.
+
+Use `review.plan(current, { target })` on a checked local journal to inspect the automatic choice. The method checks the target and the exact saved opening. It leaves the view unchanged. Its `publications` field counts new commits and gaps. Its `rules` field counts all rules on paths to watched goals. For each publication, the planner counts every rule whose head a mentioned input could affect, including opposing rules and inactive paths. A withdrawal counts the input it removes. Two inputs reaching the same rule in one publication count once. The sum of those counts is `potential`.
+
+The planner selects batch for at least eight publications if the potential averages at least eight rules per publication and totals at least four times the watched rule count. A replacement can preserve a verdict, so actual propagation may stop early. This estimate offers no speed guarantee. The strategies require the same verified journal, and no strategy choice travels on the wire.

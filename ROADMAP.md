@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.55.0
+## What works in 0.56.0
+
+- [Batch evaluation](docs/watch-batch.md) processes all recorded publication endpoints together in Python and Node.js. A reviewer can select the method automatically or force either method while retaining identical reports and receipts.
 
 - A [watch](docs/watch.md) maintains several decisions and their active evidence after each verified update. Python and Node.js distinguish changed answers, replacement evidence and unresolved gaps. The CLI can recover an interval from a saved journal.
 
@@ -301,13 +303,17 @@ The [journal study](experiments/journal/RESULTS.md) verified 737 updates. Sendin
 
 The [watch study](experiments/watch/RESULTS.md) matched 15,263 question results in each of two encodings. On a 16-target release, withdrawing one test needed two rule checks, removing shared approval needed all 32 and replacing evidence without changing the answer needed none. A dedicated application with trusted input was faster. Full visibility replay also won on 128 consecutive changes to a deep rule chain.
 
-## Next engineering experiments
-
 ### 55. When should we evaluate a whole batch together?
 
-A watcher visits affected rules once per publication. Many changes along one deep chain can make a single pass over every position cheaper. Evaluate a batch of known publication endpoints together. Preserve gaps, exact receipt facts, same-verdict evidence changes and the original report across both engines. Choose a method using only information available before evaluation. Freeze the selection rule before testing new correction schedules, then measure missed opportunities and overhead against always using either method.
+In the [frozen comparison](experiments/watch_batch/RESULTS.md), automatic selection chose batch for 12 of 18 new schedules. Summed Python medians were 21.832 ms for incremental, 13.143 ms for batch and 13.630 ms for automatic. Always using batch also gave the lowest aggregate time on [both Node.js versions](experiments/watch_batch/PEERS.md). Individual results varied. A single save favored incremental. Keep both methods available.
 
-### 56. Validate a paid pilot
+## Next engineering experiments
+
+### 56. Can a running reviewer avoid reloading an entire SQLite journal?
+
+A warm watch can check new publications from a known starting pin, yet durable updates still rebuild the saved journal. Compare a warm transactional update against the existing full reload. Retain independent opening and closing pins, explicit recovery after losing local state, safe retries and rejection of competing branches. Test altered stored history as well as interrupted writes. Measure which prior changes a fast path can detect. Keep full validation available whenever storage integrity is uncertain.
+
+### 57. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

@@ -1,4 +1,4 @@
-/** Incremental receipts and publication changes for several questions at once. */
+/** Maintain receipts across publications with incremental or batched rule evaluation. */
 import { createHash } from 'node:crypto';
 import { Journal } from './journal.mjs';
 
@@ -74,7 +74,50 @@ function compile({ name, sources, rules }, requested) {
       children.get(parent).push(key);
     }
   }
-  return { goals, paths, consumers, children, order: order.filter(group => needed.has(group.key)) };
+  // One bit per rule, including both signs of every reachable head. Sharing
+  // a path or touching two inputs of one head cannot double-count its rules.
+  const watched = order.filter(group => needed.has(group.key));
+  const reach = new Map();
+  let count = 0;
+  for (const { key, rules } of watched) {
+    const mask = ((1n << BigInt(rules.length)) - 1n) << BigInt(count);
+    for (const input of paths.get(key)) reach.set(input, (reach.get(input) ?? 0n) | mask);
+    count += rules.length;
+  }
+  return { goals, paths, consumers, children, order: watched, reach, count };
+}
+
+function population(mask) {
+  // Count four bytes at a time. A watch can have up to 2,048 transitions.
+  let total = 0;
+  while (mask) {
+    let n = Number(mask & 0xffffffffn);
+    n -= (n >>> 1) & 0x55555555;
+    n = (n & 0x33333333) + ((n >>> 2) & 0x33333333);
+    total += Math.imul((n + (n >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
+    mask >>= 32n;
+  }
+  return total;
+}
+
+function estimate(plan, state, previous, current) {
+  const publications = current.boundaries.length - previous.boundaries.length;
+  const rules = plan.count;
+  let offset = previous.events.length, potential = 0;
+  const additions = new Map();
+  for (const group of current.boundaries.slice(previous.boundaries.length)) {
+    let mask = 0n;
+    for (const id of group.events) {
+      const { kind, value } = current.events[offset++];
+      const literal = kind === 'assert' ? value : additions.get(value) ?? state.active.get(value)?.literal;
+      if (literal !== undefined) mask |= plan.reach.get(atom(literal)) ?? 0n;
+      if (kind === 'assert') additions.set(id, value);
+    }
+    potential += population(mask);
+  }
+  // Frozen in experiments/watch_batch/PLAN.md. No status or timing inputs.
+  const batch = publications >= 8 && potential >= 8 * publications && potential >= 4 * rules;
+  return { strategy: batch ? 'batch' : 'incremental', publications, rules, potential };
 }
 
 function toggle(changed, id, key) {
@@ -89,8 +132,8 @@ function affected(plan, changed) {
   return result;
 }
 
-function processGroup(plan, state, events, work, detached) {
-  const { active, byLiteral, statuses } = state;
+function observe(plan, state, events, work, detached) {
+  const { active, byLiteral } = state;
   const changed = new Map();
   for (const { agent, seq, kind, value, evidence } of events) {
     const add = kind === 'assert';
@@ -115,6 +158,11 @@ function processGroup(plan, state, events, work, detached) {
     toggle(changed, id, atom(literal));
   }
 
+  return changed;
+}
+
+function settle(plan, state, changed, work) {
+  const { byLiteral, statuses } = state;
   // A same-group withdrawal cancels its own assertion. Replacement evidence
   // changes a receipt, but only a status transition can affect another rule.
   const pending = new Set();
@@ -140,36 +188,113 @@ function processGroup(plan, state, events, work, detached) {
     }
     assign(key, status(yes, no));
   }
-  return changed;
 }
 
-function advance(plan, state, previous, current) {
+// Bit zero is the opening. Each later bit represents one observed group
+// endpoint. A gap has no invented intermediate positions.
+class Batch {
+  constructor(plan, state, length) {
+    this.last = 1n << BigInt(length);
+    this.all = 2n * this.last - 1n;
+    this.support = new Map();
+    for (const key of plan.consumers.keys()) {
+      for (const literal of [key, '!' + key]) {
+        this.support.set(literal, state.byLiteral.get(literal)?.size ? this.all : 0n);
+      }
+    }
+  }
+
+  record(state, changed, position) {
+    const tail = this.all & -(1n << BigInt(position));
+    for (const key of new Set(changed.values())) {
+      for (const literal of [key, '!' + key]) {
+        const before = this.support.get(literal);
+        this.support.set(literal, state.byLiteral.get(literal)?.size ? before | tail : before & ~tail);
+      }
+    }
+  }
+
+  answer(key, bit) {
+    return status(this.support.get(key) & bit, this.support.get('!' + key) & bit);
+  }
+
+  settle(plan, state, work) {
+    const changes = new Map();
+    const remember = key => {
+      const yes = this.support.get(key), no = this.support.get('!' + key);
+      changes.set(key, ((yes ^ (yes >> 1n)) | (no ^ (no >> 1n))) & (this.last - 1n));
+      state.statuses.set(key, this.answer(key, this.last));
+    };
+    for (const key of plan.consumers.keys()) remember(key);
+    for (const { key, parents, rules } of plan.order) {
+      // Keep the original logical count even though each rule now runs
+      // once across every position. Any changed premise schedules its head.
+      let pending = 0n;
+      for (const parent of parents) pending |= changes.get(parent);
+      work.rules += population(pending) * rules.length;
+      this.support.set(key, 0n);
+      this.support.set('!' + key, 0n);
+      for (const { head, body } of rules) {
+        let fires = this.all;
+        for (const term of body) {
+          const opposite = term.startsWith('!') ? atom(term) : '!' + term;
+          fires &= this.support.get(term) & ~this.support.get(opposite);
+          if (!fires) break;
+        }
+        this.support.set(head, this.support.get(head) | fires);
+      }
+      remember(key);
+    }
+  }
+}
+
+function visit(history, step, goal, status) {
+  const row = history.get(goal);
+  const change = row.last === status ? 'evidence' : 'verdict';
+  step.changes[goal] = { status, change };
+  if (change === 'verdict' && row.seen.has(status)) row.returned = true;
+  if (step.kind === 'commit' && change === 'evidence') row.evidence = true;
+  row.seen.add(status);
+  row.last = status;
+}
+
+function advance(plan, state, previous, current, strategy) {
   const { goals } = plan;
   const history = new Map(goals.map(goal => {
     const before = answer(state, goal);
     return [goal, { before, last: before, seen: new Set([before]), returned: false, evidence: false }];
   }));
   const steps = [], interval = new Map(), detached = new Set(), work = { hashed: 0, rules: 0 };
+  const suffix = current.boundaries.slice(previous.boundaries.length);
+  if (strategy === 'auto' && suffix.length >= 8 && plan.count >= 8) {
+    strategy = estimate(plan, state, previous, current).strategy;
+  }
+  const batch = strategy === 'batch' && suffix.length ? new Batch(plan, state, suffix.length) : null;
+  const deferred = [];
   let offset = previous.events.length, complete = true;
-  for (const group of current.boundaries.slice(previous.boundaries.length)) {
-    const { kind, events } = group;
-    const batch = current.events.slice(offset, offset + events.length);
+  for (const { kind, events } of suffix) {
+    const rows = current.events.slice(offset, offset + events.length);
     offset += events.length;
-    const changed = processGroup(plan, state, batch, work, detached);
+    const changed = observe(plan, state, rows, work, detached);
     for (const [id, key] of changed) toggle(interval, id, key);
     if (kind === 'gap') complete = false;
-    const changes = {};
-    for (const goal of [...affected(plan, changed)].sort()) {
-      const row = history.get(goal);
-      const status = answer(state, goal);
-      const change = row.last === status ? 'evidence' : 'verdict';
-      changes[goal] = { status, change };
-      if (change === 'verdict' && row.seen.has(status)) row.returned = true;
-      if (kind === 'commit' && change === 'evidence') row.evidence = true;
-      row.seen.add(status);
-      row.last = status;
+    const step = { kind, events: events.slice(), changes: {} };
+    steps.push(step);
+    const keys = [...affected(plan, changed)].sort();
+    if (batch) {
+      batch.record(state, changed, steps.length);
+      deferred.push(keys);
+    } else {
+      settle(plan, state, changed, work);
+      for (const goal of keys) visit(history, step, goal, answer(state, goal));
     }
-    steps.push({ kind, events: events.slice(), changes });
+  }
+  if (batch) {
+    batch.settle(plan, state, work);
+    for (const [i, keys] of deferred.entries()) {
+      const bit = 1n << BigInt(i + 1);
+      for (const goal of keys) visit(history, steps[i], goal, batch.answer(goal, bit));
+    }
   }
 
   const different = affected(plan, interval);
@@ -190,17 +315,25 @@ function advance(plan, state, previous, current) {
   };
 }
 
-function local(journal, options, replay = false) {
-  check(Journal.isJournal(journal), 'Expected a local journal');
+function parameters(options, keys) {
   check(options && typeof options === 'object' &&
     [Object.prototype, null].includes(Object.getPrototypeOf(options)), 'Expected watch options');
   const values = Object.create(null);
   for (const key of Reflect.ownKeys(options)) {
     const field = Object.getOwnPropertyDescriptor(options, key);
-    check((key === 'target' || (replay && key === 'since')) && field.value !== undefined,
+    check(keys.includes(key) && Object.hasOwn(field, 'value') && field.value !== undefined,
       'Unexpected watch option');
     values[key] = field.value;
   }
+  if (Object.hasOwn(values, 'strategy')) {
+    check(['auto', 'incremental', 'batch'].includes(values.strategy), 'Invalid watch strategy');
+  }
+  return values;
+}
+
+function local(journal, options, keys) {
+  check(Journal.isJournal(journal), 'Expected a local journal');
+  const values = parameters(options, keys);
   check(journal.pin === values.target, 'Journal does not match the trusted target');
   return values;
 }
@@ -220,7 +353,9 @@ export class Watch {
       this.#state = { active: new Map(), byLiteral: new Map(), statuses: new Map() };
       // The opening only needs the final answer. Its earlier boundaries do
       // not contribute to findings about the next update.
-      processGroup(this.#plan, this.#state, journal.events, { hashed: 0, rules: 0 }, new Set());
+      const work = { hashed: 0, rules: 0 };
+      const changed = observe(this.#plan, this.#state, journal.events, work, new Set());
+      settle(this.#plan, this.#state, changed, work);
     }
     this.#journal = journal;
     Object.freeze(this);
@@ -232,7 +367,8 @@ export class Watch {
 
   static replay(journal, goals, options) {
     check(arguments.length === 3, 'Expected a journal, goals and replay options');
-    const { since = null, target } = local(journal, options, true);
+    const { since = null, target, strategy = 'auto' } =
+      local(journal, options, ['target', 'since', 'strategy']);
     const position = since === null ? 0 : journal.pins.indexOf(since);
     check(position >= 0, 'Unknown opening pin');
     const boundaries = journal.boundaries.slice(0, position);
@@ -241,7 +377,7 @@ export class Watch {
       policy: journal.policy, receiver: journal.receiver,
       events: journal.events.slice(0, count), boundaries,
     });
-    return new Watch(prefix, goals).follow(journal, { target });
+    return new Watch(prefix, goals).follow(journal, { target, strategy });
   }
 
   receipt(goal) {
@@ -263,25 +399,38 @@ export class Watch {
 
   advance(data, options) {
     check(arguments.length === 2, 'Expected a frame and journal options');
-    return this.#advance(this.#journal.apply(data, options));
+    const { target, cache = null, strategy = 'auto' } =
+      parameters(options, ['target', 'cache', 'strategy']);
+    return this.#advance(this.#journal.apply(data, { target, cache }), strategy);
+  }
+
+  #extension(journal, options, keys) {
+    const values = local(journal, options, keys);
+    check(journal.pins[this.#journal.boundaries.length] === this.pin,
+      'Journal does not extend the saved history');
+    return values;
+  }
+
+  plan(journal, options) {
+    check(arguments.length === 2, 'Expected a journal and target options');
+    this.#extension(journal, options, ['target']);
+    return estimate(this.#plan, this.#state, this.#journal, journal);
   }
 
   follow(journal, options) {
     check(arguments.length === 2, 'Expected a journal and target options');
-    local(journal, options);
-    check(journal.pins[this.#journal.boundaries.length] === this.pin,
-      'Journal does not extend the saved history');
-    return this.#advance(journal);
+    const { strategy = 'auto' } = this.#extension(journal, options, ['target', 'strategy']);
+    return this.#advance(journal, strategy);
   }
 
-  #advance(journal) {
+  #advance(journal, strategy) {
     const retry = journal.pin === this.pin;
     const { active, byLiteral, statuses } = this.#state;
     const state = retry ? this.#state : {
       active: new Map(active), byLiteral: new Map(byLiteral), statuses: new Map(statuses),
     };
     const plan = this.#plan;
-    const report = advance(plan, state, this.#journal, journal);
+    const report = advance(plan, state, this.#journal, journal, strategy);
     const watch = retry ? this : new Watch(journal, { plan, state }, CONTINUE);
     return { watch, report };
   }

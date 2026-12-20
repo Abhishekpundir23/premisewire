@@ -27,6 +27,16 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Review a night of corrections
+
+A shared channel closes and reopens before the morning ferry shift. Did every route have to wait? Open `ferries.html`, change which berth was affected and inspect what the reviewer could establish from each save. The reader can process a whole batch while preserving separate decisions.
+
+```sh
+python3 -m examples.watch_batch_demo > ferries.html
+```
+
+[Choose an evaluation method](docs/watch-batch.md) · [Read the comparison](experiments/watch_batch/RESULTS.md) · [Reproduce the results in Node.js](experiments/watch_batch/PEERS.md)
+
 ## Follow several decisions after a correction
 
 A warehouse withdraws a reservation and then restores it. Packing and dispatch depend on stock. Emailing a receipt only requires payment. Open `watch.html` and switch between two saves, one combined save and a gap to see which answers changed and which receipts need new evidence.
@@ -735,7 +745,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.55.0
+## Scope of v0.56.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

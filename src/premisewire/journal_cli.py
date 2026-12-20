@@ -37,6 +37,12 @@ def commands(parsers):
             cmd.add_argument("update", help="binary update or - for stdin")
             cmd.add_argument("--cache", action=_Once, help="exact closing .pw history for PWC1")
         if name == "watch":
+            cmd.add_argument(
+                "--strategy",
+                action=_Once,
+                choices=("auto", "incremental", "batch"),
+                help="evaluation method (default auto)",
+            )
             cmd.add_argument("goals", nargs="+", help="distinct unsigned atoms to track")
         if name == "show":
             cmd.add_argument("goal", help="unsigned atom to replay")
@@ -67,7 +73,13 @@ def run(args, read):
         if saved.pin != args.target:
             raise WireError("saved journal does not match the expected target")
         if args.operation == "watch":
-            _, report = Watch.replay(saved, args.goals, target=args.target, since=args.since)
+            _, report = Watch.replay(
+                saved,
+                args.goals,
+                target=args.target,
+                since=args.since,
+                strategy=args.strategy or "auto",
+            )
         else:
             report = saved.visibility(args.goal, since=args.since)
         print(canonical(report))

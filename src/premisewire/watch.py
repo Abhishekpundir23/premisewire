@@ -4,6 +4,7 @@ from collections import defaultdict
 from copy import copy
 from dataclasses import dataclass, field
 
+from ._watch_batch import MIN_PUBLICATIONS, Columns, Schedule
 from .engine import _atom, _canonical_rules, _dependencies, _graph, _status, _wanted
 from .journal import Journal, _check_pin
 from .model import Event, Policy, WireError
@@ -38,6 +39,7 @@ class _Plan:
         # pending bit settles all parents before their children, even for
         # a diamond or a group that changes several inputs together.
         self.heads = [(atom, rules) for atom, rules in graph.items() if atom in needed]
+        self.schedule = Schedule(self.heads)
         self.downstream = dict.fromkeys(needed, 0)
         for i, (_, rules) in enumerate(self.heads):
             for rule in rules:
@@ -179,14 +181,18 @@ class Watch:
         )
 
     def advance(
-        self, data: bytes, *, target: str, cache: tuple[Event, ...] | list[Event] | None = None
+        self,
+        data: bytes,
+        *,
+        target: str,
+        cache: tuple[Event, ...] | list[Event] | None = None,
+        strategy: str = "auto",
     ) -> tuple["Watch", dict]:
         """Check an update before computing any changes. A verified retry has zero steps."""
         journal = self.journal.apply(data, target=target, cache=cache)
-        return self._advance(journal)
+        return self._advance(journal, strategy)
 
-    def follow(self, journal: Journal, *, target: str) -> tuple["Watch", dict]:
-        """Catch up from an already checked local journal with a separately trusted tip."""
+    def _check_extension(self, journal, target):
         _check_pin(target)
         if not isinstance(journal, Journal) or journal.pin != target:
             raise WireError("journal does not match the trusted target")
@@ -195,7 +201,20 @@ class Watch:
             journal._steps[position - 1].pin if position else journal._root
         ):
             raise WireError("journal does not extend the saved publication history")
-        return self._advance(journal)
+
+    def plan(self, journal: Journal, *, target: str) -> dict:
+        """Describe the automatic strategy before evaluating an already checked suffix."""
+        self._check_extension(journal, target)
+        return self._plan.schedule.describe(
+            journal._steps[len(self.journal._steps) :], journal._log
+        )
+
+    def follow(
+        self, journal: Journal, *, target: str, strategy: str = "auto"
+    ) -> tuple["Watch", dict]:
+        """Catch up from an already checked local journal with a separately trusted tip."""
+        self._check_extension(journal, target)
+        return self._advance(journal, strategy)
 
     @classmethod
     def replay(
@@ -205,6 +224,7 @@ class Watch:
         *,
         target: str,
         since: str | None = None,
+        strategy: str = "auto",
     ) -> tuple["Watch", dict]:
         """Recover the interval after a restart from an independently pinned local history."""
         _check_pin(target)
@@ -217,20 +237,25 @@ class Watch:
             (e for group in prefix for e in group.events),
             boundaries=[group.boundary() for group in prefix],
         )
-        return cls(start, goals).follow(journal, target=target)
+        return cls(start, goals).follow(journal, target=target, strategy=strategy)
 
-    def _advance(self, journal):
+    def _advance(self, journal, strategy):
+        if type(strategy) is not str or strategy not in ("auto", "incremental", "batch"):
+            raise WireError("expected auto, incremental or batch strategy")
         plan = self._plan
         log = journal._log
         suffix = journal._steps[len(self.journal._steps) :]
         visits = {g: _Visit(self._state.status[g]) for g in self.goals}
         state = self._state.fork() if suffix else self._state
+        if strategy == "auto" and len(suffix) >= MIN_PUBLICATIONS and plan.schedule.rules >= 8:
+            strategy = plan.schedule.describe(suffix, log)["strategy"]
+        columns = Columns(state, len(suffix)) if suffix and strategy == "batch" else None
         detached = set()
         steps = []
         net = set()
         hashed = rules = events = 0
         complete = True
-        for group in suffix:
+        for position, group in enumerate(suffix, 1):
             touched = set()
             toggled = set()
             complete &= group.kind == "commit"
@@ -250,13 +275,25 @@ class Watch:
                 # An assertion withdrawn in this same publication is invisible.
                 toggled.symmetric_difference_update((assertion.id,))
 
-            rules += state.settle(plan, touched)
             net.symmetric_difference_update(toggled)
-            changes = {
-                goal: visits[goal].visit(state.status[goal], group.kind)
-                for goal in sorted(_affected(plan, log, toggled))
-            }
+            affected = sorted(_affected(plan, log, toggled))
+            if columns is None:
+                rules += state.settle(plan, touched)
+                changes = {
+                    goal: visits[goal].visit(state.status[goal], group.kind) for goal in affected
+                }
+            else:
+                columns.record(state, touched, position)
+                # Keep only the affected keys until the columns are solved.
+                changes = dict.fromkeys(affected)
             steps.append(dict(**group.boundary(), changes=changes))
+
+        if columns is not None:
+            rules = columns.solve(plan.schedule, state)
+            for position, step in enumerate(steps, 1):
+                for goal in step["changes"]:
+                    status = columns.answer(goal, 1 << position)
+                    step["changes"][goal] = visits[goal].visit(status, step["kind"])
 
         changed = _affected(plan, log, net)
         answers = {

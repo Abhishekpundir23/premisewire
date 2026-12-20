@@ -89,7 +89,8 @@ def _full(policy, goals, start, data, target):
 
 def _watch(start, goals, data, target, warm=None):
     current = warm if warm is not None else Watch(start, goals)
-    saved, report = current.advance(data, target=target)
+    # Keep the original per-publication baseline when the default strategy evolves.
+    saved, report = current.advance(data, target=target, strategy="incremental")
     return {g: saved.receipt(g) for g in goals}, report
 
 

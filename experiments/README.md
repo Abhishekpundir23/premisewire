@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [batch evaluation study](watch_batch/RESULTS.md) tests a fixed selection rule on 18 new delivery schedules. It includes the cost of choosing, individual misses and an [independent Node.js comparison](watch_batch/PEERS.md).
+
 The [watch study](watch/RESULTS.md) measures how many rules a reviewer needs to revisit when several decisions share a changing fact. It compares a running view, full replay and an application built for one policy.
 
 The [journal study](journal/RESULTS.md) tests 737 incremental updates and 120 retries. It measures when reusing a verified prefix or an existing cache saves bytes and when filling that cache costs more.

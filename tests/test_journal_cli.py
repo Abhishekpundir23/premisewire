@@ -112,3 +112,8 @@ class JournalCLITest(unittest.TestCase):
         self.call(*watch, *args, "--since", self.start, fail=True)
         self.call(*watch, "--target", self.tip, "--since", "0" * 64, fail=True)
         self.assertEqual(row, json.loads(self.call(*watch, *args)))
+        for mode in ("auto", "incremental", "batch"):
+            actual = self.call(*watch, *args, "--strategy", mode)
+            self.assertEqual(row, json.loads(actual))
+        self.call(*watch, *args, "--strategy", "other", fail=True)
+        self.call(*watch, *args, "--strategy", "auto", "--strategy", "batch", fail=True)
