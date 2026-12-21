@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [delivery choice study](journal_route/RESULTS.md) tests a fixed rule on 18 held-back histories with compression and imposed delays. The [read-only tool](../docs/journal-route.md) checks a pair of pinned SQLite journals.
+
 The [writer prefix study](journal_prefix/RESULTS.md) checks whether a second journal can supply some records without replaying earlier history. It includes the cost of construction, gzip and a lost reply.
 
 The [partial evidence study](journal_partial/RESULTS.md) measures inventory, replies, retries, fallback and CPU for two writers. The [read-only comparison](../docs/journal-partial.md) lets a team reproduce the byte counts on its own saved journals.

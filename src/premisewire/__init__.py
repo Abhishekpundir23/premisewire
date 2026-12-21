@@ -34,7 +34,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.60.0"
+__version__ = "0.61.0"
 
 __all__ = [
     "Replica",

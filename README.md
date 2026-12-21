@@ -27,6 +27,17 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Should the gallery request just the missing records?
+
+A studio has already verified sixteen plates. The gallery needs a correction before publishing the catalog. Compare the same handoff when a request can share a message and when it needs another round trip.
+
+```sh
+python3 -m examples.journal_route_demo
+python3 -m examples.journal_route_demo --json > gallery.json
+```
+
+[Compare two saved journals offline](docs/journal-route.md). The [18-history experiment](experiments/journal_route/RESULTS.md) found that reusing local evidence can reduce bytes and still take longer. Keep inline delivery as the default.
+
 ## Can the customer still collect the books?
 
 The counter scanner marked order 817 as collected. The clerk found a receipt for 871. Two corrections fit the same delivery instructions and lead to opposite decisions. Try the approved correction, a competing withdrawal and a retry after the reply goes missing.
@@ -789,7 +800,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.60.0
+## Scope of v0.61.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

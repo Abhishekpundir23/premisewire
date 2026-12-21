@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.60.0
+## What works in 0.61.0
+
+- A reviewer can [compare delivery choices](docs/journal-route.md) on two pinned SQLite histories without sending the inventory. The tool checks both replies, retries and compressed transfer costs.
 
 - A second checked journal can supply [part of a handoff](docs/journal-prefix.md) in Python and Node.js. A Python desk can save the result atomically, reopen the database and retry the delivery without duplicating a save.
 
@@ -325,13 +327,17 @@ The [partial evidence study](experiments/journal_partial/RESULTS.md) reproduced 
 
 The [prefix study](experiments/journal_prefix/RESULTS.md) matched earlier readers on 162 deliveries and 1,890 refusals each. Reusing checked writer histories took less first-delivery CPU than rebuilding event lists in 288 of 288 Python trials. It beat inline delivery on median CPU in only four of 48 cases. At 2,016 prior events with varied evidence, gzip and a ready source, 0.553 ms of extra delay at 100 Mbit/s would erase the projected advantage. Keep inline as the default.
 
-## Next engineering experiments
-
 ### 60. Can a desk choose before sending an inventory?
 
-Test a fixed choice rule using only evidence and delivery costs available to the receiver before sending. Include short notes, mixed writers, an unavailable journal and competing corrections. Hold back new workloads until the rule is fixed. Compare always sending inline, always asking when possible and the rule on compressed bytes, CPU and elapsed time including an imposed round trip. Count failed or abandoned attempts. Reject conflicting responses regardless of transport cost. Report the worst regression and whether the rule helps when the request can share an existing message.
+A [fixed receiver rule](experiments/journal_route/RESULTS.md) asked for missing evidence in 21 of 72 trials across four link profiles. Sixteen requests saved elapsed time against inline. All five losing requests involved shared attachments across writers. Median elapsed savings across histories were negative for every profile. A [counterexample](experiments/journal_route/ambiguity.py) shows why identical receiver inputs can have opposite compressed byte winners. Keep the rule experimental and send inline by default.
 
-### 61. Validate a paid pilot
+## Next engineering experiments
+
+### 61. Can a second agent explain a temporary reversal in one checkable message?
+
+A release reviewer returns to a passing build. Distinguish a steady pass, a failed attempt that recovered, changed evidence with the same outcome and a period with no recorded intermediate saves. Make the first observed change and current decision independently verifiable from a pinned journal. Require a Python or Node receiver to reject a swapped reason, a missing gap or the wrong approval. Compare an ordinary event log, a trusted application template and a checked summary on the same histories. Include a small local model if available. Count false assurances, unnecessary escalations, missing evidence and prompt cost separately. Keep the workflow read-only.
+
+### 62. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
