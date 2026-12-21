@@ -4,6 +4,8 @@ A release reviewer needs the result of a security scan. A second local service a
 
 **Keep sending inline for small updates.** Without compression in the [checkout replay](../examples/journal_partial_demo.py), using the local build history cost 279 bytes either way. Inline cost 1,055 bytes with long build logs and only 95 bytes with short notes. The same transfer choice can save 776 bytes or waste 184. With optional gzip per message on the test machine, the long inline example dropped to 249 bytes, below the 279-byte inventory route.
 
+For the installed APIs and a durable example, see [reuse a checked writer history](journal-prefix.md). This earlier tool still compares raw bytes.
+
 ## Try the decision
 
 From the private checkout with the package installed, run the following commands.

@@ -2,7 +2,7 @@
 
 import os
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
 
@@ -116,9 +116,18 @@ class JournalStore:
 
     def apply(self, data: bytes, *, target: str, cache: JournalCache | None = None) -> Journal:
         """Serialize competing writers, storing only complete new groups."""
+        return self._apply(lambda prior: prior.apply(data, target=target, cache=cache))
+
+    def apply_partial(self, frame: bytes, *, local: Journal, suffix: bytes, target: str) -> Journal:
+        """Check a partial delivery and persist complete publications in one transaction."""
+        return self._apply(
+            lambda prior: prior.apply_partial(frame, local=local, suffix=suffix, target=target)
+        )
+
+    def _apply(self, verify: Callable[[Journal], Journal]) -> Journal:
         with self._transaction(write=True) as db:
             prior = self._read(db)
-            new = prior.apply(data, target=target, cache=cache)
+            new = verify(prior)
             self._append(db, prior, new)
         return new
 
@@ -188,11 +197,20 @@ class _Session:
 
     def apply(self, data: bytes, *, target: str, cache: JournalCache | None = None) -> Journal:
         """Verify against the retained history, then commit or confirm the same delivery."""
+        return self._apply(lambda prior: prior.apply(data, target=target, cache=cache))
+
+    def apply_partial(self, frame: bytes, *, local: Journal, suffix: bytes, target: str) -> Journal:
+        """Commit or confirm a partial delivery using the original local snapshot."""
+        return self._apply(
+            lambda prior: prior.apply_partial(frame, local=local, suffix=suffix, target=target)
+        )
+
+    def _apply(self, verify: Callable[[Journal], Journal]) -> Journal:
         if self._closed or self._pid != os.getpid():
             raise WireError("journal session is closed or belongs to another process")
         prior = self._journal
         # Parsing and cache validation need no SQLite writer lock.
-        new = prior.apply(data, target=target, cache=cache)
+        new = verify(prior)
         db = self._db
         with _locked(db, write=True):
             self._check_file()

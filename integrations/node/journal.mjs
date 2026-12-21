@@ -98,6 +98,63 @@ function checkedSuffix(prior, source, count) {
   return index;
 }
 
+// A partial cache is an independently checked journal. Only its advances
+// enter the transfer. A shorter local history must still match our prefix.
+function advances(saved, local, index = null) {
+  check(saved.pid === local.pid, 'Cache policy mismatch');
+  let count = saved.events.length;
+  const extra = Object.create(null);
+  for (const [agent, tip] of Object.entries(local.cursor)) {
+    const prior = Object.hasOwn(saved.cursor, agent) ? saved.cursor[agent] : null;
+    const start = prior?.[0] ?? 0;
+    if (tip[0] === start) {
+      check(tip[1] === prior[1], 'Competing writer tip');
+    } else if (tip[0] < start) {
+      saved.writers.get(agent).packet({ [agent]: tip });
+    } else {
+      count += tip[0] - start;
+      check(count <= MAX, 'Combined history exceeds the event limit');
+      extra[agent] = tip;
+      // Writer.packet verifies the tip before returning just the new rows.
+      if (!prior && !index) continue;
+      const { events } = local.writers.get(agent).packet(prior ? { [agent]: prior } : {});
+      if (index) for (const row of events) index.set(agent + ':' + row.seq, row);
+    }
+  }
+  return extra;
+}
+
+// Each checked Writer can encode its own PWB1 group, including the global
+// writer index. Replace the single-writer headers with one closing snapshot.
+function evidencePacket(state, base) {
+  const active = Object.keys(state.cursor).sort();
+  if (active.every(agent => Object.hasOwn(base, agent) && base[agent][0] === state.cursor[agent][0] &&
+      base[agent][1] === state.cursor[agent][1])) return Buffer.alloc(0);
+  const parts = [Buffer.from('PWB1'), Buffer.from(state.pid, 'hex'),
+    Buffer.from(state.snapshot, 'hex'), Buffer.from([active.length])];
+  for (const agent of active) {
+    const since = Object.hasOwn(base, agent) ? { [agent]: base[agent] } : {};
+    parts.push(state.writers.get(agent).binary(since).subarray(69));
+  }
+  return Buffer.concat(parts);
+}
+
+// After an exact PWC1 retry check, each repeated control accounts for one
+// saved event. Undo just those positions to recover the original inventory.
+function retryBase(state, local, count) {
+  check(!Object.keys(advances(state, local)).length, 'Cache beyond saved history');
+  const base = { ...state.cursor };
+  for (let i = state.events.length - 1; i >= state.events.length - count; --i) {
+    const { agent, seq, prev } = state.events[i];
+    if (seq === 1) delete base[agent];
+    else base[agent] = [seq - 1, prev];
+  }
+  for (const [agent, tip] of Object.entries(local.cursor)) {
+    if (!Object.hasOwn(base, agent) || base[agent][0] < tip[0]) base[agent] = tip;
+  }
+  return base;
+}
+
 function next(state, agent) {
   const [n, prev] = Object.hasOwn(state.cursor, agent) ? state.cursor[agent] : [0, state.pid];
   return { seq: n + 1, prev };
@@ -153,7 +210,55 @@ function literal(code, agent, atoms) {
   return { kind: 'assert', value: (code & 0x80 ? '!' : '') + atom };
 }
 
-function extend(previous, bytes, index) {
+// PWJ1 and PWB1 share the same row payloads.
+function readRow(bytes, offset, decoder, state, agent) {
+  check(offset + 4 <= bytes.length, 'Truncated journal row');
+  const code = bytes.readUInt16BE(offset), length = bytes.readUInt16BE(offset + 2);
+  const end = offset + 4 + length;
+  check(length >= 1 && length <= 2048 && end <= bytes.length, 'Invalid journal evidence length');
+  const evidence = decoder.decode(bytes.subarray(offset + 4, end));
+  return [end, { evidence, ...literal(code, agent, state.atoms[agent]) }];
+}
+
+function missingRows(state, base, packet) {
+  const rows = new Map();
+  if (!packet.length) return { rows, snapshot: null };
+  check(packet.length >= 69 && packet.subarray(0, 4).equals(Buffer.from('PWB1')) &&
+    packet.subarray(4, 36).toString('hex') === state.pid, 'Unexpected packet or policy');
+  const snapshot = packet.subarray(36, 68).toString('hex'), groups = packet[68];
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  let offset = 69, last = -1, total = 0, covered = 0;
+  for (let i = 0; i < groups; i++) {
+    check(offset + 5 <= packet.length, 'Truncated writer group');
+    const slot = packet[offset++], agent = state.agents[slot];
+    check(agent && slot > last, 'Invalid packet writer order');
+    last = slot;
+    const start = packet.readUInt16BE(offset);
+    offset += 2;
+    const tip = Object.hasOwn(base, agent) ? base[agent] : null;
+    check(start === (tip?.[0] ?? 0), 'Different writer position');
+    if (start) {
+      check(offset + 34 <= packet.length && packet.subarray(offset, offset + 32).toString('hex') === tip[1],
+        'Different writer tip');
+      offset += 32;
+      covered++;
+    }
+    const count = packet.readUInt16BE(offset);
+    offset += 2;
+    total += start + count;
+    check(start + count > 0 && total <= MAX, 'Invalid packet group size');
+    for (let seq = start + 1; seq <= start + count; seq++) {
+      const [end, claim] = readRow(packet, offset, decoder, state, agent);
+      rows.set(agent + ':' + seq, claim);
+      offset = end;
+    }
+  }
+  check(rows.size && covered === Object.keys(base).length && offset === packet.length,
+    'Redundant, incomplete or trailing packet data');
+  return { rows, snapshot };
+}
+
+function extend(previous, bytes, index, supplied = null) {
   const state = fork(previous);
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
   let offset = HEADER, ids = [], last = -1;
@@ -165,19 +270,20 @@ function extend(previous, bytes, index) {
     const { seq, prev } = next(state, agent);
     if (index) {
       const id = agent + ':' + seq;
-      check(index.has(id), 'Missing cached journal event');
-      ids.push(append(state, index.get(id)));
-      index.delete(id);
+      if (supplied?.has(id)) {
+        // The packet specifies each writer's starting tip. The checked
+        // receiver supplies subsequent links as it replays the controls.
+        ids.push(append(state, { agent, seq, prev, ...supplied.get(id) }));
+        supplied.delete(id);
+      } else {
+        check(index.has(id), 'Missing cached journal event');
+        ids.push(append(state, index.get(id)));
+        index.delete(id);
+      }
     } else {
-      check(offset + 4 <= bytes.length, 'Truncated journal row');
-      const code = bytes.readUInt16BE(offset), length = bytes.readUInt16BE(offset + 2);
-      offset += 4;
-      check(length >= 1 && length <= 2048 && offset + length <= bytes.length,
-        'Invalid journal evidence length');
-      const evidence = decoder.decode(bytes.subarray(offset, offset + length));
-      offset += length;
-      const claim = literal(code, agent, state.atoms[agent]);
-      ids.push(append(state, { agent, seq, prev, evidence, ...claim }));
+      const [end, claim] = readRow(bytes, offset, decoder, state, agent);
+      offset = end;
+      ids.push(append(state, { agent, seq, prev, ...claim }));
     }
     last = slot;
     if (control & END) {
@@ -186,7 +292,7 @@ function extend(previous, bytes, index) {
       last = -1;
     }
   }
-  check(!ids.length && !index?.size, 'Unfinished group or unused cache events');
+  check(!ids.length && !index?.size && !supplied?.size, 'Unfinished group or unused cache events');
   return state;
 }
 
@@ -301,6 +407,60 @@ export class Journal {
       return this;
     }
     const result = extend(this.#state, bytes, index);
+    check(result.pins.at(-1) === target, 'Journal target mismatch');
+    return new Journal(result, CONTINUE);
+  }
+
+  /** Offer only local writer tips ahead of this receiver's verified opening. */
+  inventory(local) {
+    check(arguments.length === 1 && Journal.isJournal(local), 'Expected a checked local journal');
+    return Buffer.from(encode(advances(this.#state, local.#state)));
+  }
+
+  /** Send PWC1 with the missing PWB1 evidence, or an empty suffix when complete. */
+  supply(opening, request) {
+    check(arguments.length === 2 && Journal.isJournal(opening) && opening.#state.pid === this.#state.pid &&
+      request instanceof Uint8Array && request.length <= 8192, 'Expected a checked opening and inventory');
+    const frame = this.update({ since: opening.pin, cached: true });
+    const bytes = Buffer.from(request), extra = JSON.parse(bytes.toString('utf8'));
+    check(extra && typeof extra === 'object' && !Array.isArray(extra), 'Expected an inventory');
+    const base = { ...opening.#state.cursor }, end = this.#state.cursor;
+    for (const [agent, tip] of Object.entries(extra)) {
+      const start = Object.hasOwn(base, agent) ? base[agent][0] : 0;
+      check(Object.hasOwn(end, agent) && Array.isArray(tip) && tip.length === 2 &&
+        Number.isInteger(tip[0]) && tip[0] > start && tip[0] <= end[agent][0] &&
+        typeof tip[1] === 'string', 'Expected an advancing writer tip');
+      base[agent] = tip;
+    }
+    check(Buffer.from(encode(extra)).equals(bytes), 'Expected canonical inventory bytes');
+    return { frame, suffix: evidencePacket(this.#state, base) };
+  }
+
+  /** Check both messages together. Retain the original local snapshot for retries. */
+  applyPartial(frame, input) {
+    const { local, suffix, target } = options(input, ['local', 'suffix', 'target']);
+    check(arguments.length === 2 && Journal.isJournal(local) &&
+      frame instanceof Uint8Array && frame.length >= HEADER && frame.length <= HEADER + MAX &&
+      suffix instanceof Uint8Array && suffix.length <= 8 * 1024 * 1024,
+      'Expected a checked local journal, PWC1 update and bounded evidence suffix');
+    const bytes = Buffer.from(frame), packet = Buffer.from(suffix);
+    const since = bytes.subarray(4, HEADER).toString('hex');
+    check(bytes.subarray(0, 4).equals(CACHED) && typeof target === 'string' &&
+      /^[0-9a-f]{64}$/.test(target), 'Expected a cached update and trusted target');
+    const state = this.#state;
+    if (target === this.pin) {
+      check(this.update({ since, cached: true }).equals(bytes), 'Invalid journal retry');
+      const base = retryBase(state, local.#state, bytes.length - HEADER);
+      check(evidencePacket(state, base).equals(packet), 'Retry evidence differs');
+      return this;
+    }
+    check(since === this.pin, 'Journal base mismatch');
+    const index = new Map();
+    const base = { ...state.cursor, ...advances(state, local.#state, index) };
+    const { rows, snapshot } = missingRows(state, base, packet);
+    check(index.size + rows.size === bytes.length - HEADER, 'Incorrect evidence count');
+    const result = extend(state, bytes, index, rows);
+    check(snapshot === null || result.snapshot === snapshot, 'Incorrect packet snapshot');
     check(result.pins.at(-1) === target, 'Journal target mismatch');
     return new Journal(result, CONTINUE);
   }

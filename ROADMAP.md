@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.56.0
+## What works in 0.60.0
+
+- A second checked journal can supply [part of a handoff](docs/journal-prefix.md) in Python and Node.js. A Python desk can save the result atomically, reopen the database and retry the delivery without duplicating a save.
 
 - [Batch evaluation](docs/watch-batch.md) processes all recorded publication endpoints together in Python and Node.js. A reviewer can select the method automatically or force either method while retaining identical reports and receipts.
 
@@ -319,13 +321,17 @@ The [cache study](experiments/journal_cache/RESULTS.md) paired 72 streams. With 
 
 The [partial evidence study](experiments/journal_partial/RESULTS.md) reproduced 162 exchanges with both readers. Requesting missing writers reduced first-delivery bytes in eight of twenty uncompressed cases. With half of 32 large records already available, bytes fell from 16,580 to 8,548 while median CPU rose from 357.5 to 619.5 microseconds. Gzip flipped this result on repeated records, with 364 bytes inline versus 490 for partial delivery. A [read-only comparison](docs/journal-partial.md) checks a team's own saved histories. Keep inline as the default and retain the existing wire formats.
 
-## Next engineering experiments
-
 ### 59. Can checked writer prefixes reduce the cost of a partial handoff?
 
-The current experiment reconstructs a combined event list on a miss. Compare that against checking only the remaining rows when the receiving desk already has compatible writer prefixes. Include work to build those prefixes, retries with a changed local copy, a competing withdrawal and the cost of validating the final supplier packet. Match every existing decision and refusal in Python and Node.js. Include ordinary compression in both the CPU and byte baselines. Report the extra network delay that would erase any advantage.
+The [prefix study](experiments/journal_prefix/RESULTS.md) matched earlier readers on 162 deliveries and 1,890 refusals each. Reusing checked writer histories took less first-delivery CPU than rebuilding event lists in 288 of 288 Python trials. It beat inline delivery on median CPU in only four of 48 cases. At 2,016 prior events with varied evidence, gzip and a ready source, 0.553 ms of extra delay at 100 Mbit/s would erase the projected advantage. Keep inline as the default.
 
-### 60. Validate a paid pilot
+## Next engineering experiments
+
+### 60. Can a desk choose before sending an inventory?
+
+Test a fixed choice rule using only evidence and delivery costs available to the receiver before sending. Include short notes, mixed writers, an unavailable journal and competing corrections. Hold back new workloads until the rule is fixed. Compare always sending inline, always asking when possible and the rule on compressed bytes, CPU and elapsed time including an imposed round trip. Count failed or abandoned attempts. Reject conflicting responses regardless of transport cost. Report the worst regression and whether the rule helps when the request can share an existing message.
+
+### 61. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

@@ -101,13 +101,13 @@ def _read_row(reader: _Reader, writer: str, seq: int, atoms: list[str]) -> tuple
     return kind, value, evidence
 
 
-def _decode(policy: Policy, data: bytes) -> dict:
-    """Reconstruct a packet. Only load_packet can validate against the local prefix."""
+def _parse_rows(policy: Policy, data: bytes, expected: str):
+    """Parse bounded, ordered claims. The caller must validate chains and digest."""
     if len(data) > MAX_PACKET:
         raise WireError("PWB1 packet exceeds 8 MiB")
     reader = _Reader(data)
     magic, pid, checksum, groups = reader.read(_HEADER)
-    if magic != MAGIC or pid.hex() != policy_id(policy):
+    if magic != MAGIC or pid.hex() != expected:
         raise WireError("different protocol or policy")
     agents = sorted(policy.sources)
     if groups > len(agents):
@@ -123,25 +123,27 @@ def _decode(policy: Policy, data: bytes) -> dict:
         last = index
         writer = agents[index]
         atoms = sorted(policy.sources[writer])
-        previous = pid.hex()
         if start:
-            previous = reader.take(32).hex()
-            base[writer] = [start, previous]
+            base[writer] = [start, reader.take(32).hex()]
         (count,) = reader.read(_COUNT)
         total += start + count
         if not start + count or total > MAX_EVENTS:
             raise WireError("invalid PWB1 stream length")
         for seq in range(start + 1, start + count + 1):
-            kind, value, evidence = _read_row(reader, writer, seq, atoms)
-            row = asdict(Event(writer, seq, kind, value, evidence, previous))
-            rows.append(row)
-            previous = _hash(row)
+            rows.append((writer, seq, _read_row(reader, writer, seq, atoms)))
     if reader.offset != len(data):
         raise WireError("trailing bytes after PWB1 packet")
-    return {
-        "format": VERSION,
-        "policy": pid.hex(),
-        "digest": checksum.hex(),
-        "base": base,
-        "events": rows,
-    }
+    return base, checksum.hex(), rows
+
+
+def _decode(policy: Policy, data: bytes) -> dict:
+    """Reconstruct a packet. Only load_packet can validate against the local prefix."""
+    pid = policy_id(policy)
+    base, checksum, claims = _parse_rows(policy, data, pid)
+    tips = {writer: tip for writer, (_, tip) in base.items()}
+    rows = []
+    for writer, seq, claim in claims:
+        row = asdict(Event(writer, seq, *claim, tips.get(writer, pid)))
+        rows.append(row)
+        tips[writer] = _hash(row)
+    return {"format": VERSION, "policy": pid, "digest": checksum, "base": base, "events": rows}

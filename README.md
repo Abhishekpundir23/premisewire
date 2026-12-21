@@ -27,6 +27,17 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Can the customer still collect the books?
+
+The counter scanner marked order 817 as collected. The clerk found a receipt for 871. Two corrections fit the same delivery instructions and lead to opposite decisions. Try the approved correction, a competing withdrawal and a retry after the reply goes missing.
+
+```sh
+python3 -m examples.journal_prefix_demo
+python3 -m examples.journal_prefix_demo --json > pickup.json
+```
+
+[Python, SQLite and Node.js](docs/journal-prefix.md) can reuse a second journal and request only missing writer records. A checked copy helps with large, varied evidence. The [48-case study](experiments/journal_prefix/RESULTS.md) shows when building that copy or sending another request costs more.
+
 ## Is a smaller handoff worth a request?
 
 The build service already has a test failure and its correction. The reviewer still needs the scan. Try the same delivery with short notes, long logs and a conflicting copy of the test results.
@@ -778,7 +789,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.59.0
+## Scope of v0.60.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
