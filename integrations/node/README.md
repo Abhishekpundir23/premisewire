@@ -1,5 +1,7 @@
 # Node.js writer
 
+Use [gap analysis](../../docs/journal-gaps.md) to check a comparison when the event records are complete but some save boundaries are missing. The [reader](journal-gaps.mjs) computes the allowed histories locally.
+
 A [journal comparison](../../docs/journal-comparison.md) checks two saved reviewer histories with independent pins. It distinguishes a difference in recorded evidence from a difference in verdicts.
 
 Use the [watch reader](watch.md) to keep several answers and their evidence up to date as a receiver publishes corrections.

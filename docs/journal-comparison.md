@@ -101,7 +101,7 @@ The format is `premisewire/journal-comparison/1`. Verification requires the exac
 
 A save exposes its endpoint. Assertion and withdrawal within the same save cancel. Each sequence skips saves that did not change that particular result. The `first.index` is the one-based change number on that sequence. Each witness gives a local one-based save position, group kind, verdicts before and after, net added IDs and withdrawn IDs with their withdrawal records. If one sequence ends earlier, its witness is null. If the observed sequences agree, `first` is null. This is the earliest visible difference in those sequences. It cannot establish simultaneous events, blame or a unique cause.
 
-For each sequence a different closing value establishes `different`. Otherwise, **any gap on either side yields `uncertain`**, even if apparently unrelated. An observable difference may still be shown, since the missing saves might change how the sequences line up. This conservative rule can withhold a comparison that a more detailed analysis could settle. With complete histories, the result is `same` or `different` according to the whole sequence.
+For each sequence a different closing value establishes `different`. Otherwise, **any gap on either side yields `uncertain`**, even if apparently unrelated. An observable difference may still be shown, since the missing saves might change how the sequences line up. For a separate check of which gaps could change the answer, use [gap analysis](journal-gaps.md). It retains this comparison in full. With complete histories, the result is `same` or `different` according to the whole sequence.
 
 ## Limits
 

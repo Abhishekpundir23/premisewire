@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.63.0
+## What works in 0.64.0
+
+- When records survive but save boundaries are missing, [gap analysis](docs/journal-gaps.md) checks every allowed grouping of the relevant events within a limit. It leaves the original comparison intact and distinguishes a certain match from a possible one.
 
 - Two reviewers can [compare what they saw](docs/journal-comparison.md) under the same policy. Python and Node.js locate the first recorded disagreement, identify missing or incompatible records and preserve uncertainty. The CLI reads two SQLite histories without changing them.
 
@@ -343,13 +345,17 @@ The [release review](experiments/journal_brief/RESULTS.md) matched the trusted t
 
 The [paired review study](experiments/journal_comparison/RESULTS.md) matched an application replay on 32 scripts and 800 combinations of the same histories. Closing verdicts alone missed five disagreements and gave six definite answers across gaps. Treating any record difference as a verdict disagreement raised ten false alarms. The reports cited 128 of 289 event appearances. Both readers still replayed both complete histories. A model often dropped uncertainty even when supplied with the correct result.
 
-## Next engineering experiments
-
 ### 63. Which gaps can actually change the comparison?
 
-The current reader withholds a definite answer whenever a gap occurs and the closing values agree. Try a bounded analysis of the intermediate saves consistent with the known records and writer order. Test when a single irrelevant heartbeat, an atomic correction and an unknown sequence of conflicting claims can or cannot change the comparison. Preserve the original observation alongside any inference. Compare with exhaustive small histories in both languages, including cases where a cap forces an unresolved result. Measure how many unnecessary reviews can be avoided without a single false assurance.
+The [exhaustive study](experiments/journal_gaps/RESULTS.md) let both readers settle one of six uncertain verdicts from the earlier release examples. In a separate matrix of 42 histories per desk they settled 1,321 of 1,700 uncertain verdicts, including 211 matches. All 379 others could go either way. A custom Rego application matched both axes on all 1,796 prior and matrix pairs. Six additional controls exceeded the limit and four safe verdict matches stayed unresolved.
 
-### 64. Validate a paid pilot
+## Next engineering experiments
+
+### 64. Can a release owner compare two saved build histories without writing integration code?
+
+Start from two ordered series of existing [build captures](docs/reruns.md). Try one local read-only command that checks the expected run, attempt, job selection and both independently supplied histories. A poll can establish what was observed then. It cannot establish which intermediate commits the provider made. Test both a worker recording every local publication and a reviewer who only has the surrounding snapshots. Reject mixed attempts, omitted jobs, reordered samples and changed prefixes. Explain when the input is insufficient to create a journal. Compare setup and outcomes against a short local script, including cases where the script is sufficient.
+
+### 65. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
