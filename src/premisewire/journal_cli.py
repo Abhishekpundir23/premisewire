@@ -19,6 +19,8 @@ def commands(parsers):
         ("apply", "advance the reviewer's SQLite journal atomically"),
         ("watch", "recover changes to several saved questions from SQLite"),
         ("show", "read a verified decision history from SQLite"),
+        ("brief", "write a checkable decision brief from SQLite"),
+        ("verify-brief", "verify an exact brief against a pinned SQLite history"),
     ):
         cmd = actions.add_parser(name, help=help_text, allow_abbrev=False)
         cmd.add_argument("receiver", help="trusted receiver name")
@@ -31,6 +33,14 @@ def commands(parsers):
             cmd.add_argument("--target", required=True, action=_Once, help="trusted journal pin")
         if name in ("show", "send", "watch"):
             cmd.add_argument("--since", action=_Once, help="previous journal pin (default empty)")
+        if name in ("brief", "verify-brief"):
+            cmd.add_argument("--since", required=True, action=_Once, help="trusted opening pin")
+            cmd.add_argument("goal", help="expected unsigned goal")
+        if name == "verify-brief":
+            cmd.add_argument("packet", help="exact decision brief or - for stdin")
+            cmd.add_argument(
+                "--text", action=_Once, nargs=0, help="display the checked summary as plain text"
+            )
         if name == "send":
             cmd.add_argument("--cached", action="store_true", help="send only grouping information")
         if name == "apply":
@@ -56,10 +66,45 @@ def commands(parsers):
             cmd.add_argument("goal", help="unsigned atom to replay")
 
 
+def _brief(args, read):
+    from .journal_brief import MAX_BRIEF, decision_brief, render_brief, verify_brief
+
+    if args.store == "-":
+        raise WireError("expected a journal database path")
+    stage = "reading the policy"
+    try:
+        policy, _ = parse(read(args.source).decode("utf-8"))
+        # Finish receiving a potentially slow pipe before taking the local snapshot.
+        stage = "reading the decision brief"
+        packet = read(args.packet, MAX_BRIEF) if args.operation == "verify-brief" else None
+        stage = "reading the saved journal"
+        saved = JournalStore(args.store, policy, args.receiver, read_only=True).read()
+        pins = dict(since=args.since, target=args.target)
+        if args.operation == "brief":
+            stage = "building the decision brief"
+            output = decision_brief(saved, args.goal, **pins)
+        else:
+            stage = "checking the decision brief"
+            if args.text is not None:
+                report = render_brief(packet, saved, args.goal, **pins)
+            else:
+                report = canonical(verify_brief(packet, saved, args.goal, **pins))
+            output = report.encode("utf-8") + b"\n"
+    except (OSError, UnicodeError, WireError):
+        # Invalid records, paths and packet bytes stay out of the diagnostic.
+        raise WireError(f"failed while {stage}") from None
+    sys.stdout.buffer.write(output)
+    return 0
+
+
 def run(args, read):
-    inputs = [getattr(args, name, None) for name in ("source", "boundaries", "update", "cache")]
+    inputs = [
+        getattr(args, name, None) for name in ("source", "boundaries", "update", "cache", "packet")
+    ]
     if inputs.count("-") > 1:
         raise WireError("only one journal input can use stdin")
+    if args.operation in ("brief", "verify-brief"):
+        return _brief(args, read)
     policy, events = parse(read(args.source).decode("utf-8"))
     if args.operation in ("pin", "send"):
         groups = decode(read(args.boundaries))

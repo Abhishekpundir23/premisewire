@@ -10,6 +10,7 @@ from .impact import impact
 from .inbox import ReplyInbox
 from .investigation import investigate
 from .journal import Journal
+from .journal_brief import decision_brief, render_brief, verify_brief
 from .journal_store import JournalStore
 from .model import Event, Policy, Rule, WireError
 from .network import capture_network, explain_network, trace_network, verify_trace
@@ -34,12 +35,15 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.61.0"
+__version__ = "0.62.0"
 
 __all__ = [
     "Replica",
     "Journal",
     "JournalStore",
+    "decision_brief",
+    "render_brief",
+    "verify_brief",
     "Watch",
     "ReplyInbox",
     "AcceptanceLog",

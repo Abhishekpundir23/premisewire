@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.61.0
+## What works in 0.62.0
+
+- A [decision brief](docs/journal-brief.md) lets a second agent check a recovery, gap or replacement of evidence against its own copy of a pinned history. Python and Node.js verify the same bytes. The CLI can show the checked result without changing the desk.
 
 - A reviewer can [compare delivery choices](docs/journal-route.md) on two pinned SQLite histories without sending the inventory. The tool checks both replies, retries and compressed transfer costs.
 
@@ -331,13 +333,17 @@ The [prefix study](experiments/journal_prefix/RESULTS.md) matched earlier reader
 
 A [fixed receiver rule](experiments/journal_route/RESULTS.md) asked for missing evidence in 21 of 72 trials across four link profiles. Sixteen requests saved elapsed time against inline. All five losing requests involved shared attachments across writers. Median elapsed savings across histories were negative for every profile. A [counterexample](experiments/journal_route/ambiguity.py) shows why identical receiver inputs can have opposite compressed byte winners. Keep the rule experimental and send inline by default.
 
-## Next engineering experiments
-
 ### 61. Can a second agent explain a temporary reversal in one checkable message?
 
-A release reviewer returns to a passing build. Distinguish a steady pass, a failed attempt that recovered, changed evidence with the same outcome and a period with no recorded intermediate saves. Make the first observed change and current decision independently verifiable from a pinned journal. Require a Python or Node receiver to reject a swapped reason, a missing gap or the wrong approval. Compare an ordinary event log, a trusted application template and a checked summary on the same histories. Include a small local model if available. Count false assurances, unnecessary escalations, missing evidence and prompt cost separately. Keep the workflow read-only.
+The [release review](experiments/journal_brief/RESULTS.md) matched the trusted template on 24 scripted histories. Each reader rejected all 272 incorrect messages or pins. Comparing endpoints alone missed eight recoveries, four changes of approval and four gaps. The brief costs 17,288 bytes on top of the saved history. Both small models chose A for all 432 presentations each. Render the verified result directly.
 
-### 62. Validate a paid pilot
+## Next engineering experiments
+
+### 62. Why did two reviewers disagree about the same correction?
+
+Compare two independently saved histories for one goal. Detect a missing record on either side, incompatible records under the same ID and differences in how saves were grouped. Include pairs with identical final receipts and different visible failures. Show the first observable disagreement and identify when gaps prevent a conclusion. Check the comparison in both readers against a direct application baseline. Measure incorrect matches, false alarms and the records the reviewer has to inspect. Keep both desks read-only.
+
+### 63. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

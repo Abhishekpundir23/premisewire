@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [release review study](journal_brief/RESULTS.md) compares a log, a trusted template and a verified decision brief on 24 histories. It includes two local models, six answer orders and checks by independent Python and Node.js readers.
+
 The [delivery choice study](journal_route/RESULTS.md) tests a fixed rule on 18 held-back histories with compression and imposed delays. The [read-only tool](../docs/journal-route.md) checks a pair of pinned SQLite journals.
 
 The [writer prefix study](journal_prefix/RESULTS.md) checks whether a second journal can supply some records without replaying earlier history. It includes the cost of construction, gzip and a lost reply.

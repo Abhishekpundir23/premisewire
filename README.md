@@ -27,6 +27,14 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Did the build stay green?
+
+Both agents see a pass. One missed a failure and its withdrawal. [Check a decision brief](docs/journal-brief.md) against the saved history in Python or Node.js. Try six checkout histories from this checkout after installation. Add `--json` with Node.js installed for all 24 cases and their cross-checks.
+
+```sh
+python3 -m examples.journal_brief_demo
+```
+
 ## Should the gallery request just the missing records?
 
 A studio has already verified sixteen plates. The gallery needs a correction before publishing the catalog. Compare the same handoff when a request can share a message and when it needs another round trip.
@@ -800,7 +808,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.61.0
+## Scope of v0.62.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
