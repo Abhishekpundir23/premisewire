@@ -75,6 +75,29 @@ function remainingCache(cache, prefix) {
   return index;
 }
 
+// Only local Journal instances reach here. Match writer chains, independent of
+// receiver and grouping. The cached frame still supplies every new boundary.
+function checkedSuffix(prior, source, count) {
+  check(source.pid === prior.pid, 'Cache policy mismatch');
+  check(source.events.length === prior.events.length + count, 'Cache event count mismatch');
+  const index = new Map();
+  if (!count) {
+    check(source.snapshot === prior.snapshot, 'Cache diverges from journal');
+    return index;
+  }
+
+  // Every declared writer has a private Writer, even with no source events.
+  // packet checks the saved sequence and tip before slicing the new rows.
+  for (const [agent, writer] of source.writers) {
+    const saved = Object.hasOwn(prior.cursor, agent) ? prior.cursor[agent] : null;
+    const end = Object.hasOwn(source.cursor, agent) ? source.cursor[agent] : null;
+    if (saved?.[0] === end?.[0] && saved?.[1] === end?.[1]) continue;
+    const { events } = writer.packet(saved ? { [agent]: saved } : {});
+    for (const row of events) index.set(agent + ':' + row.seq, row);
+  }
+  return index;
+}
+
 function next(state, agent) {
   const [n, prev] = Object.hasOwn(state.cursor, agent) ? state.cursor[agent] : [0, state.pid];
   return { seq: n + 1, prev };
@@ -183,7 +206,7 @@ function encodeRow(state, event, flags, cached) {
 }
 
 function position(state, since) {
-  const index = since === null ? 0 : state.pins.indexOf(since);
+  const index = since === null ? 0 : state.pins.lastIndexOf(since);
   check(index >= 0, 'Unknown journal pin');
   return index;
 }
@@ -234,15 +257,19 @@ export class Journal {
     const state = this.#state;
     const start = position(state, since);
     const chunks = [cached ? CACHED : INLINE, Buffer.from(state.pins[start], 'hex')];
+    // Short updates and exact retries need only visit the requested suffix.
     let event = 0;
-    for (const [i, group] of state.boundaries.entries()) {
-      const count = group.events.length;
-      if (i < start) event += count;
-      else {
-        const end = group.kind === 'gap' ? END | GAP : END;
-        for (let j = 0; j < count; j++) {
-          chunks.push(encodeRow(state, state.events[event++], j + 1 === count ? end : 0, cached));
-        }
+    if (start) {
+      event = state.events.length;
+      for (let i = start; i < state.boundaries.length; i++) {
+        event -= state.boundaries[i].events.length;
+      }
+    }
+    for (let i = start; i < state.boundaries.length; i++) {
+      const group = state.boundaries[i], count = group.events.length;
+      const end = group.kind === 'gap' ? END | GAP : END;
+      for (let j = 0; j < count; j++) {
+        chunks.push(encodeRow(state, state.events[event++], j + 1 === count ? end : 0, cached));
       }
     }
     return Buffer.concat(chunks);
@@ -259,8 +286,14 @@ export class Journal {
     const base = bytes.subarray(4, HEADER).toString('hex');
     check(typeof target === 'string' && /^[0-9a-f]{64}$/.test(target), 'Invalid journal target');
     check(base === this.pin || target === this.pin, 'Journal base mismatch');
-    const index = cached ? remainingCache(cache, this.events) : null;
-    if (target === this.pin) {
+    const retry = target === this.pin;
+    let index = null;
+    if (cached) {
+      index = Journal.isJournal(cache)
+        ? checkedSuffix(this.#state, cache.#state, retry ? 0 : bytes.length - HEADER)
+        : remainingCache(cache, this.events);
+    }
+    if (retry) {
       // A lost reply may repeat a previous suffix. Verify its exact canonical
       // bytes, including all group endings, even though nothing would change.
       check(!index?.size && this.update({ since: base, cached }).equals(bytes),

@@ -171,12 +171,14 @@ class Journal:
         if pin is None:
             return 0
         _check_pin(pin)
-        if pin == self.pin:
-            return len(self._steps)
-        try:
-            return self.pins.index(pin)
-        except ValueError as exc:
-            raise WireError("unknown receiver history pin") from exc
+        if pin == self._root:
+            return 0
+        # A retry usually covers the most recent save. Avoid materializing
+        # every earlier pin just to locate a short suffix.
+        for i in range(len(self._steps) - 1, -1, -1):
+            if self._steps[i].pin == pin:
+                return i + 1
+        raise WireError("unknown receiver history pin")
 
     def visibility(self, goal: str, *, since: str | None = None) -> dict:
         """Replay publication decisions after a known journal pin."""
@@ -199,10 +201,12 @@ class Journal:
         header = (_CACHED if cached else _FULL) + bytes.fromhex(base)
         return header + b"".join(_rows(self._log.policy, self._steps[start:], cached))
 
-    def apply(
-        self, data: bytes, *, target: str, cache: tuple[Event, ...] | list[Event] | None = None
-    ) -> "Journal":
-        """Check a complete transition against an independently trusted target pin."""
+    def apply(self, data: bytes, *, target: str, cache: "JournalCache | None" = None) -> "Journal":
+        """Check a complete transition against an independently trusted target pin.
+
+        A cached frame needs the exact closing events. A local Journal can
+        supply its checked writer histories without supplying the save order.
+        """
         _check_pin(target)
         if not isinstance(data, bytes) or not 36 <= len(data) <= MAX_PACKET:
             raise WireError("expected a journal update of 36 bytes to 8 MiB")
@@ -215,9 +219,16 @@ class Journal:
             raise WireError("journal update does not start at the saved pin")
         trusted = None
         if cache is not None:
-            if not isinstance(cache, (tuple, list)) or len(cache) > MAX_EVENTS:
-                raise WireError("expected a bounded event cache")
-            trusted = _Log(self._log.policy, cache)
+            if type(cache) is Journal:
+                # The source owns its checked log. Use the writer index only.
+                # Its receiver, pin and publication boundaries do not transfer.
+                trusted = cache._log
+                if trusted.pid != self._log.pid:
+                    raise WireError("event cache belongs to a different policy")
+            else:
+                if not isinstance(cache, (tuple, list)) or len(cache) > MAX_EVENTS:
+                    raise WireError("expected a bounded event cache")
+                trusted = _Log(self._log.policy, cache)
             trusted.check_prefix(self._log.cursor())
 
         # The receiver may have committed while its acknowledgment was lost.
@@ -235,3 +246,6 @@ class Journal:
         if trusted is not None and result.snapshot != trusted.digest():
             raise WireError("cache contains a different closing history")
         return result
+
+
+JournalCache = Journal | tuple[Event, ...] | list[Event]

@@ -311,13 +311,17 @@ In the [frozen comparison](experiments/watch_batch/RESULTS.md), automatic select
 
 The [session comparison](experiments/journal_session/RESULTS.md) checked separate, combined and incomplete updates. After 2,044 earlier saves, four inline updates and a retry took 19.576 ms with one session and 95.251 ms with ordinary calls, including session startup and shutdown. Reopening on each call offered no consistent advantage. A [session](docs/journal-session.md) checks the opening and reloads after another SQLite writer commits. It requires a stable file under SQLite's control.
 
-## Next engineering experiments
-
 ### 57. Can a reviewer reuse checked events across cached updates?
 
-With 2,044 earlier saves the same session took 55.250 ms when the caller supplied all events from a cache. Each delivery checks the entire list. Compare this with using an already checked, immutable event history as the source of new evidence. Count the cost of creating and updating that source, including unused events and restart. Require the same independently trusted target and evidence as the full-cache path. Try a changed old event, missing or extra events, an incorrect policy, competing groupings, retries and a correction after reopening. Preserve the original list option for untrusted input.
+The [cache study](experiments/journal_cache/RESULTS.md) paired 72 streams. With 2,044 prior saves, four new saves and a retry took 19.348 ms using a checked journal, 53.382 ms with a list and 19.374 ms with inline evidence. Building and updating the source for this transfer took the total to 36.584 ms. [Reuse](docs/journal-cache.md) helps when the source already exists.
 
-### 58. Validate a paid pilot
+## Next engineering experiments
+
+### 58. Can partial local evidence help a reviewer?
+
+A complete closing cache is often unavailable. A desk might already have records from one writer and need only the remaining writers' evidence. Compare full inline delivery with using independently checked writer histories for just those writers. Count any inventory exchange and fallback after stale or incompatible state. Keep the receiving desk's target authoritative, reject competing prefixes and verify that explicit gaps, atomic saves and retries survive in both languages. Measure actual bytes and CPU costs before adding a format.
+
+### 59. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

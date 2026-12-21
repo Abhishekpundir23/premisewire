@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [checked cache study](journal_cache/RESULTS.md) compares inline delivery, a list of events, a second checked journal and a journal built for the transfer. It measures initialization, updates, retries and recovery after losing the source.
+
 The [SQLite session study](journal_session/RESULTS.md) compares the full cost of four deliveries and a retry using a persistent session, a session per call and an ordinary store. It tests competing updates, altered history and recovery.
 
 The [batch evaluation study](watch_batch/RESULTS.md) tests a fixed selection rule on 18 new delivery schedules. It includes the cost of choosing, individual misses and an [independent Node.js comparison](watch_batch/PEERS.md).

@@ -72,6 +72,6 @@ premisewire journal watch release "$d/before.pw" "$db" release.ready blocker \
 
 ## Costs and trust
 
-A warm view avoids replaying past answers. Journal verification still copies indexes and checks the incoming frame. Cached instructions validate the supplied event cache. Reading SQLite and rebuilding a view after a restart still requires history. The [workload study](../experiments/watch/RESULTS.md) compares a warm view, a new view over an already checked journal, full evaluation and direct application logic. Its timings exclude SQLite.
+A warm view avoids replaying past answers. Journal verification still copies indexes and checks the incoming frame. Cached instructions validate the supplied event cache. For repeated use, supply a [checked journal](journal-cache.md) with the exact closing events to avoid rebuilding the writer histories from a list. Reading SQLite and rebuilding a view after a restart still requires history. The [workload study](../experiments/watch/RESULTS.md) compares a warm view, a new view over an already checked journal, full evaluation and direct application logic. Its timings exclude SQLite.
 
 A caller must independently authorize the policy, receiver, goals and target pin. A pin alone cannot authenticate a sender or establish freshness. Keep the expected pin separate from untrusted data. Reports expose publication order, event IDs and decision changes. Protect them accordingly. A new policy or receiver requires its own journal. Rebuild the view if the set of questions changes.

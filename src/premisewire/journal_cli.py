@@ -35,7 +35,15 @@ def commands(parsers):
             cmd.add_argument("--cached", action="store_true", help="send only grouping information")
         if name == "apply":
             cmd.add_argument("update", help="binary update or - for stdin")
-            cmd.add_argument("--cache", action=_Once, help="exact closing .pw history for PWC1")
+            caches = cmd.add_mutually_exclusive_group()
+            caches.add_argument("--cache", action=_Once, help="exact closing .pw history for PWC1")
+            caches.add_argument(
+                "--cache-store",
+                action=_Once,
+                nargs=2,
+                metavar=("RECEIVER", "DATABASE"),
+                help="read exact closing events from another SQLite journal for PWC1",
+            )
         if name == "watch":
             cmd.add_argument(
                 "--strategy",
@@ -90,6 +98,13 @@ def run(args, read):
         other, cache = parse(read(args.cache).decode("utf-8"))
         if policy_id(other) != policy_id(policy):
             raise WireError("different cache policy")
+    elif args.cache_store is not None:
+        receiver, database = args.cache_store
+        if database == "-":
+            raise WireError("expected a cache journal database path")
+        # Read a single consistent snapshot before opening the destination.
+        # Its save order is irrelevant. The target belongs to the destination.
+        cache = JournalStore(database, policy, receiver, read_only=True).read()
     data = read(args.update)
     store = JournalStore(args.store, policy, args.receiver)
     checked = store.apply(data, target=args.target, cache=cache)

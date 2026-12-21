@@ -47,6 +47,20 @@ JS
 
 Expect `Conflict yes`, `Cached bytes 38` and `Grouped conflict no`. The same final events can support different publication histories. Only the first matches the trusted pin.
 
+## Reuse a checked event cache
+
+If a second reader already holds the exact closing events, pass its local `Journal` directly as the PWC1 cache. In the example above, `other` contains the same evidence but saved the failure and correction together. Continue with those variables.
+
+```js
+const checked = saved.apply(small, { target, cache: other });
+assert.equal(checked.visibility('tests.pass', { since }).findings.conflict, 'yes');
+assert.equal(checked.apply(small, { target, cache: other }), checked);
+```
+
+The frame supplies the save boundaries and the independently trusted target verifies them. The cache can belong to another receiver. Its save boundaries, gaps and ordering across writers have no effect. It must use the same canonical policy, including for an empty transfer. Every writer must have exactly the expected events through the closing position. A cache one event ahead or behind fails. [Watch.advance](watch.md) accepts the same option.
+
+Pass a `Journal` from this module in this process. For incoming JSON use the original array option and supply the full closing events. The checked path compares the saved writer tips and indexes only new rows. An exact retry checks the closing snapshot and canonical bytes. Creating or restoring the cache still requires validating its history. Appending still copies local state, so larger histories can take longer.
+
 ## Receiver contract
 
 Pass options together, for example `journal.update({ since: saved.pin, cached: true })`. Calling `journal.update()` sends every event and its evidence. Passing a pin alone or misspelling the cache flag raises an error.
@@ -56,4 +70,4 @@ Pass options together, for example `journal.update({ since: saved.pin, cached: t
 - Use `pin` for the journal's current position. Its `pins` array contains the empty pin followed by one per group. The ordinary event `snapshot` leaves out the receiver name and publication boundaries. Both `update` and `visibility` accept an optional `since` journal pin and start at the empty pin by default. No pin exists inside a group.
 - `update` emits a `Buffer`. A PWJ1 update includes new evidence. PWC1 uses the reviewer's exact closing event cache, including the old prefix. It sends 36 header bytes plus one byte per new event. This still discloses writer indexes, group endings and gaps. Cache acquisition and transmission of the trusted target are separate costs.
 - `apply` accepts a `Buffer` or `Uint8Array` up to 8 MiB. Supply `cache` only for PWC1. The full history fits 2,048 events. A failed check throws and leaves the old journal unchanged. Save the returned journal before acknowledging delivery. A repeat for the current target must match the exact canonical bytes from the offered opening, with a matching cache if applicable.
-- Updates copy prior state and append new events without rehashing old evidence. Cached mode also compares every saved prefix row to the supplied cache. A [visibility query](visibility.md) validates the full event history again before producing a report. To resume after a process restart, restore the trusted policy, receiver, events and boundaries, then compare the rebuilt pin against the independently saved pin. The Python reviewer also offers a transactional SQLite store.
+- Updates copy prior state and append new events without rehashing old evidence. With an array cache the reader also compares every saved prefix row. A [visibility query](visibility.md) validates the full event history again before producing a report. To resume after a process restart, restore the trusted policy, receiver, events and boundaries, then compare the rebuilt pin against the independently saved pin. The Python reviewer also offers a transactional SQLite store.

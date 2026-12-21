@@ -74,6 +74,54 @@ class JournalCLITest(unittest.TestCase):
         policy, _ = parse(Path(A).read_text())
         self.assertEqual(JournalStore(self.db, policy, "release").read().pin, self.tip)
 
+    def test_cache_store_reads_the_events_but_never_adopts_the_other_saves(self):
+        other = str(Path(self.db).with_name("cache #2.db"))
+        groups = str(D / "together.json")
+        pin = self.call("pin", "archive", B, groups).decode().strip()
+        self.call(
+            "apply",
+            "archive",
+            A,
+            other,
+            "-",
+            "--target",
+            pin,
+            data=self.call("send", "archive", B, groups),
+        )
+        before = Path(other).read_bytes()
+        self.seed()
+        packet = self.call(*self.send, "--cached")
+        cache = ("--cache-store", "archive", other)
+        self.call(*self.accept, *cache, "--target", pin, data=packet, fail=True)
+        self.call(*self.accept, *cache, "--target", self.tip, data=self.call(*self.send), fail=True)
+        self.call(*self.show, "--target", self.start)
+        ack = self.call(*self.accept, *cache, "--target", self.tip, data=packet)
+        self.assertEqual(json.loads(ack)["groups"], 4)
+        self.assertEqual(ack, self.call(*self.accept, *cache, "--target", self.tip, data=packet))
+        report = json.loads(self.call(*self.show, "--target", self.tip, "--since", self.start))
+        self.assertEqual(report["findings"]["conflict"], "yes")
+        self.assertEqual(Path(other).read_bytes(), before)
+        self.call("show", "archive", A, other, "release.ready", "--target", pin)
+
+    def test_cache_store_requires_one_existing_consistent_source(self):
+        other = str(Path(self.db).with_name("other.db"))
+        cache = ("--cache-store", "archive", other)
+        packet = self.call("send", "release", B, LAST, "--cached")
+        for opts in (
+            cache,
+            (*cache, *cache),
+            (*cache, "--cache", B),
+            ("--cache-store", "archive", "-"),
+            ("--cache-store", "archive"),
+        ):
+            self.call(*self.accept, *opts, "--target", self.tip, data=packet, fail=True)
+            self.assertFalse(Path(other).exists())
+            self.assertFalse(Path(self.db).exists())
+        policy, _ = parse(Path(A).read_text())
+        JournalStore(other, policy, "different")
+        self.call(*self.accept, *cache, "--target", self.tip, data=packet, fail=True)
+        self.assertFalse(Path(self.db).exists())
+
     def test_show_does_not_create_store_and_ambiguous_inputs_are_rejected(self):
         self.call(*self.show, "--target", self.tip, fail=True)
         self.assertFalse(Path(self.db).exists())

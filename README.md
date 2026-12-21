@@ -27,6 +27,17 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Check what the front desk saw
+
+The audio crew has the microphone reports. The front desk needs to know whether the show was put on hold between two saves. Reuse the audio crew’s checked evidence and compare three ways the front desk could have recorded the correction.
+
+```sh
+python3 -m examples.journal_cache_demo > soundcheck.html
+python3 -m examples.journal_cache_demo --json > soundcheck.json
+```
+
+Open `soundcheck.html` offline. [Reuse a checked journal](docs/journal-cache.md) · [Compare the cost of building and reusing a cache](experiments/journal_cache/RESULTS.md)
+
 ## Recover a ticket after a lost reply
 
 Two workers share a maintenance ticket. One saves a fault and loses its reply. The other retries the alert and receives a correction. A restart recovers the temporary hold even though the opening and closing receipts match.
@@ -756,7 +767,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.57.0
+## Scope of v0.58.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

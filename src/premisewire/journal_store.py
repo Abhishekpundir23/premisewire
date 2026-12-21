@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-from .journal import Journal, _check_pin, _rows
+from .journal import Journal, JournalCache, _check_pin, _rows
 from .model import Policy, WireError
 from .protocol import MAX_EVENTS, MAX_PACKET
 
@@ -114,7 +114,7 @@ class JournalStore:
         with self._transaction() as db:
             return self._read(db)
 
-    def apply(self, data: bytes, *, target: str, cache=None) -> Journal:
+    def apply(self, data: bytes, *, target: str, cache: JournalCache | None = None) -> Journal:
         """Serialize competing writers, storing only complete new groups."""
         with self._transaction(write=True) as db:
             prior = self._read(db)
@@ -186,7 +186,7 @@ class _Session:
         """The last acknowledged snapshot, without polling other writers."""
         return self._journal
 
-    def apply(self, data: bytes, *, target: str, cache=None) -> Journal:
+    def apply(self, data: bytes, *, target: str, cache: JournalCache | None = None) -> Journal:
         """Verify against the retained history, then commit or confirm the same delivery."""
         if self._closed or self._pid != os.getpid():
             raise WireError("journal session is closed or belongs to another process")

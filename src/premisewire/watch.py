@@ -6,8 +6,8 @@ from dataclasses import dataclass, field
 
 from ._watch_batch import MIN_PUBLICATIONS, Columns, Schedule
 from .engine import _atom, _canonical_rules, _dependencies, _graph, _status, _wanted
-from .journal import Journal, _check_pin
-from .model import Event, Policy, WireError
+from .journal import Journal, JournalCache, _check_pin
+from .model import Policy, WireError
 from .protocol import _hash
 
 
@@ -185,7 +185,7 @@ class Watch:
         data: bytes,
         *,
         target: str,
-        cache: tuple[Event, ...] | list[Event] | None = None,
+        cache: JournalCache | None = None,
         strategy: str = "auto",
     ) -> tuple["Watch", dict]:
         """Check an update before computing any changes. A verified retry has zero steps."""
