@@ -307,13 +307,17 @@ The [watch study](experiments/watch/RESULTS.md) matched 15,263 question results 
 
 In the [frozen comparison](experiments/watch_batch/RESULTS.md), automatic selection chose batch for 12 of 18 new schedules. Summed Python medians were 21.832 ms for incremental, 13.143 ms for batch and 13.630 ms for automatic. Always using batch also gave the lowest aggregate time on [both Node.js versions](experiments/watch_batch/PEERS.md). Individual results varied. A single save favored incremental. Keep both methods available.
 
-## Next engineering experiments
-
 ### 56. Can a running reviewer avoid reloading an entire SQLite journal?
 
-A warm watch can check new publications from a known starting pin, yet durable updates still rebuild the saved journal. Compare a warm transactional update against the existing full reload. Retain independent opening and closing pins, explicit recovery after losing local state, safe retries and rejection of competing branches. Test altered stored history as well as interrupted writes. Measure which prior changes a fast path can detect. Keep full validation available whenever storage integrity is uncertain.
+The [session comparison](experiments/journal_session/RESULTS.md) checked separate, combined and incomplete updates. After 2,044 earlier saves, four inline updates and a retry took 19.576 ms with one session and 95.251 ms with ordinary calls, including session startup and shutdown. Reopening on each call offered no consistent advantage. A [session](docs/journal-session.md) checks the opening and reloads after another SQLite writer commits. It requires a stable file under SQLite's control.
 
-### 57. Validate a paid pilot
+## Next engineering experiments
+
+### 57. Can a reviewer reuse checked events across cached updates?
+
+With 2,044 earlier saves the same session took 55.250 ms when the caller supplied all events from a cache. Each delivery checks the entire list. Compare this with using an already checked, immutable event history as the source of new evidence. Count the cost of creating and updating that source, including unused events and restart. Require the same independently trusted target and evidence as the full-cache path. Try a changed old event, missing or extra events, an incorrect policy, competing groupings, retries and a correction after reopening. Preserve the original list option for untrusted input.
+
+### 58. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

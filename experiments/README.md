@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [SQLite session study](journal_session/RESULTS.md) compares the full cost of four deliveries and a retry using a persistent session, a session per call and an ordinary store. It tests competing updates, altered history and recovery.
+
 The [batch evaluation study](watch_batch/RESULTS.md) tests a fixed selection rule on 18 new delivery schedules. It includes the cost of choosing, individual misses and an [independent Node.js comparison](watch_batch/PEERS.md).
 
 The [watch study](watch/RESULTS.md) measures how many rules a reviewer needs to revisit when several decisions share a changing fact. It compares a running view, full replay and an application built for one policy.

@@ -1,12 +1,40 @@
 """Atomic reviewer-side persistence, separate from a publishing replica."""
 
+import os
 import sqlite3
+from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-from .journal import Journal, _rows
+from .journal import Journal, _check_pin, _rows
 from .model import Policy, WireError
 from .protocol import MAX_EVENTS, MAX_PACKET
+
+
+@contextmanager
+def _locked(db, *, write):
+    try:
+        with db:
+            db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_PACKET)
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            yield
+    except sqlite3.Error as exc:
+        raise WireError(f"journal database error: {exc}") from exc
+
+
+def _identity(path):
+    try:
+        info = path.stat()
+    except OSError as exc:
+        raise WireError("journal file unavailable") from exc
+    return info.st_dev, info.st_ino
+
+
+def _version(db):
+    # The counter only has meaning on this connection. Take it *inside*
+    # the writer transaction so a later commit cannot hide a peer's write.
+    row = db.execute("PRAGMA main.data_version").fetchone()
+    return row[0] if row else None
 
 
 class JournalStore:
@@ -34,21 +62,22 @@ class JournalStore:
             root = self._empty.pin
             db.execute("INSERT INTO pw_journal VALUES(1,?,?,0)", (root, root))
 
-    @contextmanager
-    def _transaction(self, *, write=False, create=False):
-        if write and self._read_only:
-            raise WireError("read-only journal")
+    def _connect(self, *, create=False):
         # Even a SELECT may first have to roll back a crashed writer. Only
         # explicitly read-only consumers give up this recovery capability.
         mode = "ro" if self._read_only else "rwc" if create else "rw"
         uri = self.path.resolve().as_uri() + "?mode=" + mode
         try:
-            with closing(sqlite3.connect(uri, uri=True, timeout=10)) as db, db:
-                db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_PACKET)
-                db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
-                yield db
+            return sqlite3.connect(uri, uri=True, timeout=10)
         except sqlite3.Error as exc:
             raise WireError(f"journal database error: {exc}") from exc
+
+    @contextmanager
+    def _transaction(self, *, write=False, create=False):
+        if write and self._read_only:
+            raise WireError("read-only journal")
+        with closing(self._connect(create=create)) as db, _locked(db, write=write):
+            yield db
 
     def _metadata(self, db):
         row = db.execute("SELECT root,tip,groups FROM pw_journal WHERE id=1").fetchone()
@@ -90,15 +119,101 @@ class JournalStore:
         with self._transaction(write=True) as db:
             prior = self._read(db)
             new = prior.apply(data, target=target, cache=cache)
-            if new is not prior:
-                start = len(prior._steps)
-                chunks = _rows(new._log.policy, new._steps[start:])
-                inserted = db.executemany(
-                    "INSERT INTO pw_publications VALUES(?,?)", enumerate(chunks, start + 1)
-                )
-                updated = db.execute(
-                    "UPDATE pw_journal SET tip=?,groups=? WHERE id=1", (new.pin, len(new._steps))
-                )
-                if inserted.rowcount != len(new._steps) - start or updated.rowcount != 1:
-                    raise WireError("incomplete journal write")
+            self._append(db, prior, new)
+        return new
+
+    def _append(self, db, prior, new):
+        if new is prior:
+            return
+        start = len(prior._steps)
+        count = len(new._steps) - start
+        chunks = _rows(new._log.policy, new._steps[start:])
+        before = db.total_changes
+        inserted = db.executemany(
+            "INSERT INTO pw_publications VALUES(?,?)", enumerate(chunks, start + 1)
+        )
+        updated = db.execute(
+            "UPDATE pw_journal SET tip=?,groups=? WHERE id=1", (new.pin, len(new._steps))
+        )
+        if inserted.rowcount != count or updated.rowcount != 1:
+            raise WireError("incomplete journal write")
+        # A trigger could edit an old publication through this very connection.
+        # Such edits do not change this connection's data_version.
+        if db.total_changes - before != count + 1:
+            raise WireError("unexpected additional journal writes")
+
+    @contextmanager
+    def session(self, *, target: str) -> Iterator["_Session"]:
+        """Keep a checked journal and a private SQLite connection between updates.
+
+        Open at an independently trusted pin. Use a dedicated, stable database
+        file accessed only through SQLite. No transaction spans the caller's work.
+        """
+        if self._read_only:
+            raise WireError("read-only journal")
+        _check_pin(target)
+        identity = _identity(self.path)
+        with closing(self._connect()) as db:
+            session = _Session(self, db, identity, target)
+            try:
+                yield session
+            finally:
+                session._closed = True
+
+
+class _Session:
+    """One writer's last acknowledged history. The connection stays on its opening thread."""
+
+    def __init__(self, store, db, identity, target):
+        self._store = store
+        self._db = db
+        self._identity = identity
+        self._pid = os.getpid()
+        self._closed = False
+        with _locked(db, write=True):
+            self._check_file()
+            self._journal = store._read(db)
+            if self._journal.pin != target:
+                raise WireError("saved journal does not match the trusted opening pin")
+            self._version = _version(db)
+
+    def _check_file(self):
+        if _identity(self._store.path) != self._identity:
+            raise WireError("journal file was replaced")
+
+    @property
+    def journal(self) -> Journal:
+        """The last acknowledged snapshot, without polling other writers."""
+        return self._journal
+
+    def apply(self, data: bytes, *, target: str, cache=None) -> Journal:
+        """Verify against the retained history, then commit or confirm the same delivery."""
+        if self._closed or self._pid != os.getpid():
+            raise WireError("journal session is closed or belongs to another process")
+        prior = self._journal
+        # Parsing and cache validation need no SQLite writer lock.
+        new = prior.apply(data, target=target, cache=cache)
+        db = self._db
+        with _locked(db, write=True):
+            self._check_file()
+            version = _version(db)
+            previous = self._version
+            # Leave the cache invalid if a write, rollback or commit fails.
+            self._version = None
+            if (
+                version is not None
+                and version == previous
+                and self._store._metadata(db) == (prior.pin, len(prior._steps))
+            ):
+                current = prior
+            else:
+                current = self._store._read(db)
+            if current.pin == prior.pin:
+                self._store._append(db, prior, new)
+            elif current.pin != new.pin:
+                raise WireError("saved journal changed since the session's last checked pin")
+            # A peer may have committed the very update we verified above.
+            # No other extension, regression or regrouping can be adopted here.
+        self._journal = new
+        self._version = version
         return new

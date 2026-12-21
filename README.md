@@ -27,6 +27,17 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Recover a ticket after a lost reply
+
+Two workers share a maintenance ticket. One saves a fault and loses its reply. The other retries the alert and receives a correction. A restart recovers the temporary hold even though the opening and closing receipts match.
+
+```sh
+python3 -m examples.journal_session_demo
+python3 -m examples.journal_session_demo --json
+```
+
+A running reviewer can now keep a checked journal in memory between separate SQLite transactions. [Use a session](docs/journal-session.md) · [Compare startup and delivery costs](experiments/journal_session/RESULTS.md)
+
 ## Review a night of corrections
 
 A shared channel closes and reopens before the morning ferry shift. Did every route have to wait? Open `ferries.html`, change which berth was affected and inspect what the reviewer could establish from each save. The reader can process a whole batch while preserving separate decisions.
@@ -745,7 +756,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.56.0
+## Scope of v0.57.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
