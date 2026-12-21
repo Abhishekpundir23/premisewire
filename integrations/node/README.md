@@ -1,5 +1,7 @@
 # Node.js writer
 
+A [journal comparison](../../docs/journal-comparison.md) checks two saved reviewer histories with independent pins. It distinguishes a difference in recorded evidence from a difference in verdicts.
+
 Use the [watch reader](watch.md) to keep several answers and their evidence up to date as a receiver publishes corrections.
 
 For a reviewer who already has a previous publication, use the [journal reader and writer](journal.md). A reviewer with an exact event cache can check new group boundaries without receiving the evidence text again.

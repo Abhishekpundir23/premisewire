@@ -3,10 +3,10 @@ import { createHash } from 'node:crypto';
 import { isUint8Array } from 'node:util/types';
 import { encodeChallenge as encode } from './challenge.mjs';
 import { Journal } from './journal.mjs';
+import { citations, dependencies } from './journal-citations.mjs';
 import { Watch } from './watch.mjs';
 
 const LIMIT = 1024 * 1024;
-const atom = term => term.replace(/^!/, '');
 
 function check(condition, message) {
   if (!condition) throw new Error(message);
@@ -23,37 +23,6 @@ function pins(options) {
     result[key] = pin;
   }
   return result;
-}
-
-// Watch checked the entire graph. Visit every rule for either sign of the goal,
-// including alternative paths that did not fire at these particular endpoints.
-function dependencies(policy, goal) {
-  const parents = new Map();
-  for (const { head, body } of policy.rules) {
-    const key = atom(head);
-    if (!parents.has(key)) parents.set(key, []);
-    parents.get(key).push(...body.map(atom));
-  }
-  const needed = new Set([goal]);
-  for (const key of needed) {
-    for (const parent of parents.get(key) ?? []) needed.add(parent);
-  }
-  return needed;
-}
-
-function citations(events, index, needed) {
-  const added = new Set(), withdrawn = [];
-  for (const id of events) {
-    const event = index.get(id);
-    if (event.kind === 'assert') {
-      if (needed.has(atom(event.value))) added.add(id);
-    } else if (needed.has(atom(index.get(event.value).value)) && !added.delete(event.value)) {
-      // A fact added and withdrawn in one group changed neither endpoint.
-      withdrawn.push({ id: event.value, by: id });
-    }
-  }
-  withdrawn.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  return { added: [...added].sort(), withdrawn };
 }
 
 function describe(journal, goal, options) {

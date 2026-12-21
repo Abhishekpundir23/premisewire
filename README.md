@@ -27,6 +27,16 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Why did QA see a failure that the release desk missed?
+
+QA saved a failed rerun and its correction separately. The release desk published both together. They have the same final evidence and only one saw a failing verdict. [Compare both histories](docs/journal-comparison.md) to find where the difference first appeared.
+
+```sh
+python3 -m examples.journal_comparison_demo
+```
+
+This prints four checked examples. With Node.js installed, add `--json` to replay all 32 synthetic pairs through both implementations. An [optional A2A example](integrations/a2a/COMPARISON.md) checks the message inside a completed task.
+
 ## Did the build stay green?
 
 Both agents see a pass. One missed a failure and its withdrawal. [Check a decision brief](docs/journal-brief.md) against the saved history in Python or Node.js. Try six checkout histories from this checkout after installation. Add `--json` with Node.js installed for all 24 cases and their cross-checks.
@@ -808,7 +818,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.62.0
+## Scope of v0.63.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

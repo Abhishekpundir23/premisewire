@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [two-reviewer study](journal_comparison/RESULTS.md) checks 32 release pairs and 800 combinations of the same saved histories. It measures when comparing only final decisions or record sets is misleading and whether two local models can report the right field.
+
 The [release review study](journal_brief/RESULTS.md) compares a log, a trusted template and a verified decision brief on 24 histories. It includes two local models, six answer orders and checks by independent Python and Node.js readers.
 
 The [delivery choice study](journal_route/RESULTS.md) tests a fixed rule on 18 held-back histories with compression and imposed delays. The [read-only tool](../docs/journal-route.md) checks a pair of pinned SQLite journals.

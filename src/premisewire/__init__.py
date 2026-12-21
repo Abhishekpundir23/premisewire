@@ -11,6 +11,7 @@ from .inbox import ReplyInbox
 from .investigation import investigate
 from .journal import Journal
 from .journal_brief import decision_brief, render_brief, verify_brief
+from .journal_comparison import compare_journals, render_comparison, verify_comparison
 from .journal_store import JournalStore
 from .model import Event, Policy, Rule, WireError
 from .network import capture_network, explain_network, trace_network, verify_trace
@@ -35,7 +36,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.62.0"
+__version__ = "0.63.0"
 
 __all__ = [
     "Replica",
@@ -44,6 +45,9 @@ __all__ = [
     "decision_brief",
     "render_brief",
     "verify_brief",
+    "compare_journals",
+    "render_comparison",
+    "verify_comparison",
     "Watch",
     "ReplyInbox",
     "AcceptanceLog",

@@ -65,6 +65,66 @@ def commands(parsers):
         if name == "show":
             cmd.add_argument("goal", help="unsigned atom to replay")
 
+    for name, help_text in (
+        ("compare", "compare two pinned SQLite journals for one goal"),
+        ("verify-comparison", "check an exact comparison against both saved histories"),
+    ):
+        cmd = actions.add_parser(name, help=help_text, allow_abbrev=False)
+        cmd.add_argument("left_receiver", help="trusted left receiver name")
+        cmd.add_argument("source", help=".pw source for the shared policy or - for stdin")
+        cmd.add_argument("left_store", help="left journal database")
+        cmd.add_argument("right_receiver", help="trusted right receiver name")
+        cmd.add_argument("right_store", help="right journal database")
+        cmd.add_argument("goal", help="expected unsigned goal")
+        if name == "verify-comparison":
+            cmd.add_argument("packet", help="exact comparison bytes or - for stdin")
+        for side in ("left", "right"):
+            cmd.add_argument(
+                f"--{side}-target", required=True, action=_Once, help=f"trusted {side} journal pin"
+            )
+        cmd.add_argument(
+            "--text", action=_Once, nargs=0, help="display the checked comparison as plain text"
+        )
+
+
+def _comparison(args, read):
+    from .journal_comparison import (
+        MAX_COMPARISON,
+        compare_journals,
+        render_comparison,
+        verify_comparison,
+    )
+
+    if "-" in (args.left_store, args.right_store):
+        raise WireError("expected two journal database paths")
+    stage = "reading the shared policy"
+    try:
+        policy, _ = parse(read(args.source).decode("utf-8"))
+        # Receive the entire request before taking either independent snapshot.
+        stage = "reading the journal comparison"
+        packet = (
+            read(args.packet, MAX_COMPARISON) if args.operation == "verify-comparison" else None
+        )
+        stage = "reading the left journal"
+        left = JournalStore(args.left_store, policy, args.left_receiver, read_only=True).read()
+        stage = "reading the right journal"
+        right = JournalStore(args.right_store, policy, args.right_receiver, read_only=True).read()
+        pins = dict(left_target=args.left_target, right_target=args.right_target)
+        stage = "checking the journal comparison"
+        if packet is None:
+            packet = canonical(compare_journals(left, right, args.goal, **pins)).encode("utf-8")
+        elif args.text is None:
+            # Verification requires byte equality, so this packet can be piped again.
+            verify_comparison(packet, left, right, args.goal, **pins)
+        if args.text is not None:
+            report = render_comparison(packet, left, right, args.goal, **pins)
+            packet = report.encode("utf-8") + b"\n"
+    except (OSError, RuntimeError, UnicodeError, WireError):
+        # Path.resolve can raise RuntimeError with a private path on Python 3.11–3.12.
+        raise WireError(f"failed while {stage}") from None
+    sys.stdout.buffer.write(packet)
+    return 0
+
 
 def _brief(args, read):
     from .journal_brief import MAX_BRIEF, decision_brief, render_brief, verify_brief
@@ -103,6 +163,8 @@ def run(args, read):
     ]
     if inputs.count("-") > 1:
         raise WireError("only one journal input can use stdin")
+    if args.operation in ("compare", "verify-comparison"):
+        return _comparison(args, read)
     if args.operation in ("brief", "verify-brief"):
         return _brief(args, read)
     policy, events = parse(read(args.source).decode("utf-8"))

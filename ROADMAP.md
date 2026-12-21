@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.62.0
+## What works in 0.63.0
+
+- Two reviewers can [compare what they saw](docs/journal-comparison.md) under the same policy. Python and Node.js locate the first recorded disagreement, identify missing or incompatible records and preserve uncertainty. The CLI reads two SQLite histories without changing them.
 
 - A [decision brief](docs/journal-brief.md) lets a second agent check a recovery, gap or replacement of evidence against its own copy of a pinned history. Python and Node.js verify the same bytes. The CLI can show the checked result without changing the desk.
 
@@ -337,13 +339,17 @@ A [fixed receiver rule](experiments/journal_route/RESULTS.md) asked for missing 
 
 The [release review](experiments/journal_brief/RESULTS.md) matched the trusted template on 24 scripted histories. Each reader rejected all 272 incorrect messages or pins. Comparing endpoints alone missed eight recoveries, four changes of approval and four gaps. The brief costs 17,288 bytes on top of the saved history. Both small models chose A for all 432 presentations each. Render the verified result directly.
 
-## Next engineering experiments
-
 ### 62. Why did two reviewers disagree about the same correction?
 
-Compare two independently saved histories for one goal. Detect a missing record on either side, incompatible records under the same ID and differences in how saves were grouped. Include pairs with identical final receipts and different visible failures. Show the first observable disagreement and identify when gaps prevent a conclusion. Check the comparison in both readers against a direct application baseline. Measure incorrect matches, false alarms and the records the reviewer has to inspect. Keep both desks read-only.
+The [paired review study](experiments/journal_comparison/RESULTS.md) matched an application replay on 32 scripts and 800 combinations of the same histories. Closing verdicts alone missed five disagreements and gave six definite answers across gaps. Treating any record difference as a verdict disagreement raised ten false alarms. The reports cited 128 of 289 event appearances. Both readers still replayed both complete histories. A model often dropped uncertainty even when supplied with the correct result.
 
-### 63. Validate a paid pilot
+## Next engineering experiments
+
+### 63. Which gaps can actually change the comparison?
+
+The current reader withholds a definite answer whenever a gap occurs and the closing values agree. Try a bounded analysis of the intermediate saves consistent with the known records and writer order. Test when a single irrelevant heartbeat, an atomic correction and an unknown sequence of conflicting claims can or cannot change the comparison. Preserve the original observation alongside any inference. Compare with exhaustive small histories in both languages, including cases where a cap forces an unresolved result. Measure how many unnecessary reviews can be avoided without a single false assurance.
+
+### 64. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
