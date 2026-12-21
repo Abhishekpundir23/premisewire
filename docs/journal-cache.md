@@ -20,6 +20,8 @@ Open `soundcheck.html` offline. Compare the three front desk histories. The JSON
 
 The point of reuse is to avoid reviewing the same old events on every delivery. The [cost comparison](../experiments/journal_cache/RESULTS.md) includes the case where a desk has to build its cache from scratch. In that case, sending the evidence inline was usually cheaper.
 
+If only some writers are available locally, the [partial evidence experiment](journal-partial.md) can compare the actual messages before changing a workflow. The installed PWC1 reader still requires the complete closing events.
+
 ## Try the Python API
 
 The example uses fixture pins. A real host must authenticate each destination, policy and target independently of incoming frames and cache contents. The receiving desk decides which history to accept.

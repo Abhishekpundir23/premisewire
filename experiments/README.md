@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [partial evidence study](journal_partial/RESULTS.md) measures inventory, replies, retries, fallback and CPU for two writers. The [read-only comparison](../docs/journal-partial.md) lets a team reproduce the byte counts on its own saved journals.
+
 The [checked cache study](journal_cache/RESULTS.md) compares inline delivery, a list of events, a second checked journal and a journal built for the transfer. It measures initialization, updates, retries and recovery after losing the source.
 
 The [SQLite session study](journal_session/RESULTS.md) compares the full cost of four deliveries and a retry using a persistent session, a session per call and an ordinary store. It tests competing updates, altered history and recovery.

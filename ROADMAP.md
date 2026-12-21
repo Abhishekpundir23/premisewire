@@ -315,13 +315,17 @@ The [session comparison](experiments/journal_session/RESULTS.md) checked separat
 
 The [cache study](experiments/journal_cache/RESULTS.md) paired 72 streams. With 2,044 prior saves, four new saves and a retry took 19.348 ms using a checked journal, 53.382 ms with a list and 19.374 ms with inline evidence. Building and updating the source for this transfer took the total to 36.584 ms. [Reuse](docs/journal-cache.md) helps when the source already exists.
 
-## Next engineering experiments
-
 ### 58. Can partial local evidence help a reviewer?
 
-A complete closing cache is often unavailable. A desk might already have records from one writer and need only the remaining writers' evidence. Compare full inline delivery with using independently checked writer histories for just those writers. Count any inventory exchange and fallback after stale or incompatible state. Keep the receiving desk's target authoritative, reject competing prefixes and verify that explicit gaps, atomic saves and retries survive in both languages. Measure actual bytes and CPU costs before adding a format.
+The [partial evidence study](experiments/journal_partial/RESULTS.md) reproduced 162 exchanges with both readers. Requesting missing writers reduced first-delivery bytes in eight of twenty uncompressed cases. With half of 32 large records already available, bytes fell from 16,580 to 8,548 while median CPU rose from 357.5 to 619.5 microseconds. Gzip flipped this result on repeated records, with 364 bytes inline versus 490 for partial delivery. A [read-only comparison](docs/journal-partial.md) checks a team's own saved histories. Keep inline as the default and retain the existing wire formats.
 
-### 59. Validate a paid pilot
+## Next engineering experiments
+
+### 59. Can checked writer prefixes reduce the cost of a partial handoff?
+
+The current experiment reconstructs a combined event list on a miss. Compare that against checking only the remaining rows when the receiving desk already has compatible writer prefixes. Include work to build those prefixes, retries with a changed local copy, a competing withdrawal and the cost of validating the final supplier packet. Match every existing decision and refusal in Python and Node.js. Include ordinary compression in both the CPU and byte baselines. Report the extra network delay that would erase any advantage.
+
+### 60. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

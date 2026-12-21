@@ -27,6 +27,17 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Is a smaller handoff worth a request?
+
+The build service already has a test failure and its correction. The reviewer still needs the scan. Try the same delivery with short notes, long logs and a conflicting copy of the test results.
+
+```sh
+python3 -m examples.journal_partial_demo > checkout.html
+python3 -m examples.journal_partial_demo --json > checkout.json
+```
+
+Open `checkout.html` offline. [Compare two saved journals](docs/journal-partial.md) · [Read the transfer measurements](experiments/journal_partial/RESULTS.md). The prototype runs from this checkout and uses the existing formats.
+
 ## Check what the front desk saw
 
 The audio crew has the microphone reports. The front desk needs to know whether the show was put on hold between two saves. Reuse the audio crew’s checked evidence and compare three ways the front desk could have recorded the correction.
@@ -767,7 +778,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.58.0
+## Scope of v0.59.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
