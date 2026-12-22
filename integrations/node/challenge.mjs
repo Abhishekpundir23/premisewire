@@ -82,8 +82,8 @@ function validateRow(row) {
   }
 }
 
-// Rebuild the fixed checks.pass policy and its one observation per decisive job.
-function deriveReceipt(capture, names, rows) {
+// The journal and the receipt must use identical policy and evidence text.
+function deriveEvidence(capture, names, rows) {
   const scope = hash([capture.run_id, capture.attempt, names]).slice(0, 20);
   const session = 'gh.' + capture.sha + '.' + scope;
   const atoms = names.map((_, i) => 'check.' + (i + 1) + '.pass');
@@ -92,17 +92,36 @@ function deriveReceipt(capture, names, rows) {
   rules.sort((a, b) => a[0] < b[0] ? -1 : 1);
   rules.unshift(['all_pass', 'checks.pass', atoms.sort()]);
   const policy = hash(['premisewire/1', session, sources, rules]);
-  const facts = {}, cursor = {};
+  const events = [];
   rows.forEach((row, i) => {
     if (!decisive(row)) return;
     const agent = 'job' + (i + 1);
     const value = (failed(row) ? '!' : '') + sources[agent][0];
     const evidence = names[i] + ' | run ' + capture.run_id + ' attempt ' + capture.attempt +
       ' job ' + row[0] + ' | ' + row[2];
-    facts[agent + ':1'] = hash([agent + ':1', value, evidence]);
-    const event = { agent, evidence, kind: 'assert', prev: policy, seq: 1, value };
-    cursor[agent] = [1, hash(event)];
+    events.push({ agent, evidence, kind: 'assert', prev: policy, seq: 1, value });
   });
+  return { session, sources, rules, policy, events };
+}
+
+/** Rebuild a journal's inputs from a capture already checked by _checkObservation. */
+export function _captureEvidence(capture) {
+  const names = _jobNames(capture);
+  const { session, sources, rules, events } = deriveEvidence(capture, names, _jobRows(capture, names));
+  return {
+    policy: { name: session, sources, rules: rules.map(([id, head, body]) => ({ id, head, body })) },
+    events,
+  };
+}
+
+function deriveReceipt(capture, names, rows) {
+  const { policy, events } = deriveEvidence(capture, names, rows);
+  const facts = {}, cursor = {};
+  for (const event of events) {
+    const { agent, value, evidence } = event;
+    facts[agent + ':1'] = hash([agent + ':1', value, evidence]);
+    cursor[agent] = [1, hash(event)];
+  }
   const status = verdict(rows);
   const receipt = { facts, format: 'premisewire/receipt/1', goal: 'checks.pass', policy, status };
   return { status, snapshot: hash([policy, cursor]), receipt };

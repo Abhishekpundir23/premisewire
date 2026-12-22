@@ -62,6 +62,10 @@ In the [offline comparison](../experiments/catchup/RESULTS.md), trusted replay, 
 
 A [custom Rego application](../experiments/journal_gaps/checkout.rego) considered every legal grouping of up to four records with unknown save boundaries under one checkout policy. It matched PremiseWire on [1,796 comparisons](../experiments/journal_gaps/RESULTS.md#comparison-with-open-policy-agent). The reason to test PremiseWire is whether a reusable comparison that Python and Node.js can verify independently costs less to maintain across changing policies. The study did not measure that cost.
 
+## If the only question concerns one build attempt
+
+A [short local script](../experiments/build_review/direct.py) handles ordered, trusted inputs well. It established three verdict matches that our general bounded analysis had left uncertain. Both implementations of [build review](build-review.md) now apply a separate single-attempt calculation. They [matched the script](../experiments/build_review/RESULTS.md) on 273 synthetic pairs. From previously saved files, the script took one command. The checked workflow took one command with an existing context or two to also establish the context. An independent recipient can use another command to check the packet against its own records. The benefit to measure is how much work a team saves by reusing those checks when services exchange reports.
+
 ## What would justify a paid pilot
 
 Use an authorized read-only replay of one team's existing workflow. Include reruns that recovered before anyone looked, canceled permissions and reports drafted by a second service. Compare the current process, a direct lookup and the verified handoff. Track wrong releases, correct reports withheld, private fields retained, reviewer minutes and maintenance effort. Stop pursuing this workflow if a short local check meets the same requirements for less effort. The [pilot plan](pilot.md) defines proposed thresholds. The project has no measured willingness to pay from this exercise.

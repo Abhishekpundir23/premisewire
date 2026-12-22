@@ -1,5 +1,7 @@
 # Node.js writer
 
+A [build review](../../docs/build-review.md) checks two ordered lists of GitHub captures against a trusted context. Use [the Node.js reader](build-review.mjs) to verify the exact Python report and recover the evidence history counts for one attempt.
+
 Use [gap analysis](../../docs/journal-gaps.md) to check a comparison when the event records are complete but some save boundaries are missing. The [reader](journal-gaps.mjs) computes the allowed histories locally.
 
 A [journal comparison](../../docs/journal-comparison.md) checks two saved reviewer histories with independent pins. It distinguishes a difference in recorded evidence from a difference in verdicts.

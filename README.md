@@ -27,6 +27,23 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Compare two reviewers' GitHub checks
+
+QA recorded Unit passing before Build. The release desk kept only its opening and closing polls. Both ended with the same passing checks. Did the release desk ever see Unit alone?
+
+[Try the read-only build review](docs/build-review.md) with saved captures. One command compares both histories using a trusted context. A second service can verify the result independently. No custom policy, database or GitHub connection is needed for replay.
+
+```sh
+d=$(mktemp -d)
+python3 -m examples.build_review_demo "$d"
+premisewire pin-build --left "$d/start.json" "$d/unit.json" "$d/final.json" --left-commits \
+  --right "$d/start.json" "$d/final.json" > "$d/context.json"
+premisewire review-build --left "$d/start.json" "$d/unit.json" "$d/final.json" \
+  --right "$d/start.json" "$d/final.json" --expect "$d/context.json" --text
+```
+
+One of the three possible evidence histories on the right matches QA. The verdict histories always agree. This example supplies both histories locally. In a real review, a trusted collector must provide the context separately and confirm which local publications were atomic.
+
 ## Can a missing save hide a lapse in test coverage?
 
 QA lost the save boundaries between two records. The test runner recorded a new pass and withdrew the old one. If the new pass came first, QA always had a passing test. Reverse the order and there could have been a lapse. [Check the possible histories](docs/journal-gaps.md) in Python, Node.js or the read-only CLI.
@@ -826,7 +843,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.64.0
+## Scope of v0.65.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

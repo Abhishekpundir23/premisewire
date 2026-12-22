@@ -1,5 +1,7 @@
 # Did a rerun change the recommendation?
 
+For two reviewers of the **same** attempt, [compare their ordered capture files](build-review.md) and check which differences in their evidence histories are certain.
+
 A release assistant sees a successful workflow. The contract tests and smoke tests finally passed. But this attempt has no Package result. Can the assistant reuse yesterday’s successful package check?
 
 Here the team requires fresh passes for **all four named jobs in the same attempt**. The answer is unknown. The earlier receipt is stale. The team needs a new Package result before the checks can support a recommendation.

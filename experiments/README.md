@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [build review study](build_review/RESULTS.md) compares 273 paired capture histories with a standalone script. A [separate check](build_review/COUNTS.md) enumerates all observations of five fixed job results, including partial histories.
+
 The [gap study](journal_gaps/RESULTS.md) checks 1,809 pairs of histories against exhaustive replay. It separates harmless missing save boundaries from genuinely ambiguous corrections and compares the results with a custom Rego application.
 
 The [two-reviewer study](journal_comparison/RESULTS.md) checks 32 release pairs and 800 combinations of the same saved histories. It measures when comparing only final decisions or record sets is misleading and whether two local models can report the right field.

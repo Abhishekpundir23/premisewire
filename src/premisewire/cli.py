@@ -253,6 +253,7 @@ def _parser():
     _network_commands(commands)
     _inbox_commands(commands)
     _archive_commands(commands)
+    from .build_review_cli import commands as build_review_commands
     from .challenge_cli import _Once
     from .challenge_cli import commands as challenge_commands
     from .delivery_cli import commands as delivery_commands
@@ -265,6 +266,7 @@ def _parser():
     from .trial_cli import commands as trial_commands
     from .turns_cli import commands as turns_commands
 
+    build_review_commands(commands)
     challenge_commands(commands)
     delivery_commands(commands)
     exchange_commands(commands)
@@ -677,6 +679,10 @@ def _network_run(args):
 
 def run(args):
     action = args.action
+    if action in ("pin-build", "review-build"):
+        from .build_review_cli import run as build_review_run
+
+        return build_review_run(args, _read_bytes)
     if action == "journal":
         from .journal_cli import run as journal_run
 
@@ -904,8 +910,14 @@ def run(args):
 
 
 def main(argv=None):
-    args = _parser().parse_args(argv)
+    argv = sys.argv[1:] if argv is None else list(argv)
     try:
+        if argv and argv[0] in ("pin-build", "review-build"):
+            from .build_review_cli import parse_args
+
+            args = parse_args(_parser(), argv)
+        else:
+            args = _parser().parse_args(argv)
         return run(args)
     except (OSError, UnicodeError, WireError) as exc:
         print(f"premisewire: {exc}", file=sys.stderr)

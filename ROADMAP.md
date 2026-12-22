@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.64.0
+## What works in 0.65.0
+
+- [Build review](docs/build-review.md) compares two ordered histories of GitHub checks without requiring the caller to create a policy or database. Python and Node.js can separately verify each capture, its order, the selected jobs and the comparison. The reader counts possible evidence histories for all 16 jobs even if the general gap analysis reaches its limit.
 
 - When records survive but save boundaries are missing, [gap analysis](docs/journal-gaps.md) checks every allowed grouping of the relevant events within a limit. It leaves the original comparison intact and distinguishes a certain match from a possible one.
 
@@ -349,13 +351,17 @@ The [paired review study](experiments/journal_comparison/RESULTS.md) matched an 
 
 The [exhaustive study](experiments/journal_gaps/RESULTS.md) let both readers settle one of six uncertain verdicts from the earlier release examples. In a separate matrix of 42 histories per desk they settled 1,321 of 1,700 uncertain verdicts, including 211 matches. All 379 others could go either way. A custom Rego application matched both axes on all 1,796 prior and matrix pairs. Six additional controls exceeded the limit and four safe verdict matches stayed unresolved.
 
-## Next engineering experiments
-
 ### 64. Can a release owner compare two saved build histories without writing integration code?
 
-Start from two ordered series of existing [build captures](docs/reruns.md). Try one local read-only command that checks the expected run, attempt, job selection and both independently supplied histories. A poll can establish what was observed then. It cannot establish which intermediate commits the provider made. Test both a worker recording every local publication and a reviewer who only has the surrounding snapshots. Reject mixed attempts, omitted jobs, reordered samples and changed prefixes. Explain when the input is insufficient to create a journal. Compare setup and outcomes against a short local script, including cases where the script is sufficient.
+One local command reads the two histories and a trusted context. A [direct script](experiments/build_review/RESULTS.md) could settle three verdict comparisons beyond the general search limit. The new single-attempt calculation matched the script on all 273 pairs. A [separate five-job check](experiments/build_review/COUNTS.md) verified the counts on every pair of partial histories. The checked workflow still needs an independent source of authorized captures.
 
-### 65. Validate a paid pilot
+## Next engineering experiments
+
+### 65. Which original save should the reviewer look for?
+
+A count alone can leave a release owner unsure what to do next. For a definite disagreement, identify a missing result, opposite order or known tie that the other desk cannot match. For an ambiguous comparison, construct one compatible schedule and a second one that would disagree. Name the two jobs and the capture interval where an original publication record would distinguish those possibilities. Keep hypothetical saves separate from observations. Compare against exhaustive replay and test what remains unresolved after the reviewer supplies one additional fact.
+
+### 66. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
