@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from examples.build_answer_demo import prepare
 from premisewire import canonical, cli
 from premisewire.github import capture_run
 
@@ -63,6 +64,74 @@ class BuildReviewCLITest(unittest.TestCase):
             self.assertEqual(data, b"")
             self.assertNotIn("Private", errors.getvalue())
         return data
+
+    def _answer_inputs(self, scenario="before"):
+        root = self.root / scenario
+        prepare(root, scenario)
+
+        def file(stem):
+            return str(root / (stem + ".json"))
+
+        return (
+            "answer-build",
+            "--left",
+            file("start"),
+            file("unit"),
+            file("final"),
+            "--right",
+            file("start"),
+            file("final"),
+            "--expect",
+            file("context"),
+            "--explanation",
+            file("explanation"),
+            "--grant",
+            file("grant"),
+            "--record",
+            file("record"),
+        )
+
+    def test_archive_answer_is_read_only_and_can_be_verified_from_stdin(self):
+        for variant, label in (
+            ("before", "same"),
+            ("together", "different"),
+            ("after", "different"),
+            ("gap", "uncertain"),
+        ):
+            args = self._answer_inputs(variant)
+            directory = self.root / variant
+            before = {p: p.read_bytes() for p in directory.iterdir()}
+            packet = self.call(*args)
+            checked = json.loads(packet)
+            self.assertEqual(checked["updated"]["evidence"], label)
+            self.assertEqual(checked["answer"], None if variant == "gap" else variant)
+            self.assertEqual(packet, self.call(*args, "--verify", "-", stdin=packet))
+            text = self.call(*args, "--verify", "-", "--text", stdin=packet)
+            self.assertIn(b"does not authorize a release", text)
+            self.assertEqual(text, self.call(*args, "--text"))
+            self.assertEqual({p: p.read_bytes() for p in directory.iterdir()}, before)
+
+    def test_archive_record_is_opened_once_after_the_grant_is_checked(self):
+        args = self._answer_inputs()
+        with patch.object(cli, "_read_bytes", wraps=cli._read_bytes) as read:
+            self.call(*args, "--text")
+            self.assertEqual(sum(c.args[0] == args[-1] for c in read.call_args_list), 1)
+            read.reset_mock()
+            Path(args[-3]).write_bytes(b'{"archive":"Private"}')
+            self.call(*args, fail=True)
+            self.assertNotIn(args[-1], [c.args[0] for c in read.call_args_list])
+
+    def test_invalid_archive_inputs_emit_no_result_or_private_error(self):
+        args = self._answer_inputs()
+        packet = self.call(*args)
+        for change in [b"Private", packet + b"\n", b"x" * 4097, Path(args[-5]).read_bytes()]:
+            self.call(*args, "--verify", "-", "--text", stdin=change, fail=True)
+        self.call(*args, "--grant", "Private", fail=True)
+        self.call(*args[:-1], "-", "--verify", "-", fail=True)
+        self.call(*args[:-1], "Private", fail=True)
+        self.call(*args[:-1], "-", stdin=b"Private", fail=True)
+        self.call(*args[:-1], "-", stdin=b"x" * 4097, fail=True)
+        self.call(*args[:-1], "-", stdin=b'{"first":null,"first":false}', fail=True)
 
     def test_explanation_round_trip_is_local_and_read_only(self):
         context = self.call("pin-build", *self.paths, "--left-commits")

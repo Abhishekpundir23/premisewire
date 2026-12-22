@@ -3,6 +3,8 @@
 from .acceptance import AcceptanceLog, verify_acceptance
 from .binary import pack
 from .brief import present_acceptance
+from .build_answer import answer_build, render_build_answer, verify_build_answer
+from .build_archive import read_build_publications
 from .build_explanation import explain_build, render_build_explanation, verify_build_explanation
 from .build_review import pin_build, render_build_review, review_build, verify_build_review
 from .changes import trace_changes, verify_changes
@@ -39,7 +41,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.66.0"
+__version__ = "0.67.0"
 
 __all__ = [
     "Replica",
@@ -54,6 +56,10 @@ __all__ = [
     "analyze_gaps",
     "render_gap_analysis",
     "verify_gap_analysis",
+    "read_build_publications",
+    "answer_build",
+    "verify_build_answer",
+    "render_build_answer",
     "explain_build",
     "verify_build_explanation",
     "render_build_explanation",

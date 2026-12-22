@@ -70,6 +70,8 @@ A [short local script](../experiments/build_review/direct.py) handles ordered, t
 
 In the [build explanation study](../experiments/build_explanation/RESULTS.md), the chosen question matched the coverage of a simple rule that favors job pairs with a known order on the other side. A single team could implement that rule. To establish value across teams, compare the work of keeping two services aligned on the original inputs, handling a missing archive record and checking that a late answer still belongs to the same request.
 
+The [archive answer replay](../experiments/build_answer/RESULTS.md) found that the same local records settled the same questions in a direct script and a checked handoff. Keep the script for a single trusted service. For two services, measure whether checking the answer against a second authorized copy catches enough stale or substituted records to justify maintaining both integrations.
+
 ## What would justify a paid pilot
 
 Use an authorized read-only replay of one team's existing workflow. Include reruns that recovered before anyone looked, canceled permissions and reports drafted by a second service. Compare the current process, a direct lookup and the verified handoff. Track wrong releases, correct reports withheld, private fields retained, reviewer minutes and maintenance effort. Stop pursuing this workflow if a short local check meets the same requirements for less effort. The [pilot plan](pilot.md) defines proposed thresholds. The project has no measured willingness to pay from this exercise.

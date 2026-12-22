@@ -190,6 +190,7 @@ export function pinBuild(left, right, options = {}) {
 
 // The explanation uses the same count recurrence, including at width 16.
 export { partitions as _buildPartitions };
+export { snapshot as _buildSnapshot };
 
 function checked(left, right, expected) {
   const host = snapshot(expected, LIMIT);

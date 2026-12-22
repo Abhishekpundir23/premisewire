@@ -9,6 +9,8 @@ whether the reviewer saved them together.
 to inspect and which two jobs to look for**. It calculates the implications
 of each possible answer. It never writes an observation or grants approval.
 
+If you have permission to inspect a worker's original saves, [check an archive answer](build-answer.md) and retain this explanation alongside the new finding.
+
 ## Try the checkout example
 
 Run from the checkout with PremiseWire installed. The two folders below

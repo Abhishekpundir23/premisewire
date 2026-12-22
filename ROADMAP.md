@@ -361,13 +361,17 @@ One local command reads the two histories and a trusted context. A [direct scrip
 
 The [archive question study](experiments/build_explanation/RESULTS.md) checked 1,024 synthetic pairs. One question guaranteed an answer for 108 of the 299 ambiguous pairs. Prioritizing a job relation already known at the other worker helped in some cases. A simple rule with the same priority matched that coverage on distinct contexts. The current explanation cannot record an answer or confirm that a real archive has the information.
 
+### 66. Can a reviewer narrow a disagreement with an archive record?
+
+The [answer command](docs/build-answer.md) and both language readers check one local publication relation against the original question. A SQLite worker can supply a projection from its pinned journal. Of [897 complete synthetic answers](experiments/build_answer/RESULTS.md), 672 settled the comparison. Every incomplete record and unchanged repeat poll left the question open. A direct script tied the checked handoff. The host still has to provide current authority at the time of use.
+
 ## Next engineering experiments
 
-### 66. Can a reviewer safely narrow a disagreement with an archive record?
+### 67. What if the archive changes before a reviewer acts?
 
-Bind one independently supplied fact to the exact explanation, worker, capture interval and job pair. Verify that the archive identifies a local publication and that the host permits the lookup. Preserve the original finding. Return the new conclusion separately, including uncertainty if the record is missing or inconclusive. Reject stale answers after another capture or an attempt change. Compare a local lookup, a checked handoff and a fresh capture against the same underlying records.
+Give the reviewer a local read-only view that distinguishes a historical answer from one still supported by the active worker journal and permission. Exercise an archive replacement, a withdrawn permission, a corrected record, an unavailable journal and an additional capture between opening and refresh. Compare a cached projection, a new host lookup and a minimal direct script. Measure extra reads and incorrect current claims. Preserve every earlier report.
 
-### 67. Validate a paid pilot
+### 68. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

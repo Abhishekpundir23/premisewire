@@ -24,6 +24,7 @@ def commands(parsers):
     for name, help_text in (
         ("pin-build", "record the trusted inputs for a comparison of two build histories"),
         ("review-build", "compare two build histories or verify an existing report"),
+        ("answer-build", "check an archive answer to one open explanation"),
         ("explain-build", "locate a disagreement or suggest one record to check"),
     ):
         cmd = parsers.add_parser(
@@ -48,6 +49,15 @@ def commands(parsers):
                     action=_Once,
                     nargs=0,
                     help=f"attest that each {side} update was a single recorded local save",
+                )
+        if name == "answer-build":
+            for option, description in (
+                ("--explanation", "exact packet from explain-build"),
+                ("--grant", "independently trusted permission for this question and record"),
+                ("--record", "local first-publication record, opened after permission is checked"),
+            ):
+                cmd.add_argument(
+                    option, required=True, action=_Once, metavar="FILE", help=description
                 )
         if name != "pin-build":
             cmd.add_argument(
@@ -114,6 +124,8 @@ def run(args, read):
     paths = args.left + args.right
     if not pin:
         paths.extend([args.expect, args.verify])
+    if args.action == "answer-build":
+        paths.extend([args.explanation, args.grant, args.record])
     if paths.count("-") > 1:
         raise WireError("at most one build input can use stdin")
     for files in (args.left, args.right):
@@ -134,6 +146,8 @@ def run(args, read):
         context = _json(
             _input(read, args.expect, MAX_BUILD_CONTEXT, "build context"), "build context"
         )
+        if args.action == "answer-build":
+            return _answer(args, read, left, right, context)
         if args.action == "explain-build":
             create, verify, render = (
                 explain_build,
@@ -154,4 +168,28 @@ def run(args, read):
             text = render(packet, left, right, expected=context)
             packet = text.encode() + b"\n"
     sys.stdout.buffer.write(packet)
+    return 0
+
+
+def _answer(args, read, left, right, context):
+    from .build_answer import MAX_BUILD_ANSWER, _text, answer_build, verify_build_answer
+    from .build_explanation import MAX_BUILD_EXPLANATION
+
+    explanation = _input(read, args.explanation, MAX_BUILD_EXPLANATION, "explanation packet")
+
+    def document(path, label):
+        return _json(_input(read, path, MAX_BUILD_ANSWER, label), label)
+
+    def lookup():
+        return document(args.record, "publication record")
+
+    grant = document(args.grant, "lookup grant")
+    options = dict(expected=context, grant=grant, lookup=lookup)
+    if args.verify is None:
+        result = answer_build(explanation, left, right, **options)
+    else:
+        packet = _input(read, args.verify, MAX_BUILD_ANSWER, "answer packet")
+        result = verify_build_answer(packet, explanation, left, right, **options)
+    output = canonical(result) if args.text is None else _text(result) + "\n"
+    sys.stdout.buffer.write(output.encode())
     return 0

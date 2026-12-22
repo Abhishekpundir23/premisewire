@@ -27,6 +27,26 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Did the two agents see the same evidence?
+
+QA saw Unit pass before Build. Another worker reported both passing at
+once. [Check the worker's own save record](docs/build-answer.md) to
+distinguish a joint publication from two saves between polls.
+
+```sh
+d=$(mktemp -d)/review
+python3 -m examples.build_answer_demo "$d"
+premisewire answer-build --left "$d/start.json" "$d/unit.json" "$d/final.json" \
+  --right "$d/start.json" "$d/final.json" --expect "$d/context.json" \
+  --explanation "$d/explanation.json" --grant "$d/grant.json" \
+  --record "$d/record.json" --text
+```
+
+Here the archive proves a difference. The original report stays available.
+If the archive lacks a trustworthy position, the comparison stays uncertain.
+The example creates a synthetic worker and its permissions. Real callers
+must obtain the context and permission independently of any incoming answer.
+
 ## Find the original save that could resolve a disagreement
 
 Two agents agree the build passed. Did both see Unit pass before Build?
@@ -864,7 +884,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.66.0
+## Scope of v0.67.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
