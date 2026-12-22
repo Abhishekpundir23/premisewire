@@ -64,6 +64,47 @@ class BuildReviewCLITest(unittest.TestCase):
             self.assertNotIn("Private", errors.getvalue())
         return data
 
+    def test_explanation_round_trip_is_local_and_read_only(self):
+        context = self.call("pin-build", *self.paths, "--left-commits")
+        self.context.write_bytes(context)
+        before = {p: p.read_bytes() for p in self.root.iterdir()}
+        args = ("explain-build", *self.paths, "--expect", str(self.context))
+        packet = self.call(*args)
+        report = json.loads(packet)
+        self.assertEqual(packet, canonical(report).encode())
+        self.assertEqual(report["question"], dict(side="right", jobs=[2, 1], interval=[1, 2]))
+        self.assertEqual(packet, self.call(*args, "--verify", "-", stdin=packet))
+        text = self.call(*args, "--text")
+        self.assertEqual(text, self.call(*args, "--verify", "-", "--text", stdin=packet))
+        self.assertIn(b"after capture 1 through capture 2", text)
+        self.assertIn(b"job 2 saved before job 1", text)
+        self.assertIn(b"hypothetical", text)
+        self.assertIn(b"Evidence history is uncertain", text)
+        self.assertTrue(text.endswith(b"\n"))
+        self.assertNotIn(b"Private", text)
+        self.assertEqual(before, {p: p.read_bytes() for p in self.root.iterdir()})
+
+    def test_explanation_refuses_a_changed_lookup_or_review_instead_of_explanation(self):
+        context = self.call("pin-build", *self.paths)
+        self.context.write_bytes(context)
+        args = ("explain-build", *self.paths, "--expect", str(self.context))
+        packet = self.call(*args)
+        review = self.call("review-build", *args[1:])
+        changed = json.loads(packet)
+        changed["question"]["jobs"].reverse()
+        for data in (packet + b"\n", review, canonical(changed).encode(), b"x" * ((1 << 20) + 1)):
+            for extra in ([], ["--text"]):
+                self.call(*args, "--verify", "-", *extra, stdin=data, fail=True)
+        for extra in (
+            ["--left-commits"],
+            ["--text", "--text"],
+            ["--ver", "-"],
+            ["--expect", str(self.context)],
+            ["--verify", "Private-invalid-file"],
+        ):
+            self.call(*args, *extra, fail=True)
+        self.call("explain-build", *self.paths, "--expect", "-", "--verify", "-", fail=True)
+
     def test_verify_files_and_pipes_and_render_only_after_a_byte_match(self):
         before = {p: p.read_bytes() for p in self.root.iterdir()}
         context = self.call("pin-build", *self.paths, "--left-commits")

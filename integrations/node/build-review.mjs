@@ -84,8 +84,13 @@ function desk(input, side, mode) {
     'Inconsistent closing journal');
   const names = _jobNames(last);
   const positions = state => names.flatMap((name, i) => last.jobs[name].state === state ? [i + 1] : []);
+  // A repeated poll or phase change still occupies a capture position.
+  const first = names.map(name => {
+    const i = samples.findIndex(sample => sample.jobs[name].state !== 'unknown');
+    return i < 0 ? null : i + 1;
+  });
   return {
-    journal, last, binding: { mode, fingerprints },
+    journal, last, first, binding: { mode, fingerprints },
     summary: {
       mode, samples: samples.length, publications, run_status: last.run_status,
       run_conclusion: last.run_conclusion, unresolved: positions('unknown'), blockers: positions('refuted'),
@@ -157,6 +162,10 @@ function intersection(a, b) {
   return x.length || y.length ? 0n : count;
 }
 
+export function _buildEvidence(left, right, shared) {
+  return !shared ? 'different' : left === 1 && right === 1 ? 'same' : 'uncertain';
+}
+
 function exact(a, b) {
   // Each writer has one immutable outcome. Once checks.pass becomes
   // supported or refuted, it can never change within this attempt.
@@ -164,7 +173,7 @@ function exact(a, b) {
   const x = a.journal.boundaries, y = b.journal.boundaries;
   const [left, right, shared] = [schedules(x), schedules(y), intersection(x, y)].map(Number);
   check([left, right, shared].every(Number.isSafeInteger), 'Unsafe build history count');
-  const evidence = !shared ? 'different' : left === 1 && right === 1 ? 'same' : 'uncertain';
+  const evidence = _buildEvidence(left, right, shared);
   return { verdict, evidence, left, right, shared };
 }
 
@@ -179,28 +188,51 @@ export function pinBuild(left, right, options = {}) {
   return prepare(left, right, left_mode, right_mode).context;
 }
 
-/** Replay two ordered series against an independently supplied context. */
-export function reviewBuild(left, right, expected) {
-  check(arguments.length === 3, 'Expected two series and a trusted context');
+// The explanation uses the same count recurrence, including at width 16.
+export { partitions as _buildPartitions };
+
+function checked(left, right, expected) {
   const host = snapshot(expected, LIMIT);
   const { a, b, changed, context } = prepare(left, right, host?.left?.mode, host?.right?.mode);
   const text = encode(context);
   check(text === encode(host), 'Build series do not match trusted context');
   return {
-    format: 'premisewire/build-review/1',
-    context: createHash('sha256').update(text).digest('hex'),
-    left: a.summary, right: b.summary, changed, exact: exact(a, b),
+    a, b, changed, context: createHash('sha256').update(text).digest('hex'), exact: exact(a, b),
+  };
+}
+
+// Share only positions from the validated copies and the checked result.
+// The explanation never re-reads the caller's captures or context.
+export function _buildPositions(left, right, expected) {
+  const { a, b, context, exact } = checked(left, right, expected);
+  const project = desk => ({ mode: desk.binding.mode, first: desk.first });
+  return { left: project(a), right: project(b), context, exact };
+}
+
+/** Replay two ordered series against an independently supplied context. */
+export function reviewBuild(left, right, expected) {
+  check(arguments.length === 3, 'Expected two series and a trusted context');
+  const { a, b, changed, context, exact } = checked(left, right, expected);
+  return {
+    format: 'premisewire/build-review/1', context,
+    left: a.summary, right: b.summary, changed, exact,
     analysis: analyzeGaps(a.journal, b.journal, 'checks.pass',
       { left_target: a.journal.pin, right_target: b.journal.pin }),
   };
 }
 
-/** Return only the recomputed result, after checking the exact message bytes. */
-export function verifyBuildReview(data, left, right, expected) {
+export function _buildBytes(data, label) {
   const size = isUint8Array(data) ? byteLength.call(data) : 0;
-  check(arguments.length === 4 && size && size <= LIMIT, 'Expected a build review of at most 1 MiB');
+  check(size && size <= LIMIT, 'Expected a build ' + label + ' of at most 1 MiB');
   const bytes = Buffer.alloc(size);
   bytes.set(data);
+  return bytes;
+}
+
+/** Return only the recomputed result, after checking the exact message bytes. */
+export function verifyBuildReview(data, left, right, expected) {
+  check(arguments.length === 4, 'Expected a packet, two series and a trusted context');
+  const bytes = _buildBytes(data, 'review');
   const result = reviewBuild(left, right, expected);
   check(Buffer.from(encode(result)).equals(bytes), 'Build review differs from the checked histories');
   return result;

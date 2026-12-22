@@ -1,7 +1,6 @@
 """Carry an exact journal comparison as one raw A2A part, using the optional SDK."""
 
 import sys
-from base64 import b64decode, b64encode
 from collections import Counter
 from dataclasses import dataclass, replace
 from hashlib import sha256
@@ -21,11 +20,11 @@ if __name__ == "__main__":
     repo = Path(__file__).resolve().parents[2]
     sys.path[:0] = [str(repo / "src"), str(repo)]
 
-from a2a.types import Artifact, Part, SendMessageResponse, Task, TaskState, TaskStatus
+from a2a.types import Part, SendMessageResponse
 from a2a.utils.proto_utils import parse_lenient, validate_proto_required_fields
-from google.protobuf.json_format import MessageToJson
 
 from integrations.a2a.adapter import _MAX_RESPONSE, review_artifact
+from integrations.a2a.raw import Route, _json, _response, receive_packet, send_packet
 from premisewire import Journal, WireError, canonical, compare_journals, parse, verify_comparison
 from premisewire.protocol import decode
 
@@ -33,67 +32,26 @@ _MEDIA = "application/json"
 
 
 @dataclass(frozen=True)
-class Selection:
+class Selection(Route):
     """The host supplies all six values independently of the received message."""
 
-    task_id: str
-    context_id: str
-    artifact_id: str
     goal: str
     left_target: str
     right_target: str
-
-    def __post_init__(self):
-        for field in (self.task_id, self.context_id, self.artifact_id):
-            if type(field) is not str or not field.strip():
-                raise WireError("Expected explicit task, context and artifact IDs")
 
     def pins(self):
         return dict(left_target=self.left_target, right_target=self.right_target)
 
 
-def _response(selection, *parts):
-    task = Task(
-        id=selection.task_id,
-        context_id=selection.context_id,
-        status=TaskStatus(state=TaskState.TASK_STATE_COMPLETED),
-        artifacts=[Artifact(artifact_id=selection.artifact_id, parts=parts)],
-    )
-    return SendMessageResponse(task=task)
-
-
-def _json(response):
-    return MessageToJson(response, indent=None, sort_keys=True).encode()
-
-
 def send_comparison(left: Journal, right: Journal, selection: Selection) -> bytes:
     """Build a complete SDK response and withhold it if it exceeds the adapter limit."""
     report = compare_journals(left, right, selection.goal, **selection.pins())
-    part = Part(raw=canonical(report).encode(), media_type=_MEDIA)
-    response = _response(selection, part)
-    validate_proto_required_fields(response)
-    raw = _json(response)
-    if len(raw) > _MAX_RESPONSE:
-        raise WireError("Comparison exceeds the review response limit")
-    return raw
+    return send_packet(canonical(report).encode(), selection)
 
 
 def receive_comparison(raw: bytes, left: Journal, right: Journal, selection: Selection) -> dict:
     """Check the original response, then verify exact bytes against the local pair."""
-    artifact = review_artifact(raw, task_id=selection.task_id, context_id=selection.context_id)
-    parts = artifact.get("parts", [])
-    if len(parts) != 1 or type(parts[0].get("raw")) is not str:
-        raise WireError("Expected exactly one raw comparison part")
-    try:
-        packet = b64decode(parts[0]["raw"], validate=True)
-    except ValueError:
-        raise WireError("Invalid comparison encoding") from None
-    expected = dict(
-        artifactId=selection.artifact_id,
-        parts=[dict(raw=b64encode(packet).decode("ascii"), mediaType=_MEDIA)],
-    )
-    if artifact != expected:
-        raise WireError("Comparison artifact does not match its selection")
+    packet = receive_packet(raw, selection)
     return verify_comparison(packet, left, right, selection.goal, **selection.pins())
 
 

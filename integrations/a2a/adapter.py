@@ -15,7 +15,7 @@ _UNAVAILABLE = "Expected one completed review response for the selected task."
 def review_artifact(wire: bytes, *, task_id: str, context_id: str) -> dict:
     """Project one artifact after checking an authenticated response against local IDs.
 
-    The caller must still pass this entire artifact to ReviewExchange.accept.
+    The caller must still verify the entire artifact and its application payload.
     No authentication, version negotiation or transport takes place here.
     """
     if (

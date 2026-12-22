@@ -44,7 +44,7 @@ premisewire review-build \
   --expect "$d/context.json" --verify "$d/report.json" --text
 ```
 
-Expect **the same verdict history** and **uncertain evidence history**. Both desks went from unknown to supported. The right desk might have received Unit first, Build first or both together. Only one of those three sequences matches the left. To settle the evidence question, look for a record of the right desk's individual saves.
+Expect **the same verdict history** and **uncertain evidence history**. Both desks went from unknown to supported. The right desk might have received Unit first, Build first or both together. Only one of those three sequences matches the left. Use [explain-build](build-explanation.md) to identify the capture interval to check and the effect of each possible answer.
 
 ## Verify the packet in Node.js
 

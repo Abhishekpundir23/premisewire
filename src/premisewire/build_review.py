@@ -37,6 +37,7 @@ class _History:
     last: dict
     journal: Journal
     publications: list[int]
+    first: dict[int, int]
 
     def summary(self):
         states = [job["state"] for job in self.last["jobs"].values()]
@@ -59,6 +60,7 @@ def _history(side, records, mode):
     previous = None
     fingerprints, groups, publications = [], [], []
     known = set()
+    first = {}
     for number, record in enumerate(_copy(records, MAX_PACKET, f"{side} history"), 1):
         where = f"{side} capture {number}"
         try:
@@ -88,11 +90,17 @@ def _history(side, records, mode):
             groups.append(dict(kind=kind, events=added))
             publications.append(number)
             known.update(added)
+            # _restore returns the selected jobs in canonical position order.
+            for position, job in enumerate(current["jobs"].values(), 1):
+                if job["state"] != "unknown":
+                    first.setdefault(position, number)
         # Retain even a duplicate or a phase-only change in the trusted order.
         fingerprints.append(current["fingerprint"])
         previous = current
     journal = Journal(policy, side, events, boundaries=groups)
-    return _History(dict(mode=mode, fingerprints=fingerprints), previous, journal, publications)
+    return _History(
+        dict(mode=mode, fingerprints=fingerprints), previous, journal, publications, first
+    )
 
 
 def _pair(left, right, left_mode, right_mode):
@@ -170,6 +178,10 @@ def _shared(a, b, fixed_a, fixed_b):
     return _ways((a[key], b[key]) for key in a)
 
 
+def _evidence(x, y, shared):
+    return "different" if not shared else "same" if x == y == 1 else "uncertain"
+
+
 def _exact(left, right):
     """Solve this monotone checks.pass policy even beyond the generic path limit."""
     a, b = _ranks(left), _ranks(right)
@@ -180,7 +192,7 @@ def _exact(left, right):
     # Every job contributes at most once. A failure cannot be withdrawn,
     # and an all-pass verdict requires all jobs to have completed.
     verdict = "same" if left.last["status"] == right.last["status"] else "different"
-    evidence = "different" if not shared else "same" if x == y == 1 else "uncertain"
+    evidence = _evidence(x, y, shared)
     return dict(verdict=verdict, evidence=evidence, left=x, right=y, shared=shared)
 
 
@@ -195,7 +207,7 @@ def pin_build(
     return _pair(left, right, left_mode, right_mode)[0]
 
 
-def review_build(left: list[dict], right: list[dict], *, expected: dict) -> dict:
+def _authorized(left, right, expected):
     """Reconstruct the evidence journals only for the host's exact ordered inputs."""
     host = _copy(expected, MAX_BUILD_CONTEXT, "build context")
     try:
@@ -206,6 +218,12 @@ def review_build(left: list[dict], right: list[dict], *, expected: dict) -> dict
     # Canonical equality distinguishes booleans from integer IDs.
     if canonical(context) != canonical(host):
         raise WireError("build histories do not match the trusted context")
+    return context, a, b
+
+
+def review_build(left: list[dict], right: list[dict], *, expected: dict) -> dict:
+    """Reconstruct the evidence journals only for the host's exact ordered inputs."""
+    context, a, b = _authorized(left, right, expected)
     analysis = analyze_gaps(
         a.journal, b.journal, "checks.pass", left_target=a.journal.pin, right_target=b.journal.pin
     )

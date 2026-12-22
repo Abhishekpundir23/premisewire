@@ -1,5 +1,9 @@
 # Node.js writer
 
+To investigate a build disagreement, call `explainBuild(left, right, expected)` from [build-explanation.mjs](build-explanation.mjs) with the same trusted context as the build review. A second worker can call `verifyBuildExplanation(bytes, left, right, expected)` with its own histories and context. Pass the original canonical UTF-8 bytes of the explanation. The review and explanation have separate packet formats.
+
+A definite difference identifies the conflicting job positions and the first decisive captures. If the order is uncertain, `question` identifies a desk, two job positions in the pinned list and a local capture interval. Check that desk's original saves after the first capture through the second. The three `outcomes` describe how the comparison would change if the first job was saved before, together with or after the second. The examples and outcomes are hypothetical. Keep the comparison uncertain if the archive cannot answer.
+
 A [build review](../../docs/build-review.md) checks two ordered lists of GitHub captures against a trusted context. Use [the Node.js reader](build-review.mjs) to verify the exact Python report and recover the evidence history counts for one attempt.
 
 Use [gap analysis](../../docs/journal-gaps.md) to check a comparison when the event records are complete but some save boundaries are missing. The [reader](journal-gaps.mjs) computes the allowed histories locally.

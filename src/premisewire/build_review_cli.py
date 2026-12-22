@@ -24,6 +24,7 @@ def commands(parsers):
     for name, help_text in (
         ("pin-build", "record the trusted inputs for a comparison of two build histories"),
         ("review-build", "compare two build histories or verify an existing report"),
+        ("explain-build", "locate a disagreement or suggest one record to check"),
     ):
         cmd = parsers.add_parser(
             name,
@@ -48,7 +49,7 @@ def commands(parsers):
                     nargs=0,
                     help=f"attest that each {side} update was a single recorded local save",
                 )
-        if name == "review-build":
+        if name != "pin-build":
             cmd.add_argument(
                 "--expect",
                 action=_Once,
@@ -60,7 +61,7 @@ def commands(parsers):
                 "--verify",
                 action=_Once,
                 metavar="FILE",
-                help="verify the exact review-build packet before output",
+                help=f"verify the exact {name} packet before output",
             )
             cmd.add_argument("--text", action=_Once, nargs=0, help="explain the checked report")
 
@@ -93,6 +94,12 @@ def _history(read, files, side):
 
 
 def run(args, read):
+    from .build_explanation import (
+        MAX_BUILD_EXPLANATION,
+        explain_build,
+        render_build_explanation,
+        verify_build_explanation,
+    )
     from .build_review import (
         MAX_BUILD_CONTEXT,
         MAX_BUILD_REVIEW,
@@ -127,14 +134,24 @@ def run(args, read):
         context = _json(
             _input(read, args.expect, MAX_BUILD_CONTEXT, "build context"), "build context"
         )
-        if args.verify is None:
-            packet = canonical(review_build(left, right, expected=context)).encode()
+        if args.action == "explain-build":
+            create, verify, render = (
+                explain_build,
+                verify_build_explanation,
+                render_build_explanation,
+            )
+            limit, label = MAX_BUILD_EXPLANATION, "explanation packet"
         else:
-            packet = _input(read, args.verify, MAX_BUILD_REVIEW, "review packet")
+            create, verify, render = review_build, verify_build_review, render_build_review
+            limit, label = MAX_BUILD_REVIEW, "review packet"
+        if args.verify is None:
+            packet = canonical(create(left, right, expected=context)).encode()
+        else:
+            packet = _input(read, args.verify, limit, label)
             if args.text is None:
-                verify_build_review(packet, left, right, expected=context)
+                verify(packet, left, right, expected=context)
         if args.text is not None:
-            text = render_build_review(packet, left, right, expected=context)
+            text = render(packet, left, right, expected=context)
             packet = text.encode() + b"\n"
     sys.stdout.buffer.write(packet)
     return 0

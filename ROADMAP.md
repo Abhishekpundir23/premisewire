@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.65.0
+## What works in 0.66.0
+
+- A [build explanation](docs/build-explanation.md) locates the first definite conflict or points to two jobs in one local capture interval. Python and Node.js verify the hypothetical examples and all three conditional results. The [optional A2A adapter](integrations/a2a/EXPLANATION.md) carries the packet between two local readers.
 
 - [Build review](docs/build-review.md) compares two ordered histories of GitHub checks without requiring the caller to create a policy or database. Python and Node.js can separately verify each capture, its order, the selected jobs and the comparison. The reader counts possible evidence histories for all 16 jobs even if the general gap analysis reaches its limit.
 
@@ -355,13 +357,17 @@ The [exhaustive study](experiments/journal_gaps/RESULTS.md) let both readers set
 
 One local command reads the two histories and a trusted context. A [direct script](experiments/build_review/RESULTS.md) could settle three verdict comparisons beyond the general search limit. The new single-attempt calculation matched the script on all 273 pairs. A [separate five-job check](experiments/build_review/COUNTS.md) verified the counts on every pair of partial histories. The checked workflow still needs an independent source of authorized captures.
 
-## Next engineering experiments
-
 ### 65. Which original save should the reviewer look for?
 
-A count alone can leave a release owner unsure what to do next. For a definite disagreement, identify a missing result, opposite order or known tie that the other desk cannot match. For an ambiguous comparison, construct one compatible schedule and a second one that would disagree. Name the two jobs and the capture interval where an original publication record would distinguish those possibilities. Keep hypothetical saves separate from observations. Compare against exhaustive replay and test what remains unresolved after the reviewer supplies one additional fact.
+The [archive question study](experiments/build_explanation/RESULTS.md) checked 1,024 synthetic pairs. One question guaranteed an answer for 108 of the 299 ambiguous pairs. Prioritizing a job relation already known at the other worker helped in some cases. A simple rule with the same priority matched that coverage on distinct contexts. The current explanation cannot record an answer or confirm that a real archive has the information.
 
-### 66. Validate a paid pilot
+## Next engineering experiments
+
+### 66. Can a reviewer safely narrow a disagreement with an archive record?
+
+Bind one independently supplied fact to the exact explanation, worker, capture interval and job pair. Verify that the archive identifies a local publication and that the host permits the lookup. Preserve the original finding. Return the new conclusion separately, including uncertainty if the record is missing or inconclusive. Reject stale answers after another capture or an attempt change. Compare a local lookup, a checked handoff and a fresh capture against the same underlying records.
+
+### 67. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

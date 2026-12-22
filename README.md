@@ -27,6 +27,27 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Find the original save that could resolve a disagreement
+
+Two agents agree the build passed. Did both see Unit pass before Build?
+[Ask which archive record to check](docs/build-explanation.md). The report
+points to a pair of jobs and one interval at one worker. See how each
+possible answer would affect the comparison, even when the archive cannot
+settle it. Python, Node.js and the [optional A2A adapter](integrations/a2a/EXPLANATION.md)
+can check the same explanation.
+
+```sh
+d=$(mktemp -d)
+python3 -m examples.build_review_demo "$d"
+premisewire pin-build --left "$d/start.json" "$d/unit.json" "$d/final.json" --left-commits \
+  --right "$d/start.json" "$d/final.json" > "$d/context.json"
+premisewire explain-build --left "$d/start.json" "$d/unit.json" "$d/final.json" \
+  --right "$d/start.json" "$d/final.json" --expect "$d/context.json" --text
+```
+
+The example simulates a trusted collector. In practice, protect the
+context separately and verify the packet against your own records.
+
 ## Compare two reviewers' GitHub checks
 
 QA recorded Unit passing before Build. The release desk kept only its opening and closing polls. Both ended with the same passing checks. Did the release desk ever see Unit alone?
@@ -843,7 +864,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.65.0
+## Scope of v0.66.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
