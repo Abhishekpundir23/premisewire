@@ -1,15 +1,17 @@
 """Check packet handoff, trust settings and read-only behavior on two local histories."""
 
 import json
+import sqlite3
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
 from io import BytesIO, StringIO, TextIOWrapper
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from examples.build_answer_demo import prepare
-from premisewire import canonical, cli
+from examples.build_refresh_demo import create
+from premisewire import build_refresh_cli, canonical, cli
 from premisewire.github import capture_run
 
 
@@ -64,6 +66,171 @@ class BuildReviewCLITest(unittest.TestCase):
             self.assertEqual(data, b"")
             self.assertNotIn("Private", errors.getvalue())
         return data
+
+    def _refresh_inputs(self, scenario="current"):
+        directory = self.root / ("Private " + scenario)
+        create(directory, scenario)
+
+        def file(name):
+            return str(directory / f"{name}.json")
+
+        histories = (
+            "--left",
+            file("start"),
+            file("unit"),
+            file("final"),
+            "--right",
+            file("start"),
+            file("final"),
+            "--expect",
+            file("context"),
+            "--explanation",
+            file("explanation"),
+            "--previous",
+            file("previous"),
+        )
+        args = (
+            "refresh-build",
+            *histories,
+            "--bookmark",
+            file("bookmark"),
+            "--authority",
+            file("authority"),
+            "--journal",
+            str(directory / "active.sqlite"),
+        )
+        return directory, args
+
+    def test_refresh_rechecks_sqlite_and_does_not_overwrite_saved_answers(self):
+        for scenario, status, finding in (
+            ("current", "current", "same"),
+            ("renewed", "replaced", "same"),
+            ("corrected", "replaced", "different"),
+            ("gap", "replaced", "uncertain"),
+            ("withdrawn", "withdrawn", None),
+            ("swapped", "unavailable", None),
+            ("missing", "unavailable", None),
+            ("recaptured", "recaptured", None),
+        ):
+            directory, args = self._refresh_inputs(scenario)
+            before = {p: p.read_bytes() for p in directory.iterdir()}
+            packet = self.call(*args)
+            doc = json.loads(packet)
+            self.assertEqual(doc["status"], status)
+            self.assertEqual(packet, self.call(*args, "--verify", "-", stdin=packet))
+            self.assertEqual(packet, canonical(doc).encode())
+            text = self.call(*args, "--text")
+            page = self.call(*args, "--verify", "-", "--html", stdin=packet)
+            self.assertIn(b"Read-only snapshot", page)
+            self.assertIn(b"does not authorize a release", text)
+            for word in (b"Private", b"Unit", b".sqlite", b"<script", doc["opening"].encode()):
+                self.assertNotIn(word, text + page)
+            if finding is None:
+                self.assertIsNone(doc["current"])
+                self.assertIn(b"No current finding", page)
+                self.assertNotIn(b"Left histories", page)
+                self.assertIn(b"No current answer", text)
+            else:
+                self.assertEqual(doc["current"]["updated"]["evidence"], finding)
+                self.assertIn(b"Left histories", page)
+            self.assertEqual(before, {p: p.read_bytes() for p in directory.iterdir()})
+
+    def test_bookmark_only_after_verifying_previous_packet(self):
+        directory, args = self._refresh_inputs()
+        cmd = (
+            "bookmark-build",
+            *args[1 : args.index("--bookmark")],
+            "--grant",
+            str(directory / "grant.json"),
+            "--record",
+            str(directory / "record.json"),
+        )
+        self.assertEqual(self.call(*cmd), (directory / "bookmark.json").read_bytes())
+        (directory / "previous.json").write_bytes(b"Private forged")
+        self.call(*cmd, fail=True)
+        self.call(*args, fail=True)
+
+    def test_no_stat_or_archive_read_after_withdrawal_or_recapture(self):
+        for scenario in ("withdrawn", "recaptured"):
+            _, args = self._refresh_inputs(scenario)
+            with (
+                patch.object(build_refresh_cli, "_identity") as stat,
+                patch.object(build_refresh_cli, "read_build_publications") as lookup,
+            ):
+                self.assertIsNone(json.loads(self.call(*args))["current"])
+                stat.assert_not_called()
+                lookup.assert_not_called()
+
+    def test_withdrawal_during_lookup_withholds_answer_and_invalidates_replay(self):
+        directory, args = self._refresh_inputs()
+        old = self.call(*args)
+        authority = directory / "authority.json"
+        original = build_refresh_cli.read_build_publications
+
+        def changed(*inputs, **options):
+            row = original(*inputs, **options)
+            revised = dict(
+                json.loads(authority.read_bytes()), generation=3, grant=None, permission=None
+            )
+            authority.write_text(canonical(revised))
+            return row
+
+        with patch.object(build_refresh_cli, "read_build_publications", side_effect=changed):
+            packet = json.loads(self.call(*args))
+        self.assertEqual(packet["status"], "changed")
+        self.assertIsNone(packet["current"])
+        self.assertNotEqual(packet["opening"], packet["closing"])
+        self.call(*args, "--verify", "-", stdin=old, fail=True)
+        self.assertEqual(json.loads(self.call(*args))["status"], "withdrawn")
+
+    def test_cli_refuses_renamed_journal_after_lookup(self):
+        directory, args = self._refresh_inputs()
+        other, _ = self._refresh_inputs("corrected")
+        original = build_refresh_cli.read_build_publications
+
+        def swap(*inputs, **options):
+            row = original(*inputs, **options)
+            (other / "active.sqlite").replace(directory / "active.sqlite")
+            return row
+
+        with patch.object(build_refresh_cli, "read_build_publications", side_effect=swap):
+            self.call(*args, "--text", fail=True)
+        self.assertEqual(json.loads(self.call(*args))["status"], "unavailable")
+
+    def test_cli_detects_wal_commit_after_lookup_even_if_the_main_file_stays_unchanged(self):
+        directory, args = self._refresh_inputs()
+        other, _ = self._refresh_inputs("corrected")
+        journal = directory / "active.sqlite"
+        original = build_refresh_cli.read_build_publications
+        with closing(sqlite3.connect(journal)) as writer:
+            self.assertEqual(writer.execute("PRAGMA journal_mode=WAL").fetchone(), ("wal",))
+            writer.execute("PRAGMA wal_autocheckpoint=0")
+            self.assertEqual(json.loads(self.call(*args))["status"], "current")
+
+            def backup(*inputs, **options):
+                row = original(*inputs, **options)
+                with closing(sqlite3.connect(other / "active.sqlite")) as source:
+                    source.backup(writer)
+                return row
+
+            main = journal.read_bytes()
+            with patch.object(build_refresh_cli, "read_build_publications", side_effect=backup):
+                self.call(*args, "--html", fail=True)
+            self.assertEqual(main, journal.read_bytes())
+            self.assertEqual(json.loads(self.call(*args))["status"], "unavailable")
+
+    def test_refresh_rejects_unreadable_authority_and_ambiguous_files(self):
+        directory, args = self._refresh_inputs()
+        self.call(*args, "--html", "--text", fail=True)
+        self.call(*args, "--authority", "Private", fail=True)
+        for flag in ("--journal", "--authority"):
+            invalid = list(args)
+            invalid[invalid.index(flag) + 1] = "-"
+            self.call(*invalid, fail=True)
+        (directory / "authority.json").write_bytes(b'{"Private":null,"Private":1}')
+        self.call(*args, "--html", fail=True)
+        (directory / "authority.json").unlink()
+        self.call(*args, fail=True)
 
     def _answer_inputs(self, scenario="before"):
         root = self.root / scenario

@@ -4,6 +4,8 @@ A build agent finishes an Agent2Agent task. The reviewer needs to know whether t
 
 The [offline replay](replay.py) creates two separate desks with the same synthetic job history and different tickets. The producer returns a [PremiseWire offer](../../src/premisewire/review_exchange.py) as one structured part of an [A2A 1.0 artifact](https://a2a-protocol.org/latest/specification/#417-artifact). The [official Python SDK](https://pypi.org/project/a2a-sdk/1.4.1/) supplies the generated messages, required-field checks and ProtoJSON parser. The test wraps the artifact in a completed task, serializes the whole response to protobuf, restores it and passes the resulting ProtoJSON bytes to the recipient.
 
+A [fresh review](REFRESH.md) lets the receiving service check the active permission and archive again. The task can complete with no current finding.
+
 A [checked archive answer](ANSWER.md) binds one local publication record to a verified question. Each service checks the history and obtains its own archive permission.
 
 See also the [verified archive question](EXPLANATION.md) for two build histories and the [journal comparison](COMPARISON.md) for two saved journals. These routes have separate payload verifiers.

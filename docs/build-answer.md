@@ -9,6 +9,8 @@ two workers reached the same passing verdict from different histories.
 `answer-build` preserves the original comparison. It returns a separate
 finding for one verified relation. It cannot grant release approval.
 
+For a reviewer returning later, [save a bookmark and refresh the answer](build-refresh.md). This checks the current archive even when a cached projection would still reproduce the original result.
+
 ## Run the handoff
 
 From the checkout with PremiseWire installed, run the following blocks

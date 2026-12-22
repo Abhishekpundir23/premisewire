@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [refresh study](build_refresh/RESULTS.md) tested 360 displays, including replacements and withdrawals during a lookup. The checked reader and a script sampling authority twice tied on all 360.
+
 The [archive answer study](build_answer/RESULTS.md) compares an unchanged later poll with 1,794 record lookups. Complete records settled 672 of 897 scenarios. A script with the same inputs matched the two receivers.
 
 The [archive question study](build_explanation/RESULTS.md) checks 1,024 pairs of build histories. On 299 ambiguous pairs, one question was guaranteed to resolve 108. A simple rule favoring a pair known at the other worker matched the product on every distinct case.

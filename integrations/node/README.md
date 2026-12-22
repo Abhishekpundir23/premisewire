@@ -6,6 +6,22 @@ A definite difference identifies the conflicting job positions and the first dec
 
 Use [build-answer.mjs](build-answer.mjs) to [check an archive record](../../docs/build-answer.md). Call `answerBuild(explanationBytes, left, right, expected, grant, lookup)`. The host supplies a current grant for this exact question and record. The synchronous `lookup()` returns a publication record. Its `first` array gives the first local save number for each job in question order. Use `null` for a missing number. A receiver calls `verifyBuildAnswer(answerBytes, explanationBytes, left, right, expected, grant, lookup)` with independent inputs. Both calls verify the explanation before opening the archive, read once and check the inputs again. Keep the original report alongside the answer. Even a known order may leave the evidence uncertain.
 
+To [refresh a saved answer](../../docs/build-refresh.md), use [build-refresh.mjs](build-refresh.mjs).
+At acceptance, call `bookmarkBuildAnswer(previous, explanation, left, right, expected, grant, lookup)`.
+Keep the returned bookmark under host control alongside the original inputs.
+The first two arguments are the canonical answer and explanation bytes.
+
+When a reviewer returns, call `refreshBuildAnswer(previous, explanation, left, right, expected, bookmark, authority, lookup)`.
+The host supplies two synchronous readers. `authority()` returns the active context digest,
+generation, journal permission and projection grant. `lookup(permission)` checks the permitted
+target against the live worker and returns the projection. A refresh reads authority twice and
+consults the worker at most once. Assign a new generation for every change, even a restoration.
+
+Only `current` and `replaced` carry a checked answer. A newer revision can produce the same
+finding. For every other status, keep the earlier answer historical and withhold a current
+finding. A peer calls `verifyBuildRefresh(bytes, ...refreshArguments)` using its own
+trusted inputs and readers. This repeats the check, so an old packet may no longer verify.
+
 A [build review](../../docs/build-review.md) checks two ordered lists of GitHub captures against a trusted context. Use [the Node.js reader](build-review.mjs) to verify the exact Python report and recover the evidence history counts for one attempt.
 
 Use [gap analysis](../../docs/journal-gaps.md) to check a comparison when the event records are complete but some save boundaries are missing. The [reader](journal-gaps.mjs) computes the allowed histories locally.

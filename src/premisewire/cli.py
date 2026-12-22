@@ -27,6 +27,7 @@ from . import (
     verify_changes,
     verify_visibility,
 )
+from .build_review_cli import BUILD_ACTIONS
 from .checkpoint import MAX_CHECKPOINT, SCOPES
 from .followup import PROPOSALS
 from .protocol import MAX_BYTES, MAX_PACKET, decode
@@ -679,7 +680,7 @@ def _network_run(args):
 
 def run(args):
     action = args.action
-    if action in ("pin-build", "review-build", "explain-build", "answer-build"):
+    if action in BUILD_ACTIONS:
         from .build_review_cli import run as build_review_run
 
         return build_review_run(args, _read_bytes)
@@ -912,7 +913,7 @@ def run(args):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     try:
-        if argv and argv[0] in ("pin-build", "review-build", "explain-build", "answer-build"):
+        if argv and argv[0] in BUILD_ACTIONS:
             from .build_review_cli import parse_args
 
             args = parse_args(_parser(), argv)

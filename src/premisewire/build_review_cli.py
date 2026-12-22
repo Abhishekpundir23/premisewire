@@ -20,13 +20,18 @@ def parse_args(parser, argv):
             raise WireError(f"invalid arguments for {argv[0]}, see {argv[0]} --help") from None
 
 
+BUILD_ACTIONS = {
+    "pin-build": "record the trusted inputs for a comparison of two build histories",
+    "review-build": "compare two build histories or verify an existing report",
+    "answer-build": "check an archive answer to one open explanation",
+    "explain-build": "locate a disagreement or suggest one record to check",
+    "bookmark-build": "remember a verified archive answer for later checking",
+    "refresh-build": "check an earlier answer against current permission and a live journal",
+}
+
+
 def commands(parsers):
-    for name, help_text in (
-        ("pin-build", "record the trusted inputs for a comparison of two build histories"),
-        ("review-build", "compare two build histories or verify an existing report"),
-        ("answer-build", "check an archive answer to one open explanation"),
-        ("explain-build", "locate a disagreement or suggest one record to check"),
-    ):
+    for name, help_text in BUILD_ACTIONS.items():
         cmd = parsers.add_parser(
             name,
             help=help_text,
@@ -50,15 +55,22 @@ def commands(parsers):
                     nargs=0,
                     help=f"attest that each {side} update was a single recorded local save",
                 )
-        if name == "answer-build":
-            for option, description in (
-                ("--explanation", "exact packet from explain-build"),
-                ("--grant", "independently trusted permission for this question and record"),
-                ("--record", "local first-publication record, opened after permission is checked"),
-            ):
-                cmd.add_argument(
-                    option, required=True, action=_Once, metavar="FILE", help=description
-                )
+        fields = {}
+        if name in ("answer-build", "bookmark-build", "refresh-build"):
+            fields["explanation"] = "exact packet from explain-build"
+        if name in ("answer-build", "bookmark-build"):
+            fields["grant"] = "independently trusted permission for this question and record"
+            fields["record"] = "local first-publication record, opened after permission is checked"
+        if name in ("bookmark-build", "refresh-build"):
+            fields["previous"] = "exact answer-build packet to save or check"
+        if name == "refresh-build":
+            fields["bookmark"] = "protected bookmark saved at acceptance"
+            fields["authority"] = "active host decision file to read before and after lookup"
+            fields["journal"] = "worker SQLite journal to open read-only if permitted"
+        for flag, description in fields.items():
+            cmd.add_argument(
+                f"--{flag}", required=True, action=_Once, metavar="FILE", help=description
+            )
         if name != "pin-build":
             cmd.add_argument(
                 "--expect",
@@ -67,13 +79,19 @@ def commands(parsers):
                 metavar="FILE",
                 help="independently trusted context from pin-build",
             )
+        if name not in ("pin-build", "bookmark-build"):
             cmd.add_argument(
                 "--verify",
                 action=_Once,
                 metavar="FILE",
                 help=f"verify the exact {name} packet before output",
             )
-            cmd.add_argument("--text", action=_Once, nargs=0, help="explain the checked report")
+            outputs = cmd.add_mutually_exclusive_group()
+            outputs.add_argument("--text", action=_Once, nargs=0, help="explain the checked report")
+            if name == "refresh-build":
+                outputs.add_argument(
+                    "--html", action=_Once, nargs=0, help="print a self-contained review page"
+                )
 
 
 def _input(read, path, limit, label):
@@ -123,9 +141,15 @@ def run(args, read):
     pin = args.action == "pin-build"
     paths = args.left + args.right
     if not pin:
-        paths.extend([args.expect, args.verify])
-    if args.action == "answer-build":
+        paths.extend([args.expect, getattr(args, "verify", None)])
+    if args.action in ("answer-build", "bookmark-build"):
         paths.extend([args.explanation, args.grant, args.record])
+    if args.action == "bookmark-build":
+        paths.append(args.previous)
+    if args.action == "refresh-build":
+        paths.extend([args.explanation, args.previous, args.bookmark])
+        if "-" in (args.authority, args.journal):
+            raise WireError("authority and journal must be local files")
     if paths.count("-") > 1:
         raise WireError("at most one build input can use stdin")
     for files in (args.left, args.right):
@@ -146,7 +170,11 @@ def run(args, read):
         context = _json(
             _input(read, args.expect, MAX_BUILD_CONTEXT, "build context"), "build context"
         )
-        if args.action == "answer-build":
+        if args.action == "refresh-build":
+            from .build_refresh_cli import refresh
+
+            return refresh(args, read, left, right, context)
+        if args.action in ("answer-build", "bookmark-build"):
             return _answer(args, read, left, right, context)
         if args.action == "explain-build":
             create, verify, render = (
@@ -185,6 +213,13 @@ def _answer(args, read, left, right, context):
 
     grant = document(args.grant, "lookup grant")
     options = dict(expected=context, grant=grant, lookup=lookup)
+    if args.action == "bookmark-build":
+        from .build_refresh import bookmark_build_answer
+
+        previous = _input(read, args.previous, MAX_BUILD_ANSWER, "previous answer")
+        saved = bookmark_build_answer(previous, explanation, left, right, **options)
+        sys.stdout.buffer.write(canonical(saved).encode())
+        return 0
     if args.verify is None:
         result = answer_build(explanation, left, right, **options)
     else:

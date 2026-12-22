@@ -27,6 +27,32 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Reopen a saved review
+
+A release worker said it saved Unit before Build. Its corrected archive
+shows both jobs were saved together. [Refresh the review](docs/build-refresh.md)
+to check the latest permission and the active SQLite journal without
+overwriting the earlier answer.
+
+```sh
+d=$(mktemp -d)/review
+python3 -m examples.build_refresh_demo "$d" --scenario corrected
+refresh_archive() {
+  premisewire refresh-build \
+    --left "$d/start.json" "$d/unit.json" "$d/final.json" \
+    --right "$d/start.json" "$d/final.json" --expect "$d/context.json" \
+    --explanation "$d/explanation.json" --previous "$d/previous.json" \
+    --bookmark "$d/bookmark.json" --authority "$d/authority.json" \
+    --journal "$d/active.sqlite" "$@"
+}
+refresh_archive --text
+```
+
+Use `refresh_archive --html > "$d/review.html"` for a printable page.
+The local example simulates a trusted host. A real reviewer needs an
+independent current authority. The check withholds the answer when
+permission changes during the read.
+
 ## Did the two agents see the same evidence?
 
 QA saw Unit pass before Build. Another worker reported both passing at
@@ -884,7 +910,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.67.0
+## Scope of v0.68.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

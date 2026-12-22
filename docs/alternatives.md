@@ -72,6 +72,8 @@ In the [build explanation study](../experiments/build_explanation/RESULTS.md), t
 
 The [archive answer replay](../experiments/build_answer/RESULTS.md) found that the same local records settled the same questions in a direct script and a checked handoff. Keep the script for a single trusted service. For two services, measure whether checking the answer against a second authorized copy catches enough stale or substituted records to justify maintaining both integrations.
 
+The [refresh study](../experiments/build_refresh/RESULTS.md) found a simpler local script with two authority reads matched the checked handoff on 360 schedules. The second read mattered in the simulated withdrawals. Where independent services already maintain this discipline, measure the extra work of keeping their historical claims and current permissions aligned before adopting another protocol.
+
 ## What would justify a paid pilot
 
 Use an authorized read-only replay of one team's existing workflow. Include reruns that recovered before anyone looked, canceled permissions and reports drafted by a second service. Compare the current process, a direct lookup and the verified handoff. Track wrong releases, correct reports withheld, private fields retained, reviewer minutes and maintenance effort. Stop pursuing this workflow if a short local check meets the same requirements for less effort. The [pilot plan](pilot.md) defines proposed thresholds. The project has no measured willingness to pay from this exercise.

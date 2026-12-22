@@ -365,13 +365,17 @@ The [archive question study](experiments/build_explanation/RESULTS.md) checked 1
 
 The [answer command](docs/build-answer.md) and both language readers check one local publication relation against the original question. A SQLite worker can supply a projection from its pinned journal. Of [897 complete synthetic answers](experiments/build_answer/RESULTS.md), 672 settled the comparison. Every incomplete record and unchanged repeat poll left the question open. A direct script tied the checked handoff. The host still has to provide current authority at the time of use.
 
-## Next engineering experiments
-
 ### 67. What if the archive changes before a reviewer acts?
 
-Give the reviewer a local read-only view that distinguishes a historical answer from one still supported by the active worker journal and permission. Exercise an archive replacement, a withdrawn permission, a corrected record, an unavailable journal and an additional capture between opening and refresh. Compare a cached projection, a new host lookup and a minimal direct script. Measure extra reads and incorrect current claims. Preserve every earlier report.
+The [read-only refresh](docs/build-refresh.md) retains an accepted answer and checks the active worker journal between two permission checks. A correction can change the finding, a new grant can renew it and a withdrawal can leave the reviewer without a current answer. Python and Node.js agreed on [360 simulated display schedules](experiments/build_refresh/RESULTS.md). A two-check script matched the reader. Checking only at the start allowed 96 unsupported claims.
 
-### 68. Validate a paid pilot
+## Next engineering experiments
+
+### 68. Can two services check the live archive without sharing a database?
+
+The CLI reopens SQLite. A Node.js receiver still needs an authorized source for the journal projection. Give a separate worker a narrow read over a host-selected local channel. Bind the selected archive and generation, handle a disconnect or replacement during the read and prevent an untrusted requester from selecting a file. Compare a checked reply with direct local access and a cached projection. Count stale displays, private fields exposed, reads and time spent. Keep the exercise local with synthetic records.
+
+### 69. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
