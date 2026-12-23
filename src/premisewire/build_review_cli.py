@@ -21,8 +21,11 @@ def parse_args(parser, argv):
 
 
 _FOLLOWUP = ("plan-build-followup", "answer-build-followup")
+_REOPEN = ("bookmark-build-followup", "refresh-build-followup")
 
 BUILD_ACTIONS = {
+    "bookmark-build-followup": "accept two verified answers using current journal permissions",
+    "refresh-build-followup": "reopen a saved two-answer review under both current permissions",
     "plan-build-followup": "choose a second comparison after an uncertain build answer",
     "answer-build-followup": "check a second comparison with its own archive permission",
     "serve-build": "answer a bounded number of reads over a private local Unix socket",
@@ -61,20 +64,24 @@ def commands(parsers):
                     help=f"attest that each {side} update was a single recorded local save",
                 )
         fields = {}
-        if name in ("answer-build", "bookmark-build", "refresh-build", "serve-build", *_FOLLOWUP):
+        if name not in ("pin-build", "review-build", "explain-build"):
             fields["explanation"] = "exact packet from explain-build"
         if name in ("answer-build", "bookmark-build", *_FOLLOWUP):
             fields["grant"] = "independently trusted permission for this question and record"
             fields["record"] = "local first-publication record, opened after permission is checked"
-        if name in ("bookmark-build", "refresh-build", *_FOLLOWUP):
+        if name in ("bookmark-build", "refresh-build", *_FOLLOWUP, *_REOPEN):
             fields["previous"] = "exact answer-build packet to save or check"
-        if name == "answer-build-followup":
+        if name in ("answer-build-followup", *_REOPEN):
             fields["plan"] = "exact packet from plan-build-followup"
+        if name in _REOPEN:
+            fields["answer"] = "exact second reply from answer-build-followup"
+            fields["next-journal"] = "second worker SQLite journal, opened only for a current plan"
+        if name == "answer-build-followup":
             fields["next-grant"] = "independent permission for the planned comparison"
             fields["next-record"] = "second local publication record"
-        if name == "refresh-build":
+        if name in ("refresh-build", "refresh-build-followup"):
             fields["bookmark"] = "protected bookmark saved at acceptance"
-        if name in ("refresh-build", "serve-build"):
+        if name in ("refresh-build", "serve-build", *_REOPEN):
             fields["authority"] = "active host decision file to read before and after lookup"
             fields["journal"] = "worker SQLite journal to open read-only if permitted"
         if name == "serve-build":
@@ -100,7 +107,7 @@ def commands(parsers):
                 metavar="FILE",
                 help="independently trusted context from pin-build",
             )
-        if name not in ("pin-build", "bookmark-build", "serve-build"):
+        if name not in ("pin-build", "bookmark-build", "bookmark-build-followup", "serve-build"):
             cmd.add_argument(
                 "--verify",
                 action=_Once,
@@ -171,6 +178,12 @@ def run(args, read):
         paths.extend([args.plan, args.next_grant, args.next_record])
         if args.record == "-":
             raise WireError("the first record must be a file for the closing check")
+    if args.action in _REOPEN:
+        paths.extend([args.explanation, args.previous, args.plan, args.answer])
+        if args.action == "refresh-build-followup":
+            paths.append(args.bookmark)
+        if "-" in (args.authority, args.journal, args.next_journal):
+            raise WireError("authority and both journals must be local files")
     if args.action == "refresh-build":
         paths.extend([args.explanation, args.previous, args.bookmark])
         if "-" in (args.authority, args.journal):
@@ -201,6 +214,10 @@ def run(args, read):
         )
         if args.action == "serve-build":
             return _serve(args, read, left, right, context)
+        if args.action in _REOPEN:
+            from .build_reopen_cli import reopen
+
+            return reopen(args, read, left, right, context)
         if args.action == "refresh-build":
             from .build_refresh_cli import refresh
 

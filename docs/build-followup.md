@@ -142,3 +142,9 @@ questions](build-followup-counts.md). The
 [paired study](../experiments/build_followup/PLAN.md) describes how to
 compare this choice with taking the first available pair or reading every
 position.
+
+## Return to this review later
+
+[Save a protected bookmark](build-reopen.md) while both permissions
+are active. Reopen the review against current approvals and journals
+before displaying a saved second answer again.

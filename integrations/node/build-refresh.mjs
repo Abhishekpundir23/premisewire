@@ -62,6 +62,8 @@ function approvedPair(permit, grant) {
     encode(grant) === encode({ format: 'premisewire/build-lookup/1', ...scope, record: grant.record });
 }
 
+export { approvedPair as _approvedPair };
+
 function readAuthority(authority, report, saved) {
   if (!synchronous(authority)) throw new Error('Expected a synchronous authority reader');
   let value;

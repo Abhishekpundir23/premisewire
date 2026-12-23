@@ -215,6 +215,11 @@ function consistent(row, question, positions, desk) {
   }
 }
 
+// Reopening uses the same plan, projection and journal consistency checks.
+export {
+  choose as _chooseFollowup, readNext as _readPositions, consistent as _consistentPositions,
+};
+
 function answer(checkData, plan, first, explanation, left, right, expected, grant, lookup,
   nextGrant, nextLookup) {
   synchronous(nextLookup);

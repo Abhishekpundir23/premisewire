@@ -20,6 +20,15 @@ from .build_refresh import (
     render_build_refresh,
     verify_build_refresh,
 )
+from .build_reopen import (
+    bookmark_build_followup,
+    refresh_build_followup,
+    verify_build_followup_refresh,
+)
+from .build_reopen_journals import (
+    bookmark_build_followup_journals,
+    refresh_build_followup_journals,
+)
 from .build_review import pin_build, render_build_review, review_build, verify_build_review
 from .build_worker import answer_build_read
 from .changes import trace_changes, verify_changes
@@ -56,7 +65,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.70.0"
+__version__ = "0.71.0"
 
 __all__ = [
     "Replica",
@@ -77,6 +86,11 @@ __all__ = [
     "answer_build_followup",
     "verify_build_followup_answer",
     "read_build_followup_publications",
+    "bookmark_build_followup",
+    "refresh_build_followup",
+    "verify_build_followup_refresh",
+    "bookmark_build_followup_journals",
+    "refresh_build_followup_journals",
     "answer_build_read",
     "serve_build_worker",
     "bookmark_build_answer",

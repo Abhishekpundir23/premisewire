@@ -377,13 +377,17 @@ The [local worker](docs/build-worker.md) gave the Node.js reader the same checke
 
 The [planner](docs/build-followup.md) found one comparison that settles every complete reply in 117 of the [225 synthetic cases](experiments/build_followup/RESULTS.md) left open after the first answer. The first available question did so in 91. The selected questions required 312 new positions in total, compared with 308 for the baseline and 1,064 for both full histories. In 108 cases any one question can still leave uncertainty. Python and Node.js agreed on 900 plans and answers and each rejected 2,700 changes under stale grants. Current permissions still come from the host.
 
-## Next engineering experiments
-
 ### 70. Can a reviewer safely reopen a two-answer decision?
 
-Check both current permissions and journals before reusing an accepted second answer. Distinguish a corrected first record that changes the question from a corrected second record that changes only the result. Never consult the second archive under a superseded plan. Compare with replaying saved files and refreshing only the second answer. Measure incorrect displays, unnecessary reads, refusals and time to recheck. Include permission withdrawal, revisions during lookup and one archive serving both questions.
+The [reader](docs/build-reopen.md) checks both permissions and records, stopping before the second lookup when the first answer changes. In [672 synthetic checks](experiments/build_reopen/RESULTS.md), both runtimes returned all 96 supported second replies and withheld all 576 unsupported ones. Checking just the second record showed 336 unsupported replies. Checking both permissions with the first row cached matched the full reader outside 144 isolated first-record faults. The full reader made 1,152 journal calls versus 408 with the first row cached. The two-job SQLite check took [2.83 ms at the median](experiments/build_reopen/TIMING.md) on one Mac. Trusted host decisions remain essential.
 
-### 71. Validate a paid pilot
+## Next engineering experiments
+
+### 71. Can a small local model choose the right next step after a correction?
+
+A saved comparison can be obsolete even when the build still passes. Use fresh cases with the same visible verdict but different required next steps. Compare a short verified action menu, equivalent prose and a deterministic host script. Test at least two available local models under matched prompts, rotate the action order and report failures by kind, especially reuse of a superseded second answer and unwarranted archive reads. Separate the cost of checking evidence from model latency. Keep suggestions read-only and require the host to validate any proposed action against current evidence.
+
+### 72. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

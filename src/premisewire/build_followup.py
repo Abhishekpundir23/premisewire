@@ -158,13 +158,17 @@ def answer_build_followup(
     rows = []
     answer = _relation(_capture(next_lookup, rows), access, report["question"])
     confirm(rows[0]["first"])
+    return _reply(report, _hash(access), answer)
+
+
+def _reply(report, grant_digest, answer):
     updated = report["original"].copy()
     if answer is not None:
         updated.update(report["outcomes"][answer])
     return dict(
         format="premisewire/build-followup-answer/1",
-        plan=access["explanation"],
-        grant=_hash(access),
+        plan=_hash(report),
+        grant=grant_digest,
         answer=answer,
         updated=updated,
     )

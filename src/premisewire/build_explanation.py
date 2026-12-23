@@ -108,7 +108,10 @@ def _alternative(matching, i, j):
 
 def explain_build(left: list[dict], right: list[dict], *, expected: dict) -> dict:
     """Give a concrete reason or one lookup with conditional, unobserved outcomes."""
-    context, a, b = _authorized(left, right, expected)
+    return _explain(*_authorized(left, right, expected))
+
+
+def _explain(context, a, b):
     exact = _exact(a, b)
     result = dict(
         format="premisewire/build-explanation/1",
@@ -143,12 +146,19 @@ def verify_build_explanation(
     data: bytes, left: list[dict], right: list[dict], *, expected: dict
 ) -> dict:
     """Check the entire packet against a local recomputation, including examples."""
+    result, _, _ = _verified_views(data, left, right, expected)
+    return result
+
+
+def _verified_views(data, left, right, expected):
+    """Return the exact authorized histories used to recompute the explanation."""
     if type(data) is not bytes or len(data) > MAX_BUILD_EXPLANATION:
         raise WireError("expected a build explanation packet of at most 1 MiB")
-    result = explain_build(left, right, expected=expected)
+    context, a, b = _authorized(left, right, expected)
+    result = _explain(context, a, b)
     if canonical(result).encode() != data:
         raise WireError("build explanation differs from the checked capture histories")
-    return result
+    return result, a, b
 
 
 def _reason_text(reason):

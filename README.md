@@ -27,6 +27,30 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Check a saved review after a correction
+
+QA and release agreed on the order of two saves. Later, one desk
+corrects its record. Can a reviewer still use the earlier comparison?
+Run both scenarios from the installed checkout.
+
+```sh
+workdir=$(mktemp -d)
+python3 -m examples.build_reopen_demo "$workdir/second" --scenario corrected
+python3 -m examples.build_reopen_demo "$workdir/first" --scenario first
+```
+
+A correction to the second answer can change the result. A correction
+to the first invalidates the plan, so the reviewer stops before asking
+the second desk. See the [two-answer guide](docs/build-reopen.md) for
+the CLI, Python and Node.js interfaces.
+
+In [672 scripted checks](experiments/build_reopen/RESULTS.md), the
+reader returned all 96 supported second replies and withheld the other
+576. Checking both permissions but trusting a cached first record matched
+those display decisions outside the 144 isolated first-record faults.
+[Warm local timings](experiments/build_reopen/TIMING.md) include the
+cost of checking the first journal again.
+
 ## Decide which question to ask next
 
 QA saved Build before Unit. Release saw both checks pass between polls.
@@ -952,7 +976,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.70.0
+## Scope of v0.71.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

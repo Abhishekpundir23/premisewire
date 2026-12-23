@@ -16,6 +16,24 @@ record or prepend the reply bytes to those arguments for `verifyBuildFollowupAns
 Each call reads the first record before and after the second lookup. A missing position
 preserves uncertainty. A changed record or grant requires a fresh check.
 
+When a reviewer needs to [reopen both answers](../../docs/build-reopen.md), use
+[build-reopen.mjs](build-reopen.mjs). Start with
+`review = [replyBytes, planBytes, answerBytes, explanationBytes, left, right, expected]`.
+Supply three synchronous readers. The first, `authority()`, returns both current
+host decisions in one snapshot. The other two, `lookup(permission)` and
+`nextLookup(permission)`, check the approved journal target and read the requested
+positions. A single desk can answer both questions using one journal revision.
+
+At acceptance call `bookmarkBuildFollowup(...review, authority, lookup, nextLookup)`.
+Protect the returned bookmark separately. Later call
+`refreshBuildFollowup(...review, bookmark, authority, lookup, nextLookup)`.
+To verify a received packet, prepend its exact bytes to the refresh arguments and
+call `verifyBuildFollowupRefresh`. Each complete check samples both decisions
+before reading and after every lookup. It reads the first record, the second and
+the first again. Only `current` or `replaced` carries the checked second reply in
+`current`. A `replan` result carries a fresh first reply in `first` without reading
+the second journal. Keep all other results without a current finding.
+
 To [refresh a saved answer](../../docs/build-refresh.md), use [build-refresh.mjs](build-refresh.mjs).
 At acceptance, call `bookmarkBuildAnswer(previous, explanation, left, right, expected, grant, lookup)`.
 Keep the returned bookmark under host control alongside the original inputs.

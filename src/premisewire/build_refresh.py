@@ -86,6 +86,10 @@ def _authority(authority):
         state = authority()
     except Exception:
         raise WireError("could not establish current build authority") from None
+    return _validate_authority(state)
+
+
+def _validate_authority(state):
     state = _copy(state, MAX_BUILD_REFRESH, "build authority")
     if (
         type(state) is not dict

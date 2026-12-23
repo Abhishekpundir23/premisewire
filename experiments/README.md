@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+In the [two-answer refresh study](build_reopen/RESULTS.md), checking both live records returned all 96 supported replies and withheld all 576 unsupported ones. Checking both permissions while keeping a cached first record produced 144 unsupported displays. Live verification required more journal reads.
+
 The [second archive question study](build_followup/RESULTS.md) revisits 225 unresolved answers. Ranking the next question guaranteed resolution in 117 cases. The first available question guaranteed 91 and disclosed four fewer positions overall.
 
 In the [local worker study](build_worker/RESULTS.md), a Node.js reader matched direct Python access to SQLite on ten reviews. A cached row missed all three replacements and supplied two unsupported answers. The reader withheld its answer on three additional channel faults.
