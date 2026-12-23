@@ -27,6 +27,28 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Decide which question to ask next
+
+QA saved Build before Unit. Release saw both checks pass between polls.
+Did release save them in the same order? PremiseWire ranks the remaining
+questions, shows what each answer would establish and requires separate
+permission to check a second archive record.
+
+From the installed checkout, try two versions of the same review.
+
+```sh
+workdir=$(mktemp -d)
+python3 -m examples.build_followup_demo "$workdir/together" --scenario together
+python3 -m examples.build_followup_demo "$workdir/gap" --scenario gap
+```
+
+The first journal proves a difference. The second preserves uncertainty.
+In [225 synthetic cases](experiments/build_followup/RESULTS.md), the
+selected question settled the comparison for every complete reply in
+117 cases. Taking the first available question did so in 91. Follow the
+[guide](docs/build-followup.md) to verify the same packets in Python,
+the CLI and Node.js.
+
 ## Ask a separate worker about a correction
 
 A release worker corrects two separate saves to one joint save. The build
@@ -930,7 +952,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.69.0
+## Scope of v0.70.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

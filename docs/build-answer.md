@@ -183,3 +183,7 @@ explanation or permission as applicable.
 The [paired study](../experiments/build_answer/RESULTS.md) compares a
 local script, this handoff and a repeated poll. The direct script tied
 the handoff given the same evidence.
+
+If a complete first answer still leaves the evidence uncertain, you can
+[plan a second question](build-followup.md) before authorizing another
+read. A missing first position needs better evidence for that first check.

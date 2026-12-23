@@ -20,7 +20,11 @@ def parse_args(parser, argv):
             raise WireError(f"invalid arguments for {argv[0]}, see {argv[0]} --help") from None
 
 
+_FOLLOWUP = ("plan-build-followup", "answer-build-followup")
+
 BUILD_ACTIONS = {
+    "plan-build-followup": "choose a second comparison after an uncertain build answer",
+    "answer-build-followup": "check a second comparison with its own archive permission",
     "serve-build": "answer a bounded number of reads over a private local Unix socket",
     "pin-build": "record the trusted inputs for a comparison of two build histories",
     "review-build": "compare two build histories or verify an existing report",
@@ -57,13 +61,17 @@ def commands(parsers):
                     help=f"attest that each {side} update was a single recorded local save",
                 )
         fields = {}
-        if name in ("answer-build", "bookmark-build", "refresh-build", "serve-build"):
+        if name in ("answer-build", "bookmark-build", "refresh-build", "serve-build", *_FOLLOWUP):
             fields["explanation"] = "exact packet from explain-build"
-        if name in ("answer-build", "bookmark-build"):
+        if name in ("answer-build", "bookmark-build", *_FOLLOWUP):
             fields["grant"] = "independently trusted permission for this question and record"
             fields["record"] = "local first-publication record, opened after permission is checked"
-        if name in ("bookmark-build", "refresh-build"):
+        if name in ("bookmark-build", "refresh-build", *_FOLLOWUP):
             fields["previous"] = "exact answer-build packet to save or check"
+        if name == "answer-build-followup":
+            fields["plan"] = "exact packet from plan-build-followup"
+            fields["next-grant"] = "independent permission for the planned comparison"
+            fields["next-record"] = "second local publication record"
         if name == "refresh-build":
             fields["bookmark"] = "protected bookmark saved at acceptance"
         if name in ("refresh-build", "serve-build"):
@@ -155,10 +163,14 @@ def run(args, read):
     paths = args.left + args.right
     if not pin:
         paths.extend([args.expect, getattr(args, "verify", None)])
-    if args.action in ("answer-build", "bookmark-build"):
+    if args.action in ("answer-build", "bookmark-build", *_FOLLOWUP):
         paths.extend([args.explanation, args.grant, args.record])
-    if args.action == "bookmark-build":
+    if args.action == "bookmark-build" or args.action in _FOLLOWUP:
         paths.append(args.previous)
+    if args.action == "answer-build-followup":
+        paths.extend([args.plan, args.next_grant, args.next_record])
+        if args.record == "-":
+            raise WireError("the first record must be a file for the closing check")
     if args.action == "refresh-build":
         paths.extend([args.explanation, args.previous, args.bookmark])
         if "-" in (args.authority, args.journal):
@@ -193,7 +205,7 @@ def run(args, read):
             from .build_refresh_cli import refresh
 
             return refresh(args, read, left, right, context)
-        if args.action in ("answer-build", "bookmark-build"):
+        if args.action in ("answer-build", "bookmark-build", *_FOLLOWUP):
             return _answer(args, read, left, right, context)
         if args.action == "explain-build":
             create, verify, render = (
@@ -232,6 +244,8 @@ def _answer(args, read, left, right, context):
 
     grant = document(args.grant, "lookup grant")
     options = dict(expected=context, grant=grant, lookup=lookup)
+    if args.action in _FOLLOWUP:
+        return _followup(args, read, document, (explanation, left, right), options)
     if args.action == "bookmark-build":
         from .build_refresh import bookmark_build_answer
 
@@ -247,6 +261,77 @@ def _answer(args, read, left, right, context):
     output = canonical(result) if args.text is None else _text(result) + "\n"
     sys.stdout.buffer.write(output.encode())
     return 0
+
+
+def _followup(args, read, document, inputs, options):
+    from .build_answer import MAX_BUILD_ANSWER
+    from .build_followup import (
+        MAX_BUILD_FOLLOWUP,
+        answer_build_followup,
+        plan_build_followup,
+        verify_build_followup,
+        verify_build_followup_answer,
+    )
+
+    previous = _input(read, args.previous, MAX_BUILD_ANSWER, "previous answer")
+    inputs = (previous, *inputs)
+    create, verify = plan_build_followup, verify_build_followup
+    grants = [(args.grant, options["grant"])]
+
+    def check_grants():
+        for path, pinned in grants:
+            if path != "-" and canonical(document(path, "lookup grant")) != canonical(pinned):
+                raise WireError("lookup grant changed during follow-up")
+
+    def next_lookup():
+        check_grants()
+        record = document(args.next_record, "second publication record")
+        check_grants()
+        return record
+
+    if args.action == "answer-build-followup":
+        plan = _input(read, args.plan, MAX_BUILD_FOLLOWUP, "follow-up plan")
+        inputs = (plan, *inputs)
+        options["next_grant"] = document(args.next_grant, "second lookup grant")
+        grants.append((args.next_grant, options["next_grant"]))
+        options["next_lookup"] = next_lookup
+        create, verify = answer_build_followup, verify_build_followup_answer
+    if args.verify is None:
+        result = create(*inputs, **options)
+    else:
+        data = _input(read, args.verify, MAX_BUILD_FOLLOWUP, "follow-up packet")
+        result = verify(data, *inputs, **options)
+    check_grants()
+    output = canonical(result) if args.text is None else _followup_text(result) + "\n"
+    sys.stdout.buffer.write(output.encode())
+    return 0
+
+
+def _followup_text(result):
+    if "question" in result:
+        q = result["question"]
+        i, j = q["jobs"]
+        start, end = q["interval"]
+        positions = "one new position" if result["additional"] == 1 else "two new positions"
+        lines = [
+            f"Ask the {q['side']} desk about jobs {i} and {j} after capture {start} through capture {end}.",
+            f"This needs separate permission for {positions}.",
+        ]
+        for relation, branch in result["outcomes"].items():
+            lines.append(f"  {relation.capitalize()} → {branch['evidence']}")
+    else:
+        answer = result["answer"]
+        finding = {
+            None: "The second record is incomplete.",
+            "together": "The second record shows the jobs were saved together.",
+            "before": "The second record shows the lower-numbered job was saved first.",
+            "after": "The second record shows the higher-numbered job was saved first.",
+        }
+        state = result["updated"]["evidence"]
+        label = "the same" if state == "same" else state
+        lines = [finding[answer], f"After both checks, evidence history is {label}."]
+    lines.append("This comparison does not authorize a release.")
+    return "\n".join(lines)
 
 
 def _serve(args, read, left, right, context):

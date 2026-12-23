@@ -63,8 +63,16 @@ def read_build_publications(
     context, a, b = _authorized(left, right, expected)
     if _hash(context) != report["context"]:
         raise WireError("worker history changed before lookup")
+    history = a if question["side"] == "left" else b
+    result = _project(path, history, question, access)
+    verify_build_explanation(explanation, left, right, expected=expected)
+    if _grant(permission, digest, journal=True) != access:
+        raise WireError("journal permission changed during lookup")
+    return result
+
+
+def _project(path, history, question, access):
     side = question["side"]
-    history = a if side == "left" else b
     _, (policy, _) = _restore(history.last)
     try:
         journal = JournalStore(path, policy, side, read_only=True).read()
@@ -73,14 +81,11 @@ def read_build_publications(
     if journal.pin != access["target"]:
         raise WireError("archive differs from the independently approved journal")
     positions = _positions(history, journal, question["jobs"])
-    verify_build_explanation(explanation, left, right, expected=expected)
-    if _grant(permission, digest, journal=True) != access:
-        raise WireError("journal permission changed during lookup")
     return dict(
         format="premisewire/build-publications/1",
         archive=access["archive"],
         revision=access["revision"],
-        explanation=digest,
+        explanation=access["explanation"],
         question=question,
         first=positions,
     )

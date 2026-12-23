@@ -373,13 +373,17 @@ The [read-only refresh](docs/build-refresh.md) retains an accepted answer and ch
 
 The [local worker](docs/build-worker.md) gave the Node.js reader the same checked results as direct Python access in [ten synthetic cases](experiments/build_worker/RESULTS.md). The reader never received a database path. A guarded cache missed three corrections and showed two unsupported answers. The reader withheld its finding in all three additional channel fault tests. The two processes exchanged 2,209 bytes for the ten cases. The [paired median cost](experiments/build_worker/TIMING.md) for supported displays was 1.011 ms above direct access on one Mac. Both processes still depend on a trusted local account.
 
-## Next engineering experiments
-
 ### 69. Which disagreements need a second question?
 
-Of 897 [complete single answers](experiments/build_answer/RESULTS.md), 225 left the histories uncertain. Determine which can be settled by one more job comparison. Separate asking the other desk about the same pair from asking about a new pair. Enumerate small compatible save orders independently and include cases where two answers share a job. Compare against asking the first available question and against reading the entire history. Count settled cases, remaining uncertainty, extra positions disclosed and refusals after either record changes. Keep every question subject to its own permission.
+The [planner](docs/build-followup.md) found one comparison that settles every complete reply in 117 of the [225 synthetic cases](experiments/build_followup/RESULTS.md) left open after the first answer. The first available question did so in 91. The selected questions required 312 new positions in total, compared with 308 for the baseline and 1,064 for both full histories. In 108 cases any one question can still leave uncertainty. Python and Node.js agreed on 900 plans and answers and each rejected 2,700 changes under stale grants. Current permissions still come from the host.
 
-### 70. Validate a paid pilot
+## Next engineering experiments
+
+### 70. Can a reviewer safely reopen a two-answer decision?
+
+Check both current permissions and journals before reusing an accepted second answer. Distinguish a corrected first record that changes the question from a corrected second record that changes only the result. Never consult the second archive under a superseded plan. Compare with replaying saved files and refreshing only the second answer. Measure incorrect displays, unnecessary reads, refusals and time to recheck. Include permission withdrawal, revisions during lookup and one archive serving both questions.
+
+### 71. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
