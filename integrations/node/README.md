@@ -22,6 +22,24 @@ finding. For every other status, keep the earlier answer historical and withhold
 finding. A peer calls `verifyBuildRefresh(bytes, ...refreshArguments)` using its own
 trusted inputs and readers. This repeats the check, so an old packet may no longer verify.
 
+When a separate process owns SQLite, use the [local worker](../../docs/build-worker.md).
+In [build-worker.mjs](build-worker.mjs), `buildWorkerChannel(path, timeoutMs)` creates an
+exchange for a host-selected Unix socket. Call
+`await refreshBuildFromWorker(previous, explanation, left, right, expected, bookmark, authority, exchange)`.
+The original inputs and synchronous authority reader are the same as above.
+`await verifyBuildFromWorker(bytes, ...workerArguments)` repeats the entire check, including
+a new request if permitted. Each request carries the digest of the opening decision and a
+fresh nonce. The reader reconstructs the projection from the returned positions and checks
+its digest against the independent grant. An earlier worker response cannot answer a new request.
+
+Use an absolute path of at most 103 UTF-8 bytes under a dedicated directory owned by the
+current user with mode `0700`. Keep the directory, its ancestors and the socket under host
+control. Filesystem checks and request digests cannot authenticate a process running under
+the same account. Each exchange has a 512-byte limit in either direction and a socket
+deadline of 3,000 ms by default (1–30,000 ms). A custom exchange must enforce its own
+deadline. If the connection fails, the reader checks authority again and withholds the
+finding. Also withhold on rejected promises. Never substitute a cached answer.
+
 A [build review](../../docs/build-review.md) checks two ordered lists of GitHub captures against a trusted context. Use [the Node.js reader](build-review.mjs) to verify the exact Python report and recover the evidence history counts for one attempt.
 
 Use [gap analysis](../../docs/journal-gaps.md) to check a comparison when the event records are complete but some save boundaries are missing. The [reader](journal-gaps.mjs) computes the allowed histories locally.

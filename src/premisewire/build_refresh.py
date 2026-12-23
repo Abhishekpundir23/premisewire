@@ -81,7 +81,7 @@ def _historical(previous, report, bookmark):
     return saved
 
 
-def _active(authority, report, saved):
+def _authority(authority):
     try:
         state = authority()
     except Exception:
@@ -105,6 +105,15 @@ def _active(authority, report, saved):
     access = _grant(state["permission"], key, journal=True)
     if any(access[k] != grant[k] for k in ("archive", "revision")):
         raise WireError("archive permission and grant belong to different revisions")
+    return state
+
+
+def _active(authority, report, saved):
+    state = _authority(authority)
+    grant = state["grant"]
+    if grant is None:
+        return state
+    key = grant["explanation"]
     if state["context"] == report["context"] and (
         key != _hash(report)
         or grant["archive"] != saved["archive"]

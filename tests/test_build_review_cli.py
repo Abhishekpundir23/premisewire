@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from examples.build_answer_demo import prepare
 from examples.build_refresh_demo import create
-from premisewire import build_refresh_cli, canonical, cli
+from premisewire import build_archive, build_refresh_cli, canonical, cli
 from premisewire.github import capture_run
 
 
@@ -154,7 +154,7 @@ class BuildReviewCLITest(unittest.TestCase):
         for scenario in ("withdrawn", "recaptured"):
             _, args = self._refresh_inputs(scenario)
             with (
-                patch.object(build_refresh_cli, "_identity") as stat,
+                patch.object(build_archive, "_identity") as stat,
                 patch.object(build_refresh_cli, "read_build_publications") as lookup,
             ):
                 self.assertIsNone(json.loads(self.call(*args))["current"])

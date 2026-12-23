@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+In the [local worker study](build_worker/RESULTS.md), a Node.js reader matched direct Python access to SQLite on ten reviews. A cached row missed all three replacements and supplied two unsupported answers. The reader withheld its answer on three additional channel faults.
+
 The [refresh study](build_refresh/RESULTS.md) tested 360 displays, including replacements and withdrawals during a lookup. The checked reader and a script sampling authority twice tied on all 360.
 
 The [archive answer study](build_answer/RESULTS.md) compares an unchanged later poll with 1,794 record lookups. Complete records settled 672 of 897 scenarios. A script with the same inputs matched the two receivers.

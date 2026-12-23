@@ -5,6 +5,7 @@ from .binary import pack
 from .brief import present_acceptance
 from .build_answer import answer_build, render_build_answer, verify_build_answer
 from .build_archive import read_build_publications
+from .build_channel import serve_build_worker
 from .build_explanation import explain_build, render_build_explanation, verify_build_explanation
 from .build_refresh import (
     bookmark_build_answer,
@@ -13,6 +14,7 @@ from .build_refresh import (
     verify_build_refresh,
 )
 from .build_review import pin_build, render_build_review, review_build, verify_build_review
+from .build_worker import answer_build_read
 from .changes import trace_changes, verify_changes
 from .checkpoint import issue_checkpoint
 from .followup import check_followup
@@ -47,7 +49,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.68.0"
+__version__ = "0.69.0"
 
 __all__ = [
     "Replica",
@@ -63,6 +65,8 @@ __all__ = [
     "render_gap_analysis",
     "verify_gap_analysis",
     "read_build_publications",
+    "answer_build_read",
+    "serve_build_worker",
     "bookmark_build_answer",
     "refresh_build_answer",
     "render_build_refresh",

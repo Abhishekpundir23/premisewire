@@ -1,5 +1,7 @@
 """Project one job pair from a host-selected SQLite publication journal."""
 
+import sqlite3
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 from .build_answer import _grant
@@ -82,3 +84,35 @@ def read_build_publications(
         question=question,
         first=positions,
     )
+
+
+def _identity(path):
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+def _version(connection):
+    # data_version only compares samples on the same open connection. It
+    # also detects commits visible through SQLite's write-ahead log.
+    row = connection.execute("PRAGMA main.data_version").fetchone()
+    if not row or type(row[0]) is not int:
+        raise WireError("could not observe journal version")
+    return row[0]
+
+
+@contextmanager
+def _monitor(path):
+    """Keep one data-version connection alive through the closing permission check."""
+    identity = _identity(path)
+    uri = path.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        version = _version(db)
+
+        def confirm():
+            try:
+                if version != _version(db) or identity != _identity(path):
+                    raise WireError("journal changed during the check")
+            except (OSError, sqlite3.Error):
+                raise WireError("journal no longer available after the check") from None
+
+        yield confirm

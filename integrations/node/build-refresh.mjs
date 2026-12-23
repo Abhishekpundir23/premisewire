@@ -84,10 +84,9 @@ function readAuthority(authority, report, saved) {
   return value;
 }
 
-/** The host must check the permitted publication target at the live worker. */
-export function refreshBuildAnswer(previous, explanation, left, right, expected, bookmark,
-  authority, lookup) {
-  if (arguments.length !== 8) throw new Error('Expected a saved answer and both host readers');
+// Both readers validate the original inputs before any I/O. The async reader
+// can now ask for two positions without passing the host decision to a peer.
+export function _openBuildRefresh(previous, explanation, left, right, expected, bookmark, authority) {
   const bytes = packet(previous);
   const saved = snapshot(bookmark, LIMIT);
   const report = verifyBuildExplanation(explanation, left, right, expected);
@@ -102,32 +101,56 @@ export function refreshBuildAnswer(previous, explanation, left, right, expected,
 
   const first = readAuthority(authority, report, saved);
   unchanged();
-  let current = null, status;
-  if (first.context !== report.context) status = 'recaptured';
-  else if (first.grant === null) status = 'withdrawn';
-  else {
-    try {
-      current = answerBuild(explanation, left, right, expected, first.grant, () => {
-        if (!synchronous(lookup)) throw new Error('Expected a synchronous archive reader');
-        return lookup({ ...first.permission });
-      });
-    } catch {
-      // An unreadable or inconsistent live projection supplies no answer.
-      // Fail separately if the callback changed any original input.
+  const opening = hash(first);
+  const skip = first.context !== report.context ? 'recaptured' : !first.grant ? 'withdrawn' : null;
+
+  function finish(lookup) {
+    let current = null, status = skip;
+    if (!skip) {
+      try {
+        current = answerBuild(explanation, left, right, expected, first.grant, () => {
+          if (!synchronous(lookup)) throw new Error('Expected a synchronous archive reader');
+          return lookup({ ...first.permission });
+        });
+      } catch {
+        // An unreadable or inconsistent live projection supplies no answer.
+        // Fail separately if the callback changed any original input.
+        current = null;
+      }
+      unchanged();
+      status = !current ? 'unavailable' : hash(current) === saved.answer ? 'current' : 'replaced';
+    }
+    const last = readAuthority(authority, report, saved);
+    unchanged();
+    if (encode(first) !== encode(last)) {
+      status = 'changed';
       current = null;
     }
-    unchanged();
-    status = !current ? 'unavailable' : hash(current) === saved.answer ? 'current' : 'replaced';
+    return {
+      format: 'premisewire/build-refresh/1', bookmark: hash(saved),
+      opening, closing: hash(last), status, current,
+    };
   }
-  const last = readAuthority(authority, report, saved);
-  unchanged();
-  if (encode(first) !== encode(last)) {
-    status = 'changed';
-    current = null;
-  }
-  return {
-    format: 'premisewire/build-refresh/1', bookmark: hash(saved),
-    opening: hash(first), closing: hash(last), status, current,
+
+  return { allowed: skip === null, opening, question: report.question, finish };
+}
+
+/** The host must check the permitted publication target at the live worker. */
+export function refreshBuildAnswer(previous, explanation, left, right, expected, bookmark,
+  authority, lookup) {
+  if (arguments.length !== 8) throw new Error('Expected a saved answer and both host readers');
+  const check = _openBuildRefresh(previous, explanation, left, right, expected, bookmark, authority);
+  return check.finish(lookup);
+}
+
+// Snapshot before any callbacks and compare both copies after the new read.
+export function _expectBuildRefresh(data) {
+  const bytes = packet(data);
+  return result => {
+    if (!bytes.equals(Buffer.from(encode(result))) || !bytes.equals(packet(data))) {
+      throw new Error('Refresh differs from the local authority or archive');
+    }
+    return result;
   };
 }
 
@@ -135,11 +158,7 @@ export function refreshBuildAnswer(previous, explanation, left, right, expected,
 export function verifyBuildRefresh(data, previous, explanation, left, right, expected, bookmark,
   authority, lookup) {
   if (arguments.length !== 9) throw new Error('Expected a refresh packet and original request');
-  const bytes = packet(data);
-  const result = refreshBuildAnswer(previous, explanation, left, right, expected, bookmark,
-    authority, lookup);
-  if (!bytes.equals(Buffer.from(encode(result))) || !bytes.equals(packet(data))) {
-    throw new Error('Refresh differs from the local authority or archive');
-  }
-  return result;
+  const check = _expectBuildRefresh(data);
+  return check(refreshBuildAnswer(previous, explanation, left, right, expected, bookmark,
+    authority, lookup));
 }

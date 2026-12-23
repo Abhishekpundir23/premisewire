@@ -21,6 +21,7 @@ def parse_args(parser, argv):
 
 
 BUILD_ACTIONS = {
+    "serve-build": "answer a bounded number of reads over a private local Unix socket",
     "pin-build": "record the trusted inputs for a comparison of two build histories",
     "review-build": "compare two build histories or verify an existing report",
     "answer-build": "check an archive answer to one open explanation",
@@ -56,7 +57,7 @@ def commands(parsers):
                     help=f"attest that each {side} update was a single recorded local save",
                 )
         fields = {}
-        if name in ("answer-build", "bookmark-build", "refresh-build"):
+        if name in ("answer-build", "bookmark-build", "refresh-build", "serve-build"):
             fields["explanation"] = "exact packet from explain-build"
         if name in ("answer-build", "bookmark-build"):
             fields["grant"] = "independently trusted permission for this question and record"
@@ -65,8 +66,20 @@ def commands(parsers):
             fields["previous"] = "exact answer-build packet to save or check"
         if name == "refresh-build":
             fields["bookmark"] = "protected bookmark saved at acceptance"
+        if name in ("refresh-build", "serve-build"):
             fields["authority"] = "active host decision file to read before and after lookup"
             fields["journal"] = "worker SQLite journal to open read-only if permitted"
+        if name == "serve-build":
+            fields["channel"] = "new absolute socket path under a dedicated mode 0700 directory"
+            cmd.add_argument(
+                "--requests", type=int, action=_Once, help="accepted connections (1–256, default 1)"
+            )
+            cmd.add_argument(
+                "--timeout-ms",
+                type=int,
+                action=_Once,
+                help="idle and socket I/O deadline (1–30000, default 3000)",
+            )
         for flag, description in fields.items():
             cmd.add_argument(
                 f"--{flag}", required=True, action=_Once, metavar="FILE", help=description
@@ -79,7 +92,7 @@ def commands(parsers):
                 metavar="FILE",
                 help="independently trusted context from pin-build",
             )
-        if name not in ("pin-build", "bookmark-build"):
+        if name not in ("pin-build", "bookmark-build", "serve-build"):
             cmd.add_argument(
                 "--verify",
                 action=_Once,
@@ -150,6 +163,10 @@ def run(args, read):
         paths.extend([args.explanation, args.previous, args.bookmark])
         if "-" in (args.authority, args.journal):
             raise WireError("authority and journal must be local files")
+    if args.action == "serve-build":
+        paths.append(args.explanation)
+        if "-" in (args.authority, args.journal, args.channel):
+            raise WireError("authority, journal and channel must be local paths")
     if paths.count("-") > 1:
         raise WireError("at most one build input can use stdin")
     for files in (args.left, args.right):
@@ -170,6 +187,8 @@ def run(args, read):
         context = _json(
             _input(read, args.expect, MAX_BUILD_CONTEXT, "build context"), "build context"
         )
+        if args.action == "serve-build":
+            return _serve(args, read, left, right, context)
         if args.action == "refresh-build":
             from .build_refresh_cli import refresh
 
@@ -227,4 +246,36 @@ def _answer(args, read, left, right, context):
         result = verify_build_answer(packet, explanation, left, right, **options)
     output = canonical(result) if args.text is None else _text(result) + "\n"
     sys.stdout.buffer.write(output.encode())
+    return 0
+
+
+def _serve(args, read, left, right, context):
+    from .build_channel import serve_build_worker
+    from .build_explanation import MAX_BUILD_EXPLANATION, verify_build_explanation
+    from .build_refresh import MAX_BUILD_REFRESH
+    from .build_worker import answer_build_read
+
+    explanation = _input(read, args.explanation, MAX_BUILD_EXPLANATION, "explanation packet")
+    report = verify_build_explanation(explanation, left, right, expected=context)
+    if report["question"] is None:
+        raise WireError("this explanation has no open archive question")
+
+    def authority():
+        return _json(_input(read, args.authority, MAX_BUILD_REFRESH, "authority"), "authority")
+
+    def handler(packet):
+        return answer_build_read(
+            packet, args.journal, explanation, left, right, expected=context, authority=authority
+        )
+
+    ms = 3000 if args.timeout_ms is None else args.timeout_ms
+    if not 1 <= ms <= 30000:
+        raise WireError("expected a timeout between 1 and 30000 ms")
+    serve_build_worker(
+        args.channel,
+        handler,
+        requests=1 if args.requests is None else args.requests,
+        timeout=ms / 1000,
+        ready=lambda: print("READY", flush=True),
+    )
     return 0

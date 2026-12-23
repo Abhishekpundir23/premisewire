@@ -27,6 +27,26 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Ask a separate worker about a correction
+
+A release worker corrects two separate saves to one joint save. The build
+still passed, but the earlier agreement with QA no longer holds. See how
+a Node.js reader checks the correction, rejects the old reply and withholds
+a finding when the Python worker goes offline.
+
+From the checkout with the package installed, use macOS or Linux and
+Node.js 22 or later.
+
+```sh
+python3 -m examples.build_worker_demo
+```
+
+The [worker guide](docs/build-worker.md) covers the local socket and both
+permission checks. Only the Python worker receives a database path.
+In [ten synthetic reviews](experiments/build_worker/RESULTS.md), both
+live methods agreed. A saved copy missed three revisions and showed two
+unsupported answers. Both processes run under one trusted account.
+
 ## Reopen a saved review
 
 A release worker said it saved Unit before Build. Its corrected archive
@@ -910,7 +930,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.68.0
+## Scope of v0.69.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

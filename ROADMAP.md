@@ -369,13 +369,17 @@ The [answer command](docs/build-answer.md) and both language readers check one l
 
 The [read-only refresh](docs/build-refresh.md) retains an accepted answer and checks the active worker journal between two permission checks. A correction can change the finding, a new grant can renew it and a withdrawal can leave the reviewer without a current answer. Python and Node.js agreed on [360 simulated display schedules](experiments/build_refresh/RESULTS.md). A two-check script matched the reader. Checking only at the start allowed 96 unsupported claims.
 
-## Next engineering experiments
-
 ### 68. Can two services check the live archive without sharing a database?
 
-The CLI reopens SQLite. A Node.js receiver still needs an authorized source for the journal projection. Give a separate worker a narrow read over a host-selected local channel. Bind the selected archive and generation, handle a disconnect or replacement during the read and prevent an untrusted requester from selecting a file. Compare a checked reply with direct local access and a cached projection. Count stale displays, private fields exposed, reads and time spent. Keep the exercise local with synthetic records.
+The [local worker](docs/build-worker.md) gave the Node.js reader the same checked results as direct Python access in [ten synthetic cases](experiments/build_worker/RESULTS.md). The reader never received a database path. A guarded cache missed three corrections and showed two unsupported answers. The reader withheld its finding in all three additional channel fault tests. The two processes exchanged 2,209 bytes for the ten cases. The [paired median cost](experiments/build_worker/TIMING.md) for supported displays was 1.011 ms above direct access on one Mac. Both processes still depend on a trusted local account.
 
-### 69. Validate a paid pilot
+## Next engineering experiments
+
+### 69. Which disagreements need a second question?
+
+Of 897 [complete single answers](experiments/build_answer/RESULTS.md), 225 left the histories uncertain. Determine which can be settled by one more job comparison. Separate asking the other desk about the same pair from asking about a new pair. Enumerate small compatible save orders independently and include cases where two answers share a job. Compare against asking the first available question and against reading the entire history. Count settled cases, remaining uncertainty, extra positions disclosed and refusals after either record changes. Keep every question subject to its own permission.
+
+### 70. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
