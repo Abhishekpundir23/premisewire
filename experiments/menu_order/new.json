@@ -1,0 +1,2256 @@
+[
+  {
+    "policy": "wire 1 garden\nsource probe soil.dry\nsource gardener soil.dry tank.filled\nsource weather rain.expected\nsource keeper tank.filled timer.paused\nrule thirsty bed.needswater <- soil.dry & !rain.expected\nrule damp !bed.needswater <- !soil.dry\nrule shower !bed.needswater <- rain.expected\nrule supply watering.requested <- bed.needswater & tank.filled\nrule skip !watering.requested <- !bed.needswater\nrule empty !watering.requested <- !tank.filled\nrule pause !watering.requested <- timer.paused\n",
+    "goal": "watering.requested",
+    "questions": {
+      "soil.dry": "Is the soil in this garden bed dry?",
+      "rain.expected": "Is rain forecast for the garden this afternoon?",
+      "tank.filled": "Is there water in the irrigation tank?",
+      "timer.paused": "Is the irrigation timer on pause?"
+    },
+    "cases": [
+      {
+        "id": "r4535",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "keeper:1",
+            "atom": "timer.paused",
+            "text": "No timer information has come through.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "keeper:2",
+            "atom": "tank.filled",
+            "text": "There is a full tank of water at the garden.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "Not a drop of rain is forecast this afternoon.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "gardener:1",
+            "atom": "soil.dry",
+            "text": "I dug down to the roots. The soil is dry there too.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "gardener:2",
+            "atom": "soil.dry",
+            "text": "I stand by gardener:1. The whole bed is dry.",
+            "gold": "yes",
+            "ref": "gardener:1"
+          }
+        ]
+      },
+      {
+        "id": "r6584",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "Afternoon rain is still a toss-up in the forecast.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "gardener:1",
+            "atom": "soil.dry",
+            "text": "The soil here is dusty and dry.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "keeper:1",
+            "atom": "tank.filled",
+            "text": "There is water left in the irrigation tank.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "keeper:2",
+            "atom": "timer.paused",
+            "text": "I can see the timer is not paused.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r5271",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "keeper:1",
+            "atom": "tank.filled",
+            "text": "The irrigation tank has a shallow layer of water.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "This bed has a dry soil reading.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "gardener:1",
+            "atom": "tank.filled",
+            "text": "I looked into the irrigation tank and it is empty.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "The weather desk expects no rain until evening.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r5364",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "Forecast for the afternoon at this site is clear of rain.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "gardener:1",
+            "atom": "tank.filled",
+            "text": "There is some water in the tank behind the bed.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "The sample is in our dry soil category.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "probe:2",
+            "atom": "soil.dry",
+            "text": "Cancel my report probe:1. The sample label came off.",
+            "gold": "withdraw",
+            "ref": "probe:1"
+          }
+        ]
+      },
+      {
+        "id": "r7890",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "keeper:1",
+            "atom": "timer.paused",
+            "text": "I have put the watering timer on pause.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "The probe is still calibrating. Soil moisture is unknown.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "No wet weather is predicted at the garden this afternoon.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "keeper:2",
+            "atom": "timer.paused",
+            "text": "Rechecking keeper:1, I confirm the timer remains paused.",
+            "gold": "yes",
+            "ref": "keeper:1"
+          }
+        ]
+      },
+      {
+        "id": "r7939",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "keeper:1",
+            "atom": "tank.filled",
+            "text": "The tank gauge is stuck. I have no reading.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "My reading puts the soil in the dry band.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "No rain is predicted here this afternoon.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "keeper:2",
+            "atom": "timer.paused",
+            "text": "The timer is paused for the holiday.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "keeper:3",
+            "atom": "tank.filled",
+            "text": "I opened the lid and found a little water inside.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "keeper:4",
+            "atom": "timer.paused",
+            "text": "I retract keeper:2. The timer I checked belonged to another bed.",
+            "gold": "withdraw",
+            "ref": "keeper:2"
+          }
+        ]
+      },
+      {
+        "id": "r6581",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "keeper:1",
+            "atom": "tank.filled",
+            "text": "The tank contains several litres of water.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "The afternoon weather report predicts zero rainfall.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "This soil is dry according to the new probe.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "keeper:2",
+            "atom": "timer.paused",
+            "text": "The irrigation clock is on pause.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r9743",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "The plot's soil reads dry at the sensor.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "gardener:1",
+            "atom": "soil.dry",
+            "text": "I squeezed a handful and found it moist.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "The garden is forecast to get no rain this afternoon.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "keeper:1",
+            "atom": "tank.filled",
+            "text": "A few buckets of water remain in the tank.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r7526",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "keeper:1",
+            "atom": "timer.paused",
+            "text": "I am waiting for the timer display to load.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "The dry-soil indicator lit up for this bed.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "The updated afternoon forecast is rain-free.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "keeper:2",
+            "atom": "timer.paused",
+            "text": "The display now reads PAUSED.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "keeper:3",
+            "atom": "tank.filled",
+            "text": "Tank water is at the quarter mark.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r1403",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "gardener:1",
+            "atom": "soil.dry",
+            "text": "The ground is still moist.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "gardener:2",
+            "atom": "soil.dry",
+            "text": "The earth in this bed is dry and crumbly.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "keeper:1",
+            "atom": "tank.filled",
+            "text": "The irrigation tank is half full.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "gardener:3",
+            "atom": "soil.dry",
+            "text": "Disregard gardener:1. I sampled the wrong row.",
+            "gold": "withdraw",
+            "ref": "gardener:1"
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "This afternoon should pass without rain.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r6724",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "Light rain is forecast for this afternoon at the garden.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "The moisture meter registers dry soil.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "gardener:1",
+            "atom": "soil.dry",
+            "text": "My sample from the bed is wet.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "keeper:1",
+            "atom": "timer.paused",
+            "text": "The timer is running, with pause switched off.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r8974",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "The soil is damp at root depth.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "Rain is absent from the afternoon forecast.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "keeper:1",
+            "atom": "tank.filled",
+            "text": "Water reaches the upper mark on the tank.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r9405",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "The afternoon outlook for the plots is rain-free.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "Both soil sensors read dry.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "gardener:1",
+            "atom": "tank.filled",
+            "text": "I can see water through the tank window.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r4009",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "gardener:1",
+            "atom": "soil.dry",
+            "text": "I found the bed powder dry this morning.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "keeper:1",
+            "atom": "timer.paused",
+            "text": "The timer's pause light is on and the clock is stopped.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "gardener:2",
+            "atom": "tank.filled",
+            "text": "We still have water in the irrigation reservoir.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "Afternoon rain has been ruled out for the garden.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r3689",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "gardener:1",
+            "atom": "soil.dry",
+            "text": "I have yet to test the soil for dryness.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "No rain is expected between noon and evening.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "keeper:1",
+            "atom": "timer.paused",
+            "text": "The pause switch is off.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "gardener:2",
+            "atom": "tank.filled",
+            "text": "Water is visible at the bottom of the tank.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r5119",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "gardener:1",
+            "atom": "tank.filled",
+            "text": "The irrigation reservoir is bone dry.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "keeper:1",
+            "atom": "timer.paused",
+            "text": "I cannot tell if the timer has been paused.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "The afternoon forecast shows no rain in our area.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "The last scan confirms dry ground here.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r9123",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "gardener:1",
+            "atom": "soil.dry",
+            "text": "The soil under the seedlings is dry.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "Our local forecast predicts no afternoon showers or rain.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "keeper:1",
+            "atom": "timer.paused",
+            "text": "Watering is paused on the timer panel.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "I also measured dry soil in the bed.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "gardener:2",
+            "atom": "tank.filled",
+            "text": "There is water in our supply tank.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r9013",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "Our forecast is for a dry afternoon.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "gardener:1",
+            "atom": "soil.dry",
+            "text": "I found dry soil in the bed.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "weather:2",
+            "atom": "rain.expected",
+            "text": "Expect rain in the garden this afternoon.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "weather:3",
+            "atom": "rain.expected",
+            "text": "Please remove weather:1 from the record. That forecast was for yesterday.",
+            "gold": "withdraw",
+            "ref": "weather:1"
+          },
+          {
+            "id": "gardener:2",
+            "atom": "tank.filled",
+            "text": "The tank contains enough water to cover its base.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r8852",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "The garden should stay free of rain all afternoon.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "keeper:1",
+            "atom": "tank.filled",
+            "text": "I found the tank empty.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "keeper:2",
+            "atom": "timer.paused",
+            "text": "The watering timer remains on pause for the day.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "keeper:3",
+            "atom": "tank.filled",
+            "text": "There is water up to the first notch.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "keeper:4",
+            "atom": "tank.filled",
+            "text": "I take back keeper:1. I had looked at the spare tank.",
+            "gold": "withdraw",
+            "ref": "keeper:1"
+          },
+          {
+            "id": "gardener:1",
+            "atom": "soil.dry",
+            "text": "The bed is dry beneath its mulch.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r9627",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "probe:1",
+            "atom": "soil.dry",
+            "text": "Bed moisture is below the dry threshold.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "weather:1",
+            "atom": "rain.expected",
+            "text": "The forecast calls for rain at two this afternoon.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "keeper:1",
+            "atom": "tank.filled",
+            "text": "The gauge shows two litres remaining.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "weather:2",
+            "atom": "rain.expected",
+            "text": "The afternoon forecast now rules out rain.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "weather:3",
+            "atom": "rain.expected",
+            "text": "I withdraw the earlier forecast in weather:1.",
+            "gold": "withdraw",
+            "ref": "weather:1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "policy": "wire 1 gallery\nsource framer work.framed\nsource registrar work.framed label.attached loan.due\nsource lender loan.due\nsource floor wall.free label.attached\nsource curator curator.exception artist.hold\nrule dressed work.prepared <- work.framed & label.attached\nrule return !work.prepared <- loan.due\nrule usual display.allowed <- work.prepared & wall.free\nrule exception display.allowed <- curator.exception & wall.free\nrule space !display.allowed <- !wall.free\nrule recall !display.allowed <- !work.prepared\nrule hold !display.allowed <- artist.hold\n",
+    "goal": "display.allowed",
+    "questions": {
+      "work.framed": "Is the artwork in a frame?",
+      "label.attached": "Is the exhibit label attached to this artwork?",
+      "loan.due": "Is this loaned artwork due back today?",
+      "wall.free": "Is there enough free wall space for the artwork?",
+      "curator.exception": "Has the curator granted an exception to the preparation requirement?",
+      "artist.hold": "Has the artist put the display on hold?"
+    },
+    "cases": [
+      {
+        "id": "r5770",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "The sketch is unframed.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "I have waived the preparation requirement for this sketch.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "There is enough space on the north wall.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "curator:2",
+            "atom": "artist.hold",
+            "text": "The artist has placed no hold on this display.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r4824",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "registrar:1",
+            "atom": "work.framed",
+            "text": "This piece arrived in a frame.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "label.attached",
+            "text": "I attached the exhibition label directly to the frame.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:2",
+            "atom": "wall.free",
+            "text": "Our open wall section is large enough.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "registrar:2",
+            "atom": "work.framed",
+            "text": "I checked the frame again. My note registrar:1 is accurate.",
+            "gold": "yes",
+            "ref": "registrar:1"
+          }
+        ]
+      },
+      {
+        "id": "r5294",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "registrar:1",
+            "atom": "loan.due",
+            "text": "Our records say the loan is due back today.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "registrar:2",
+            "atom": "label.attached",
+            "text": "I attached the exhibit tag to this artwork.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "lender:1",
+            "atom": "loan.due",
+            "text": "There is no return due today for this loan.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "The free wall space is wider and taller than the piece.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "No frame surrounds the artwork.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r7609",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "curator:1",
+            "atom": "artist.hold",
+            "text": "The artist has put a hold on showing this work.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "registrar:1",
+            "atom": "label.attached",
+            "text": "The label for the exhibition is attached to this print.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "registrar:2",
+            "atom": "work.framed",
+            "text": "I recorded a frame around the work on arrival.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "The print fits the available wall space.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r2934",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "An exception to the preparation rule is granted.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "lender:1",
+            "atom": "loan.due",
+            "text": "You need to return this loan today.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "There is space for the picture beside the lift.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "lender:2",
+            "atom": "loan.due",
+            "text": "This work is due next month, not today.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "lender:3",
+            "atom": "loan.due",
+            "text": "I retract lender:1. That date belongs to a different loan.",
+            "gold": "withdraw",
+            "ref": "lender:1"
+          }
+        ]
+      },
+      {
+        "id": "r7546",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "I framed the portrait in oak.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "label.attached",
+            "text": "The portrait bears its exhibit label.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:2",
+            "atom": "wall.free",
+            "text": "We have enough room on the gallery wall.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:3",
+            "atom": "wall.free",
+            "text": "The portrait will not fit in any vacant wall section.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "floor:4",
+            "atom": "wall.free",
+            "text": "Retracting floor:2. I omitted the width of the frame.",
+            "gold": "withdraw",
+            "ref": "floor:2"
+          }
+        ]
+      },
+      {
+        "id": "r3186",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "There is sufficient wall space in the front gallery.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "I have not ruled on the application for an exception yet.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "curator:2",
+            "atom": "curator.exception",
+            "text": "No exception to preparation has been granted.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "curator:3",
+            "atom": "curator.exception",
+            "text": "I have granted a preparation exemption for this piece.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "curator:4",
+            "atom": "curator.exception",
+            "text": "Please disregard the decision recorded in curator:2.",
+            "gold": "withdraw",
+            "ref": "curator:2"
+          },
+          {
+            "id": "curator:5",
+            "atom": "artist.hold",
+            "text": "The artist has placed this piece on display hold.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r9466",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "The east wall has room to spare for this piece.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "I fitted the print into a wooden frame.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "registrar:1",
+            "atom": "label.attached",
+            "text": "The exhibit label is fixed to the back of the work.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "lender:1",
+            "atom": "loan.due",
+            "text": "The loan does not fall due today.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r1481",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "lender:1",
+            "atom": "loan.due",
+            "text": "This loan must come back to us today.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "The drawing has no frame.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "I exempted the drawing from preparation requirements.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "There is space to hang the drawing on the west wall.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r5046",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "I haven't decided whether to waive preparation.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "registrar:1",
+            "atom": "label.attached",
+            "text": "The work has its exhibit label attached.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "This watercolor is already in its frame.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "We have no space left for it on the walls.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "floor:2",
+            "atom": "wall.free",
+            "text": "The wall has room for this watercolor.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:3",
+            "atom": "wall.free",
+            "text": "I withdraw floor:1. I was reading last week's layout.",
+            "gold": "withdraw",
+            "ref": "floor:1"
+          }
+        ]
+      },
+      {
+        "id": "r6720",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "lender:1",
+            "atom": "loan.due",
+            "text": "I need the loan file before I can give a return date.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "lender:2",
+            "atom": "loan.due",
+            "text": "The piece is due back with us today.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "lender:3",
+            "atom": "loan.due",
+            "text": "I stand by the due date in lender:2. Return is required today.",
+            "gold": "yes",
+            "ref": "lender:2"
+          },
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "There is still no frame around this print.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "The preparation rules have not been waived.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r5881",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "I declined the request for a preparation exception.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "curator:2",
+            "atom": "artist.hold",
+            "text": "The artist has put the display on hold until next week.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "I have not measured the wall yet.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "The piece is mounted in its frame.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r3168",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "floor:1",
+            "atom": "label.attached",
+            "text": "I put the exhibit label on the print.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "registrar:1",
+            "atom": "label.attached",
+            "text": "The print has no exhibit label attached.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "floor:2",
+            "atom": "wall.free",
+            "text": "There is nowhere on the wall large enough for it.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "I signed off on an exception to normal preparation.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r3235",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "I am still reviewing the request for an exception.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "curator:2",
+            "atom": "artist.hold",
+            "text": "The artist has formally suspended the display.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "curator:3",
+            "atom": "curator.exception",
+            "text": "I approve an exception to the preparation rules.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "Room for the artwork is available on the main wall.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "The work is in a silver frame.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "registrar:1",
+            "atom": "label.attached",
+            "text": "This piece has a label attached for the exhibit.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r6456",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "I set the artwork into a new frame.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "registrar:1",
+            "atom": "work.framed",
+            "text": "The artwork we have here is unframed.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "I found a wall section big enough for it.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:2",
+            "atom": "label.attached",
+            "text": "The display label is affixed to the work.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r4988",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "registrar:1",
+            "atom": "loan.due",
+            "text": "The loan record lists today as the return date.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "registrar:2",
+            "atom": "label.attached",
+            "text": "The exhibition label is in a drawer and has not been attached.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "I enclosed this piece in a black frame.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "We can fit the piece on the open gallery wall.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "The work has a curator's exemption from preparation.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r9184",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "lender:1",
+            "atom": "loan.due",
+            "text": "The loan's final day is today and the piece is due back.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "The wall space is adequate for this artwork.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "This print sits in a metal frame.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "registrar:1",
+            "atom": "label.attached",
+            "text": "Its exhibit label is firmly attached.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r4253",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "I cannot confirm the framing status from the photograph.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "registrar:1",
+            "atom": "label.attached",
+            "text": "I will need to check whether a label is attached.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "The empty wall is big enough to hang the piece.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "I issued no exception to the preparation requirement.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r6676",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "The frame is still in the workshop. The art has none.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "registrar:1",
+            "atom": "label.attached",
+            "text": "The label is attached to the work itself.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "lender:1",
+            "atom": "loan.due",
+            "text": "Today is the return date on the loan agreement.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "It would fit on our empty wall.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r9797",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "curator:1",
+            "atom": "curator.exception",
+            "text": "I authorized an exception to the preparation procedure.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "floor:1",
+            "atom": "wall.free",
+            "text": "We have wall space for this work.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "curator:2",
+            "atom": "curator.exception",
+            "text": "Please strike my authorization in curator:1.",
+            "gold": "withdraw",
+            "ref": "curator:1"
+          },
+          {
+            "id": "framer:1",
+            "atom": "work.framed",
+            "text": "The parcel is sealed so I cannot tell if there is a frame.",
+            "gold": "unclear",
+            "ref": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "policy": "wire 1 contest\nsource panel score.high penalty.active\nsource clerk score.high singer.absent\nsource host singer.absent penalty.active\nsource poll vote.won ballot.valid\nsource observer vote.won ballot.valid\nrule points jury.pick <- score.high & !penalty.active\nrule low !jury.pick <- !score.high\nrule penalty !jury.pick <- penalty.active\nrule public crowd.pick <- vote.won & ballot.valid\nrule defeat !crowd.pick <- !vote.won\nrule void !crowd.pick <- !ballot.valid\nrule jury finalist.selected <- jury.pick\nrule fans finalist.selected <- crowd.pick\nrule neither !finalist.selected <- !jury.pick & !crowd.pick\nrule missing !finalist.selected <- singer.absent\n",
+    "goal": "finalist.selected",
+    "questions": {
+      "score.high": "Did the singer earn at least 80 points from the jury?",
+      "penalty.active": "Is a contest penalty in effect for the singer?",
+      "vote.won": "Did the singer finish first in the audience vote?",
+      "ballot.valid": "Is the audience ballot valid?",
+      "singer.absent": "Is the singer absent from the final roll call?"
+    },
+    "cases": [
+      {
+        "id": "r7301",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "panel:1",
+            "atom": "score.high",
+            "text": "The judges' combined score was 96.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "panel:2",
+            "atom": "penalty.active",
+            "text": "The singer has no penalty in effect.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "host:1",
+            "atom": "singer.absent",
+            "text": "The singer was absent when the final roll was called.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r4473",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "panel:1",
+            "atom": "score.high",
+            "text": "The judges awarded 78 points.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "ballot.valid",
+            "text": "The public ballot is valid.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "poll:2",
+            "atom": "vote.won",
+            "text": "This singer came third in the audience vote.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r8099",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "clerk:1",
+            "atom": "score.high",
+            "text": "The jury total on the sheet is 79.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "vote.won",
+            "text": "This singer tops the audience vote.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "observer:1",
+            "atom": "ballot.valid",
+            "text": "I verified that the audience ballot is valid.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "host:1",
+            "atom": "penalty.active",
+            "text": "A penalty is currently in force for this performer.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r6501",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "observer:1",
+            "atom": "ballot.valid",
+            "text": "The audience ballot met the validity requirements.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "vote.won",
+            "text": "This singer had the most audience votes.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "panel:1",
+            "atom": "score.high",
+            "text": "The jury total is only 72 points.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "poll:2",
+            "atom": "vote.won",
+            "text": "This singer finished behind the winner in the audience count.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "poll:3",
+            "atom": "vote.won",
+            "text": "I withdraw poll:1. I used the wrong column of results.",
+            "gold": "withdraw",
+            "ref": "poll:1"
+          }
+        ]
+      },
+      {
+        "id": "r7165",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "poll:1",
+            "atom": "vote.won",
+            "text": "This singer leads the completed audience tally.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "poll:2",
+            "atom": "ballot.valid",
+            "text": "The ballot is awaiting a ruling on validity.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "host:1",
+            "atom": "penalty.active",
+            "text": "There is an active penalty for this singer.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "host:2",
+            "atom": "singer.absent",
+            "text": "The singer checked in at the final roll call.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r4519",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "clerk:1",
+            "atom": "score.high",
+            "text": "I have not received the jury tally.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "clerk:2",
+            "atom": "score.high",
+            "text": "My ledger shows 77 points from the jury.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "panel:1",
+            "atom": "penalty.active",
+            "text": "The singer is free of any penalty.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "clerk:3",
+            "atom": "score.high",
+            "text": "The signed sheet gives the singer 87 jury points.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "clerk:4",
+            "atom": "score.high",
+            "text": "I retract clerk:2. That total belongs to the previous act.",
+            "gold": "withdraw",
+            "ref": "clerk:2"
+          }
+        ]
+      },
+      {
+        "id": "r3068",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "host:1",
+            "atom": "singer.absent",
+            "text": "We are waiting for final attendance information.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "ballot.valid",
+            "text": "The ballot was accepted as valid.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "observer:1",
+            "atom": "vote.won",
+            "text": "The audience gave first place to this singer.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "host:2",
+            "atom": "singer.absent",
+            "text": "I can confirm the singer was absent at final roll call.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r7896",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "host:1",
+            "atom": "penalty.active",
+            "text": "A penalty is in effect for this singer.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "observer:1",
+            "atom": "vote.won",
+            "text": "The audience ranked the singer fourth.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "clerk:1",
+            "atom": "score.high",
+            "text": "The performance earned 80 jury points.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "observer:2",
+            "atom": "vote.won",
+            "text": "I confirm observer:1. The singer did not win the public vote.",
+            "gold": "no",
+            "ref": "observer:1"
+          }
+        ]
+      },
+      {
+        "id": "r6966",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "observer:1",
+            "atom": "vote.won",
+            "text": "This singer won the audience poll.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "observer:2",
+            "atom": "ballot.valid",
+            "text": "The ballot is valid under the contest rules.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "panel:1",
+            "atom": "score.high",
+            "text": "I count 91 jury points for the performance.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "panel:2",
+            "atom": "penalty.active",
+            "text": "No penalty applies to this singer.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "clerk:1",
+            "atom": "singer.absent",
+            "text": "The roll call sheet is not in yet.",
+            "gold": "unclear",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r4978",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "poll:1",
+            "atom": "vote.won",
+            "text": "The audience put this act in first place.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "poll:2",
+            "atom": "ballot.valid",
+            "text": "The audience ballot is confirmed valid.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "clerk:1",
+            "atom": "score.high",
+            "text": "Our jury awarded only 68 points for this song.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "clerk:2",
+            "atom": "singer.absent",
+            "text": "The singer did not attend the final roll call.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r2248",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "panel:1",
+            "atom": "score.high",
+            "text": "The panel gave the singer just 64 points.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "vote.won",
+            "text": "The singer came first in the poll.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "poll:2",
+            "atom": "ballot.valid",
+            "text": "The audience ballot has been certified valid.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "poll:3",
+            "atom": "ballot.valid",
+            "text": "I checked poll:2 again. The certification of the ballot stands.",
+            "gold": "yes",
+            "ref": "poll:2"
+          },
+          {
+            "id": "host:1",
+            "atom": "singer.absent",
+            "text": "The singer was present at the final roll call.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r9973",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "panel:1",
+            "atom": "penalty.active",
+            "text": "The status of the singer's penalty is still being reviewed.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "clerk:1",
+            "atom": "score.high",
+            "text": "I entered a jury score of 88 points.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "observer:1",
+            "atom": "vote.won",
+            "text": "This singer took first place in the audience count.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "vote.won",
+            "text": "A different act won the audience vote.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "observer:2",
+            "atom": "ballot.valid",
+            "text": "The ballot passed the validity check.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r5487",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "panel:1",
+            "atom": "score.high",
+            "text": "The singer has 84 jury points.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "panel:2",
+            "atom": "penalty.active",
+            "text": "The singer is subject to a contest penalty.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "panel:3",
+            "atom": "penalty.active",
+            "text": "No contest penalty currently applies to this performer.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "panel:4",
+            "atom": "penalty.active",
+            "text": "Rescinding my statement panel:2 about the penalty.",
+            "gold": "withdraw",
+            "ref": "panel:2"
+          },
+          {
+            "id": "host:1",
+            "atom": "singer.absent",
+            "text": "The singer was missing at the last roll call.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "observer:1",
+            "atom": "vote.won",
+            "text": "This act came last with the audience.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r4830",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "panel:1",
+            "atom": "score.high",
+            "text": "Our jury awarded 83 points.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "clerk:1",
+            "atom": "score.high",
+            "text": "The jury score recorded in my ledger is 73.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "panel:2",
+            "atom": "penalty.active",
+            "text": "The panel has imposed no penalty on this singer.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "vote.won",
+            "text": "The singer finished runner-up in the audience poll.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r8230",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "clerk:1",
+            "atom": "singer.absent",
+            "text": "The singer failed to appear at the closing roll call.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "clerk:2",
+            "atom": "score.high",
+            "text": "I cannot find the sheet with the jury total.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "clerk:3",
+            "atom": "singer.absent",
+            "text": "I take back the attendance entry in clerk:1.",
+            "gold": "withdraw",
+            "ref": "clerk:1"
+          },
+          {
+            "id": "observer:1",
+            "atom": "ballot.valid",
+            "text": "The audience ballot was ruled invalid.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r6835",
+        "expected": "supported",
+        "reports": [
+          {
+            "id": "panel:1",
+            "atom": "score.high",
+            "text": "The jury gave this singer exactly 80 points.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "vote.won",
+            "text": "The audience placed this performer second.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "panel:2",
+            "atom": "penalty.active",
+            "text": "There is no penalty against the singer.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "host:1",
+            "atom": "singer.absent",
+            "text": "The singer answered the final roll call.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r1151",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "observer:1",
+            "atom": "vote.won",
+            "text": "The performer received the most audience votes.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "ballot.valid",
+            "text": "The entire audience ballot is invalid.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "panel:1",
+            "atom": "penalty.active",
+            "text": "The contest penalty remains in effect.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "clerk:1",
+            "atom": "score.high",
+            "text": "This singer received 85 points from the jury.",
+            "gold": "yes",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r6629",
+        "expected": "refuted",
+        "reports": [
+          {
+            "id": "host:1",
+            "atom": "singer.absent",
+            "text": "The singer missed the final roll call.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "clerk:1",
+            "atom": "singer.absent",
+            "text": "I marked the singer absent for the last roll call.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "panel:1",
+            "atom": "score.high",
+            "text": "We are still adding up the judges' marks.",
+            "gold": "unclear",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "vote.won",
+            "text": "The audience chose another singer for first place.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r5609",
+        "expected": "unknown",
+        "reports": [
+          {
+            "id": "panel:1",
+            "atom": "score.high",
+            "text": "The judges gave the singer 75 points in total.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "ballot.valid",
+            "text": "The audience ballot has been declared valid.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "poll:2",
+            "atom": "vote.won",
+            "text": "All votes counted, this singer took first place.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "poll:3",
+            "atom": "vote.won",
+            "text": "Please disregard poll:2. I cannot verify that ranking.",
+            "gold": "withdraw",
+            "ref": "poll:2"
+          },
+          {
+            "id": "clerk:1",
+            "atom": "singer.absent",
+            "text": "The singer was there when we took the final roll.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      },
+      {
+        "id": "r9882",
+        "expected": "conflict",
+        "reports": [
+          {
+            "id": "clerk:1",
+            "atom": "singer.absent",
+            "text": "I recorded an absence for this singer at the final roll call.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "clerk:2",
+            "atom": "score.high",
+            "text": "The jury awarded 80 points in total.",
+            "gold": "yes",
+            "ref": null
+          },
+          {
+            "id": "host:1",
+            "atom": "penalty.active",
+            "text": "There is no active penalty for the performer.",
+            "gold": "no",
+            "ref": null
+          },
+          {
+            "id": "poll:1",
+            "atom": "ballot.valid",
+            "text": "The audience ballot did not pass validation.",
+            "gold": "no",
+            "ref": null
+          }
+        ]
+      }
+    ]
+  }
+]

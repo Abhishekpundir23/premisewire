@@ -1001,4 +1001,4 @@ A host must authenticate senders, enforce access, select the right session and h
 
 Run the suite with `PYTHONPATH=src python3 -m unittest discover -s tests -v`. Node.js 22+ enables the cross-runtime tests. Continuous integration builds and tests an installed wheel on Python 3.11–3.14.
 
-Private project. No public distribution license has been granted.
+Available for research review. No public distribution license has been granted.
