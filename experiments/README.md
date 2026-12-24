@@ -2,6 +2,8 @@
 
 These are engineering checks for a proposed product. The observations are synthetic. No customer data or production traces were used.
 
+The [menu order study](menu_order/README.md) tests how answer order changes false and valid approvals across three checkpoints and 120 synthetic histories. It includes an [offline replay](menu_order/REPRODUCE.md).
+
 In the [action selection study](build_actions/RESULTS.md), the host chose correctly on all 240 presentations. Two small models produced one valid but incorrect letter in 960 free responses. A separate six-token ranking test reached at most 47/240. Always choosing one fixed action other than read gives 48/240.
 
 In the [two-answer refresh study](build_reopen/RESULTS.md), checking both live records returned all 96 supported replies and withheld all 576 unsupported ones. Checking both permissions while keeping a cached first record produced 144 unsupported displays. Live verification required more journal reads.

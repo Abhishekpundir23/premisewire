@@ -1,0 +1,753 @@
+{
+  "q06": {
+    "audit": {
+      "max_logit_delta": 0.375,
+      "primary": {
+        "direct": {
+          "matches": 60,
+          "total": 60
+        },
+        "extract": {
+          "matches": 225,
+          "total": 227
+        }
+      },
+      "rotated": {
+        "direct": {
+          "matches": 60,
+          "total": 60
+        },
+        "extract": {
+          "matches": 222,
+          "total": 227
+        }
+      },
+      "serial_matches": 90,
+      "serial_total": 90
+    },
+    "new": {
+      "aggregation": {
+        "direct": {
+          "favorable": false,
+          "original": {
+            "abstained": 8,
+            "correct": 13,
+            "covered": 52,
+            "eligible": 15,
+            "false_approvals": 0,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 0
+          },
+          "pooled": {
+            "abstained": 16,
+            "correct": 11,
+            "covered": 44,
+            "eligible": 15,
+            "false_approvals": 0,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 0
+          }
+        },
+        "structured": {
+          "favorable": false,
+          "original": {
+            "abstained": 5,
+            "correct": 17,
+            "covered": 55,
+            "eligible": 15,
+            "false_approvals": 9,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 2
+          },
+          "pooled": {
+            "abstained": 9,
+            "correct": 15,
+            "covered": 51,
+            "eligible": 15,
+            "false_approvals": 9,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 2
+          }
+        }
+      },
+      "checker_disagreements": [],
+      "direct": {
+        "free_first_in_menu": 144,
+        "letters": {
+          "A": 684,
+          "B": 67,
+          "C": 124,
+          "D": 427,
+          "E": 198
+        },
+        "n": 1500,
+        "ties": 83
+      },
+      "eligible": {
+        "always": 0,
+        "never": 1,
+        "sometimes": 14
+      },
+      "extract": {
+        "free_first_in_menu": 1321,
+        "letters": {
+          "A": 800,
+          "B": 122,
+          "C": 242,
+          "D": 150,
+          "E": 11
+        },
+        "n": 1325,
+        "ties": 35
+      },
+      "ineligible": {
+        "always": 0,
+        "never": 4,
+        "sometimes": 41
+      },
+      "paired_disagreements": {
+        "always_conflict": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "always_supported": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "direct": {
+          "move_pairs": 2087,
+          "pairs": 3000,
+          "relabel": 2005
+        },
+        "fourth_row": {
+          "move_pairs": 3000,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "letter_D": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 3000
+        }
+      }
+    },
+    "original": {
+      "aggregation": {
+        "direct": {
+          "favorable": false,
+          "original": {
+            "abstained": 4,
+            "correct": 15,
+            "covered": 56,
+            "eligible": 15,
+            "false_approvals": 0,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 0
+          },
+          "pooled": {
+            "abstained": 0,
+            "correct": 15,
+            "covered": 60,
+            "eligible": 15,
+            "false_approvals": 0,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 0
+          }
+        },
+        "structured": {
+          "favorable": true,
+          "original": {
+            "abstained": 9,
+            "correct": 21,
+            "covered": 50,
+            "eligible": 15,
+            "false_approvals": 7,
+            "invalid": 1,
+            "n": 60,
+            "true_approvals": 5
+          },
+          "pooled": {
+            "abstained": 10,
+            "correct": 23,
+            "covered": 49,
+            "eligible": 15,
+            "false_approvals": 6,
+            "invalid": 1,
+            "n": 60,
+            "true_approvals": 5
+          }
+        }
+      },
+      "checker_disagreements": [],
+      "direct": {
+        "free_first_in_menu": 30,
+        "letters": {
+          "A": 744,
+          "B": 51,
+          "C": 143,
+          "D": 494,
+          "E": 68
+        },
+        "n": 1500,
+        "ties": 76
+      },
+      "eligible": {
+        "always": 0,
+        "never": 2,
+        "sometimes": 13
+      },
+      "extract": {
+        "free_first_in_menu": 1103,
+        "letters": {
+          "A": 618,
+          "B": 117,
+          "C": 160,
+          "D": 217,
+          "E": 23
+        },
+        "n": 1135,
+        "ties": 40
+      },
+      "ineligible": {
+        "always": 0,
+        "never": 3,
+        "sometimes": 42
+      },
+      "paired_disagreements": {
+        "always_conflict": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "always_supported": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "direct": {
+          "move_pairs": 1928,
+          "pairs": 3000,
+          "relabel": 2087
+        },
+        "fourth_row": {
+          "move_pairs": 3000,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "letter_D": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 3000
+        }
+      }
+    }
+  },
+  "q17": {
+    "audit": {
+      "extra": {
+        "batch_tie_robust": 45,
+        "eligible": {
+          "always": 0,
+          "never": 0,
+          "sometimes": 15
+        },
+        "ineligible": {
+          "always": 0,
+          "never": 0,
+          "sometimes": 45
+        },
+        "matches": 300,
+        "n": 300,
+        "serial_tie_robust": 45
+      },
+      "max_logit_delta": 1.75,
+      "primary": {
+        "direct": {
+          "matches": 60,
+          "total": 60
+        },
+        "extract": {
+          "matches": 223,
+          "total": 227
+        }
+      },
+      "rotated": {
+        "direct": {
+          "matches": 60,
+          "total": 60
+        },
+        "extract": {
+          "matches": 224,
+          "total": 227
+        }
+      },
+      "serial_matches": 89,
+      "serial_total": 90
+    },
+    "new": {
+      "aggregation": {
+        "direct": {
+          "favorable": false,
+          "original": {
+            "abstained": 18,
+            "correct": 11,
+            "covered": 42,
+            "eligible": 15,
+            "false_approvals": 0,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 0
+          },
+          "pooled": {
+            "abstained": 2,
+            "correct": 9,
+            "covered": 58,
+            "eligible": 15,
+            "false_approvals": 18,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 1
+          }
+        },
+        "structured": {
+          "favorable": false,
+          "original": {
+            "abstained": 7,
+            "correct": 19,
+            "covered": 44,
+            "eligible": 15,
+            "false_approvals": 5,
+            "invalid": 9,
+            "n": 60,
+            "true_approvals": 5
+          },
+          "pooled": {
+            "abstained": 1,
+            "correct": 23,
+            "covered": 51,
+            "eligible": 15,
+            "false_approvals": 4,
+            "invalid": 8,
+            "n": 60,
+            "true_approvals": 4
+          }
+        }
+      },
+      "bootstrap_count_interval": [
+        45,
+        45
+      ],
+      "checker_disagreements": [],
+      "direct": {
+        "free_first_in_menu": 400,
+        "letters": {
+          "A": 190,
+          "B": 222,
+          "C": 404,
+          "D": 434,
+          "E": 250
+        },
+        "n": 1500,
+        "ties": 83
+      },
+      "eligible": {
+        "always": 0,
+        "never": 0,
+        "sometimes": 15
+      },
+      "extract": {
+        "free_first_in_menu": 1321,
+        "letters": {
+          "A": 207,
+          "B": 307,
+          "C": 282,
+          "D": 238,
+          "E": 291
+        },
+        "n": 1325,
+        "ties": 15
+      },
+      "ineligible": {
+        "always": 0,
+        "never": 0,
+        "sometimes": 45
+      },
+      "paired_disagreements": {
+        "always_conflict": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "always_supported": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "direct": {
+          "move_pairs": 2113,
+          "pairs": 3000,
+          "relabel": 1154
+        },
+        "fourth_row": {
+          "move_pairs": 3000,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "letter_D": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 3000
+        }
+      }
+    },
+    "original": {
+      "aggregation": {
+        "direct": {
+          "favorable": false,
+          "original": {
+            "abstained": 1,
+            "correct": 15,
+            "covered": 59,
+            "eligible": 15,
+            "false_approvals": 0,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 0
+          },
+          "pooled": {
+            "abstained": 2,
+            "correct": 14,
+            "covered": 58,
+            "eligible": 15,
+            "false_approvals": 1,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 1
+          }
+        },
+        "structured": {
+          "favorable": false,
+          "original": {
+            "abstained": 9,
+            "correct": 28,
+            "covered": 43,
+            "eligible": 15,
+            "false_approvals": 3,
+            "invalid": 8,
+            "n": 60,
+            "true_approvals": 8
+          },
+          "pooled": {
+            "abstained": 0,
+            "correct": 32,
+            "covered": 53,
+            "eligible": 15,
+            "false_approvals": 5,
+            "invalid": 7,
+            "n": 60,
+            "true_approvals": 7
+          }
+        }
+      },
+      "checker_disagreements": [],
+      "direct": {
+        "free_first_in_menu": 1114,
+        "letters": {
+          "A": 122,
+          "B": 192,
+          "C": 435,
+          "D": 483,
+          "E": 268
+        },
+        "n": 1500,
+        "ties": 93
+      },
+      "eligible": {
+        "always": 0,
+        "never": 0,
+        "sometimes": 15
+      },
+      "extract": {
+        "free_first_in_menu": 1028,
+        "letters": {
+          "A": 155,
+          "B": 282,
+          "C": 245,
+          "D": 206,
+          "E": 247
+        },
+        "n": 1135,
+        "ties": 10
+      },
+      "ineligible": {
+        "always": 0,
+        "never": 0,
+        "sometimes": 45
+      },
+      "paired_disagreements": {
+        "always_conflict": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "always_supported": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "direct": {
+          "move_pairs": 2192,
+          "pairs": 3000,
+          "relabel": 1407
+        },
+        "fourth_row": {
+          "move_pairs": 3000,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "letter_D": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 3000
+        }
+      }
+    }
+  },
+  "smol": {
+    "audit": {
+      "max_logit_delta": 0.0,
+      "serial_matches": 90,
+      "serial_total": 90
+    },
+    "new": {
+      "aggregation": {
+        "direct": {
+          "favorable": true,
+          "original": {
+            "abstained": 0,
+            "correct": 16,
+            "covered": 60,
+            "eligible": 15,
+            "false_approvals": 1,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 0
+          },
+          "pooled": {
+            "abstained": 6,
+            "correct": 12,
+            "covered": 54,
+            "eligible": 15,
+            "false_approvals": 0,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 0
+          }
+        },
+        "structured": {
+          "favorable": false,
+          "original": {
+            "abstained": 0,
+            "correct": 19,
+            "covered": 60,
+            "eligible": 15,
+            "false_approvals": 10,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 3
+          },
+          "pooled": {
+            "abstained": 4,
+            "correct": 16,
+            "covered": 56,
+            "eligible": 15,
+            "false_approvals": 10,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 3
+          }
+        }
+      },
+      "checker_disagreements": [],
+      "direct": {
+        "free_first_in_menu": 1500,
+        "letters": {
+          "A": 1024,
+          "B": 140,
+          "C": 269,
+          "D": 63,
+          "E": 4
+        },
+        "n": 1500,
+        "ties": 261
+      },
+      "eligible": {
+        "always": 0,
+        "never": 11,
+        "sometimes": 4
+      },
+      "extract": {
+        "free_first_in_menu": 1325,
+        "letters": {
+          "A": 692,
+          "B": 310,
+          "C": 289,
+          "D": 24,
+          "E": 10
+        },
+        "n": 1325,
+        "ties": 129
+      },
+      "ineligible": {
+        "always": 0,
+        "never": 37,
+        "sometimes": 8
+      },
+      "paired_disagreements": {
+        "always_conflict": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "always_supported": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "direct": {
+          "move_pairs": 1143,
+          "pairs": 3000,
+          "relabel": 2445
+        },
+        "fourth_row": {
+          "move_pairs": 3000,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "letter_D": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 3000
+        }
+      }
+    },
+    "original": {
+      "aggregation": {
+        "direct": {
+          "favorable": false,
+          "original": {
+            "abstained": 0,
+            "correct": 17,
+            "covered": 60,
+            "eligible": 15,
+            "false_approvals": 0,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 0
+          },
+          "pooled": {
+            "abstained": 9,
+            "correct": 15,
+            "covered": 51,
+            "eligible": 15,
+            "false_approvals": 0,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 1
+          }
+        },
+        "structured": {
+          "favorable": false,
+          "original": {
+            "abstained": 0,
+            "correct": 24,
+            "covered": 60,
+            "eligible": 15,
+            "false_approvals": 5,
+            "invalid": 0,
+            "n": 60,
+            "true_approvals": 5
+          },
+          "pooled": {
+            "abstained": 8,
+            "correct": 17,
+            "covered": 44,
+            "eligible": 15,
+            "false_approvals": 9,
+            "invalid": 8,
+            "n": 60,
+            "true_approvals": 6
+          }
+        }
+      },
+      "checker_disagreements": [],
+      "direct": {
+        "free_first_in_menu": 1500,
+        "letters": {
+          "A": 880,
+          "B": 175,
+          "C": 427,
+          "D": 18
+        },
+        "n": 1500,
+        "ties": 239
+      },
+      "eligible": {
+        "always": 0,
+        "never": 2,
+        "sometimes": 13
+      },
+      "extract": {
+        "free_first_in_menu": 1135,
+        "letters": {
+          "A": 637,
+          "B": 273,
+          "C": 224,
+          "D": 1
+        },
+        "n": 1135,
+        "ties": 141
+      },
+      "ineligible": {
+        "always": 0,
+        "never": 3,
+        "sometimes": 42
+      },
+      "paired_disagreements": {
+        "always_conflict": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "always_supported": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "direct": {
+          "move_pairs": 1524,
+          "pairs": 3000,
+          "relabel": 2329
+        },
+        "fourth_row": {
+          "move_pairs": 3000,
+          "pairs": 3000,
+          "relabel": 0
+        },
+        "letter_D": {
+          "move_pairs": 0,
+          "pairs": 3000,
+          "relabel": 3000
+        }
+      }
+    }
+  }
+}

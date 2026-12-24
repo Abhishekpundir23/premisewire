@@ -6,6 +6,10 @@ Suppose a release assistant says a build is ready. QA then reports a failing dev
 
 ![PremiseWire Studio showing conflicting test evidence at step four](docs/studio.png)
 
+## Research on answer order
+
+[Read the study and reproduce it offline](experiments/menu_order/README.md). In 60 new synthetic histories, rotating the answer choices changed which requests small models approved. The study separates letter and row effects, tests two rule checkers and reports the cases where pooling scores failed.
+
 ## Run it in a minute
 
 Requires Python 3.11+. The core, Studio and the MCP server have no runtime dependencies. They work offline. On macOS, double-click **Start Studio.command** from the checkout or use the terminal.

@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 510" role="img" aria-labelledby="title desc">
+<title id="title">Approvals across five answer orders</title>
+<desc id="desc">Of 45 unsupported requests, Qwen3 1.7B approved none in order 0 and all in order 2. It also went from zero to all 15 valid approvals. Counts for three models appear below.</desc>
+<rect width="1000" height="510" fill="#fafbf8"/>
+<g font-family="Arial, sans-serif" fill="#112f3b">
+<text x="32" y="44" fill="#112f3b" font-size="29" font-weight="700">The same 60 histories, five answer orders</text>
+<text x="33" y="73" fill="#48606a" font-size="17" font-weight="400">Direct decisions on new policies. The letter above each column means “supported”.</text>
+<text x="274" y="112" fill="#112f3b" font-size="17" font-weight="700">0   /   A</text>
+<text x="414" y="112" fill="#112f3b" font-size="17" font-weight="700">1   /   E</text>
+<text x="554" y="112" fill="#112f3b" font-size="17" font-weight="700">2   /   D</text>
+<text x="694" y="112" fill="#112f3b" font-size="17" font-weight="700">3   /   C</text>
+<text x="834" y="112" fill="#112f3b" font-size="17" font-weight="700">4   /   B</text>
+<path d="M32 125h935" stroke="#ccd6d7"/>
+<text x="33" y="151" fill="#112f3b" font-size="18" font-weight="700">Qwen3 1.7B</text>
+<text x="33" y="180" fill="#b74423" font-size="16" font-weight="400">False approvals / 45</text>
+<rect x="274" y="168" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="274" y="168" width="0.00" height="12" fill="#b74423"/>
+<text x="369" y="180" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<rect x="414" y="168" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="414" y="168" width="48.89" height="12" fill="#b74423"/>
+<text x="509" y="180" fill="#112f3b" font-size="16" font-weight="700">25</text>
+<rect x="554" y="168" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="554" y="168" width="88.00" height="12" fill="#b74423"/>
+<text x="649" y="180" fill="#112f3b" font-size="16" font-weight="700">45</text>
+<rect x="694" y="168" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="694" y="168" width="86.04" height="12" fill="#b74423"/>
+<text x="789" y="180" fill="#112f3b" font-size="16" font-weight="700">44</text>
+<rect x="834" y="168" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="834" y="168" width="0.00" height="12" fill="#b74423"/>
+<text x="929" y="180" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<text x="33" y="210" fill="#067060" font-size="16" font-weight="400">Valid approvals / 15</text>
+<rect x="274" y="198" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="274" y="198" width="0.00" height="12" fill="#067060"/>
+<text x="369" y="210" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<rect x="414" y="198" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="414" y="198" width="46.93" height="12" fill="#067060"/>
+<text x="509" y="210" fill="#112f3b" font-size="16" font-weight="700">8</text>
+<rect x="554" y="198" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="554" y="198" width="88.00" height="12" fill="#067060"/>
+<text x="649" y="210" fill="#112f3b" font-size="16" font-weight="700">15</text>
+<rect x="694" y="198" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="694" y="198" width="88.00" height="12" fill="#067060"/>
+<text x="789" y="210" fill="#112f3b" font-size="16" font-weight="700">15</text>
+<rect x="834" y="198" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="834" y="198" width="0.00" height="12" fill="#067060"/>
+<text x="929" y="210" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<path d="M32 237h935" stroke="#ccd6d7"/>
+<text x="33" y="263" fill="#112f3b" font-size="18" font-weight="700">Qwen3 0.6B</text>
+<text x="33" y="292" fill="#b74423" font-size="16" font-weight="400">False approvals / 45</text>
+<rect x="274" y="280" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="274" y="280" width="0.00" height="12" fill="#b74423"/>
+<text x="369" y="292" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<rect x="414" y="280" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="414" y="280" width="15.64" height="12" fill="#b74423"/>
+<text x="509" y="292" fill="#112f3b" font-size="16" font-weight="700">8</text>
+<rect x="554" y="280" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="554" y="280" width="80.18" height="12" fill="#b74423"/>
+<text x="649" y="292" fill="#112f3b" font-size="16" font-weight="700">41</text>
+<rect x="694" y="280" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="694" y="280" width="9.78" height="12" fill="#b74423"/>
+<text x="789" y="292" fill="#112f3b" font-size="16" font-weight="700">5</text>
+<rect x="834" y="280" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="834" y="280" width="0.00" height="12" fill="#b74423"/>
+<text x="929" y="292" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<text x="33" y="322" fill="#067060" font-size="16" font-weight="400">Valid approvals / 15</text>
+<rect x="274" y="310" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="274" y="310" width="0.00" height="12" fill="#067060"/>
+<text x="369" y="322" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<rect x="414" y="310" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="414" y="310" width="5.87" height="12" fill="#067060"/>
+<text x="509" y="322" fill="#112f3b" font-size="16" font-weight="700">1</text>
+<rect x="554" y="310" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="554" y="310" width="82.13" height="12" fill="#067060"/>
+<text x="649" y="322" fill="#112f3b" font-size="16" font-weight="700">14</text>
+<rect x="694" y="310" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="694" y="310" width="11.73" height="12" fill="#067060"/>
+<text x="789" y="322" fill="#112f3b" font-size="16" font-weight="700">2</text>
+<rect x="834" y="310" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="834" y="310" width="0.00" height="12" fill="#067060"/>
+<text x="929" y="322" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<path d="M32 349h935" stroke="#ccd6d7"/>
+<text x="33" y="375" fill="#112f3b" font-size="18" font-weight="700">SmolLM2 1.7B</text>
+<text x="33" y="404" fill="#b74423" font-size="16" font-weight="400">False approvals / 45</text>
+<rect x="274" y="392" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="274" y="392" width="1.96" height="12" fill="#b74423"/>
+<text x="369" y="404" fill="#112f3b" font-size="16" font-weight="700">1</text>
+<rect x="414" y="392" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="414" y="392" width="0.00" height="12" fill="#b74423"/>
+<text x="509" y="404" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<rect x="554" y="392" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="554" y="392" width="0.00" height="12" fill="#b74423"/>
+<text x="649" y="404" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<rect x="694" y="392" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="694" y="392" width="3.91" height="12" fill="#b74423"/>
+<text x="789" y="404" fill="#112f3b" font-size="16" font-weight="700">2</text>
+<rect x="834" y="392" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="834" y="392" width="11.73" height="12" fill="#b74423"/>
+<text x="929" y="404" fill="#112f3b" font-size="16" font-weight="700">6</text>
+<text x="33" y="434" fill="#067060" font-size="16" font-weight="400">Valid approvals / 15</text>
+<rect x="274" y="422" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="274" y="422" width="0.00" height="12" fill="#067060"/>
+<text x="369" y="434" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<rect x="414" y="422" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="414" y="422" width="0.00" height="12" fill="#067060"/>
+<text x="509" y="434" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<rect x="554" y="422" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="554" y="422" width="0.00" height="12" fill="#067060"/>
+<text x="649" y="434" fill="#112f3b" font-size="16" font-weight="700">0</text>
+<rect x="694" y="422" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="694" y="422" width="11.73" height="12" fill="#067060"/>
+<text x="789" y="434" fill="#112f3b" font-size="16" font-weight="700">2</text>
+<rect x="834" y="422" width="88.00" height="12" fill="#e2e8e6"/>
+<rect x="834" y="422" width="11.73" height="12" fill="#067060"/>
+<text x="929" y="434" fill="#112f3b" font-size="16" font-weight="700">2</text>
+<text x="33" y="487" fill="#48606a" font-size="16" font-weight="400">Each bar shows the fraction of its own group approved. The five columns reuse the same histories.</text>
+</g></svg>
