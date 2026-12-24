@@ -34,6 +34,41 @@ the first again. Only `current` or `replaced` carries the checked second reply i
 `current`. A `replan` result carries a fresh first reply in `first` without reading
 the second journal. Keep all other results without a current finding.
 
+To check a proposed next step, use [build-actions.mjs](build-actions.mjs) with
+the same protected review, bookmark and readers. Keep the rotation under host
+control. It shifts the options left by 0–5 positions and defaults to zero.
+Letters A through F refer to the resulting order.
+
+```js
+import { buildActionMenu, checkBuildAction } from './integrations/node/build-actions.mjs';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+
+const inputs = [...review, bookmark, authority, lookup, nextLookup, 2];
+const menu = buildActionMenu(...inputs);
+const bytes = Buffer.from(encodeChallenge(menu));
+const choices = menu.options.map((action, i) => ['ABCDEF'[i], action]);
+
+// Display menu.facts and choices. Keep the original bytes for the reply.
+const checkReply = letter => checkBuildAction(bytes, letter, ...inputs);
+```
+
+Pass one uppercase ASCII letter exactly. A missing, malformed or incorrect
+proposal throws. The `read` option always throws before either archive opens.
+For a host-only recommendation, call `recommendBuildAction(bytes, ...inputs)`
+directly. Keep a rejected proposal recorded as a rejection. Both paths return
+advice and leave execution to the host.
+
+A reviewer can call `verifyBuildActionMenu(bytes, ...inputs)` with independent
+inputs. Verification and both decision paths repeat the permission and record
+checks for a valid menu. A change to a sampled approval invalidates the old
+bytes even when the visible facts stay the same. Pass at most 4,096 canonical
+UTF-8 bytes with no trailing newline.
+
+`keep` and `replace` refer to the second reply and preserve any uncertainty.
+When the first record changes, `first` means the new first reply settles the
+comparison and `plan` means a new question is needed. With `hold`, withhold
+the finding. No suggestion grants permission for another lookup.
+
 To [refresh a saved answer](../../docs/build-refresh.md), use [build-refresh.mjs](build-refresh.mjs).
 At acceptance, call `bookmarkBuildAnswer(previous, explanation, left, right, expected, grant, lookup)`.
 Keep the returned bookmark under host control alongside the original inputs.

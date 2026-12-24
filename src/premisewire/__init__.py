@@ -3,6 +3,15 @@
 from .acceptance import AcceptanceLog, verify_acceptance
 from .binary import pack
 from .brief import present_acceptance
+from .build_actions import (
+    build_action_menu,
+    build_action_menu_journals,
+    check_build_action,
+    check_build_action_journals,
+    recommend_build_action,
+    recommend_build_action_journals,
+    verify_build_action_menu,
+)
 from .build_answer import answer_build, render_build_answer, verify_build_answer
 from .build_archive import read_build_publications
 from .build_channel import serve_build_worker
@@ -65,7 +74,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.71.0"
+__version__ = "0.72.0"
 
 __all__ = [
     "Replica",
@@ -87,6 +96,13 @@ __all__ = [
     "verify_build_followup_answer",
     "read_build_followup_publications",
     "bookmark_build_followup",
+    "build_action_menu",
+    "build_action_menu_journals",
+    "check_build_action",
+    "check_build_action_journals",
+    "recommend_build_action",
+    "recommend_build_action_journals",
+    "verify_build_action_menu",
     "refresh_build_followup",
     "verify_build_followup_refresh",
     "bookmark_build_followup_journals",

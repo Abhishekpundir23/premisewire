@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.66.0
+## What works in 0.72.0
+
+- A [read-only action menu](docs/build-actions.md) checks a proposed next step under current permissions. The host can also choose directly without running a model. The [SQLite demo](examples/build_actions_demo.py) covers corrections, renewed approvals, withdrawals and stale menus.
 
 - A [build explanation](docs/build-explanation.md) locates the first definite conflict or points to two jobs in one local capture interval. Python and Node.js verify the hypothetical examples and all three conditional results. The [optional A2A adapter](integrations/a2a/EXPLANATION.md) carries the packet between two local readers.
 
@@ -381,13 +383,17 @@ The [planner](docs/build-followup.md) found one comparison that settles every co
 
 The [reader](docs/build-reopen.md) checks both permissions and records, stopping before the second lookup when the first answer changes. In [672 synthetic checks](experiments/build_reopen/RESULTS.md), both runtimes returned all 96 supported second replies and withheld all 576 unsupported ones. Checking just the second record showed 336 unsupported replies. Checking both permissions with the first row cached matched the full reader outside 144 isolated first-record faults. The full reader made 1,152 journal calls versus 408 with the first row cached. The two-job SQLite check took [2.83 ms at the median](experiments/build_reopen/TIMING.md) on one Mac. Trusted host decisions remain essential.
 
-## Next engineering experiments
-
 ### 71. Can a small local model choose the right next step after a correction?
 
-A saved comparison can be obsolete even when the build still passes. Use fresh cases with the same visible verdict but different required next steps. Compare a short verified action menu, equivalent prose and a deterministic host script. Test at least two available local models under matched prompts, rotate the action order and report failures by kind, especially reuse of a superseded second answer and unwarranted archive reads. Separate the cost of checking evidence from model latency. Keep suggestions read-only and require the host to validate any proposed action against current evidence.
+The [action study](experiments/build_actions/RESULTS.md) found 959 malformed replies in 960 free generations. With six possible next tokens, the best model and format pairing reached 47/240. Always choosing one fixed action other than read gives 48. Both host implementations selected all 240 expected actions and refused every stale menu. Use the host for fixed policy decisions. A model may still help with the less structured work of understanding a request.
 
-### 72. Validate a paid pilot
+## Next engineering experiments
+
+### 72. Can a reviewer explain a blocked suggestion without exposing the archive?
+
+A reviewer who suggests keeping an old answer needs to know what changed and what to do next. Build a checked, minimal explanation using only permitted facts. Compare a generic refusal, a fixed template and a verified explanation on fresh examples, including changed approvals with identical visible facts. Measure how often each gives the user a correct next step, when it has to ask for a fresh review and whether it reveals withdrawn information. Check Python and Node.js agreement, cost and refusal on stale evidence. Do not infer human time savings from a scripted test.
+
+### 73. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

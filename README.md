@@ -27,6 +27,23 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Check a suggested next step
+
+Both reviewers saw the same build pass. One corrected the save order.
+From the installed checkout, try the [read-only example](docs/build-actions.md).
+
+```sh
+python3 -m examples.build_actions_demo --scenario corrected
+python3 -m examples.build_actions_demo --scenario corrected --proposal B
+```
+
+The host recommends replacing the obsolete comparison. B passes the
+same check. Try A to see the host reject a suggestion to keep the old
+answer, or F to see it block another archive read. No model is required.
+Python and Node.js agreed on [240 rotated menus](experiments/build_actions/RESULTS.md).
+Two small local models struggled with both the answer format and the
+choice itself. Use the host rules when the policy is known.
+
 ## Check a saved review after a correction
 
 QA and release agreed on the order of two saves. Later, one desk
@@ -976,7 +993,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.71.0
+## Scope of v0.72.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
