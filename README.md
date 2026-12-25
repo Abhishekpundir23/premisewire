@@ -48,6 +48,24 @@ Python and Node.js agreed on [240 rotated menus](experiments/build_actions/RESUL
 Two small local models struggled with both the answer format and the
 choice itself. Use the host rules when the policy is known.
 
+### Explain a blocked suggestion
+
+A reviewer clicks **Keep** after an archive correction. With a current
+menu, the host can explain why the replacement is needed. If the menu
+was already open when the correction arrived, the reviewer needs a fresh
+check. Try both cases from the installed checkout.
+
+```sh
+python3 -m examples.build_refusals_demo
+python3 -m examples.build_refusals_demo --stale
+```
+
+The [receiver](docs/build-refusals.md) rechecks the explanation before
+showing it. In a [synthetic replay](experiments/build_refusals/RESULTS.md),
+the checked message and a local script using fresh evidence each gave
+the expected guidance for all 390 refusals. Reusing the displayed menu
+gave unsupported advice 150 times.
+
 ## Check a saved review after a correction
 
 QA and release agreed on the order of two saves. Later, one desk
@@ -997,7 +1015,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.72.0
+## Scope of v0.73.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

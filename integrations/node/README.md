@@ -69,6 +69,30 @@ When the first record changes, `first` means the new first reply settles the
 comparison and `plan` means a new question is needed. With `hold`, withhold
 the finding. No suggestion grants permission for another lookup.
 
+To [explain a blocked suggestion](../../docs/build-refusals.md), retain the
+menu bytes, exact proposal and rotation. Use the same inputs as above.
+The receiver supplies its own live readers and checks the report before
+displaying any text.
+
+```js
+import { explainBuildRefusal, verifyBuildRefusal } from './integrations/node/build-actions.mjs';
+
+const explainBlocked = proposal =>
+  Buffer.from(encodeChallenge(explainBuildRefusal(bytes, proposal, ...inputs)));
+const verifyBeforeDisplay = (report, proposal) =>
+  verifyBuildRefusal(report, bytes, proposal, ...inputs);
+```
+
+Send the canonical report only between trusted readers. Pass at most
+1,024 bytes. Display only the string returned by verification. A
+malformed proposal or forbidden read gets fixed guidance without calling
+any reader. Other proposals trigger a fresh check at both ends. A stale
+menu and a withheld finding give the same request for a fresh review.
+Detailed guidance binds the menu and proposal. Even an approval renewal
+with unchanged visible facts invalidates earlier detailed guidance.
+If either call throws, withhold the message. An accepted proposal has
+no refusal to explain. Always use `checkBuildAction` to check acceptance.
+
 To [refresh a saved answer](../../docs/build-refresh.md), use [build-refresh.mjs](build-refresh.mjs).
 At acceptance, call `bookmarkBuildAnswer(previous, explanation, left, right, expected, grant, lookup)`.
 Keep the returned bookmark under host control alongside the original inputs.

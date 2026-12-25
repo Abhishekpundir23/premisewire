@@ -1,5 +1,6 @@
 /** Check saved decisions and fresh approval windows against the same independent fixtures. */
 import assert from 'node:assert/strict';
+import { invoke as check } from './host.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { encodeChallenge as encode } from '../../integrations/node/challenge.mjs';
@@ -15,28 +16,6 @@ const stamp = obj => createHash('sha256').update(bytes(obj)).digest('hex');
 const initial = stamp(cases);
 const stream = createHash('sha256');
 let verified = 0, rejected = 0, openings = 0, size = 0;
-
-function check(t, reads, call) {
-  const state = structuredClone(t.opening);
-  let log = '';
-  function authority() {
-    log += 'A';
-    return state;
-  }
-  function lookup(key, phase, permission) {
-    log += phase === 2 ? '2' : '1';
-    if (t.at === phase) Object.assign(state, structuredClone(t.closing));
-    if (t.fault === 'offline-' + phase || t.fault === 'target-' + phase ||
-        permission.target !== t.targets[key]) throw new Error('Archive unavailable');
-    const row = structuredClone(t.rows[key]);
-    if (t.fault === 'row-' + phase) row.revision++;
-    return row;
-  }
-  const value = call(authority, access => lookup('first', log.includes('1') ? 3 : 1, access),
-    access => lookup('second', 2, access));
-  assert.equal(log, reads, t.name);
-  return value;
-}
 
 for (const { modes, series, host, report, old, bookmark, trials } of cases) {
   const local = pinBuild(...series, modes);

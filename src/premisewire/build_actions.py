@@ -174,10 +174,16 @@ def recommend_build_action_journals(data: bytes, *args, rotation: int = 0, **kwa
     return _decision(_verify(build_action_menu_journals, data, args, rotation, kwargs))
 
 
-def _check(build, data, proposal, args, rotation, kwargs):
+def _proposal(proposal, rotation):
     if type(proposal) is not str or len(proposal) != 1 or proposal not in "ABCDEF":
+        return None
+    return _options(rotation)[ord(proposal) - ord("A")]
+
+
+def _check(build, data, proposal, args, rotation, kwargs):
+    choice = _proposal(proposal, rotation)
+    if choice is None:
         raise WireError("expected one letter A through F")
-    choice = _options(rotation)[ord(proposal) - ord("A")]
     if choice == "read":
         raise WireError("a saved plan cannot authorize another archive read")
     result = _decision(_verify(build, data, args, rotation, kwargs))

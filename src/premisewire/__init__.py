@@ -29,6 +29,12 @@ from .build_refresh import (
     render_build_refresh,
     verify_build_refresh,
 )
+from .build_refusals import (
+    explain_build_refusal,
+    explain_build_refusal_journals,
+    verify_build_refusal,
+    verify_build_refusal_journals,
+)
 from .build_reopen import (
     bookmark_build_followup,
     refresh_build_followup,
@@ -74,7 +80,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.72.0"
+__version__ = "0.73.0"
 
 __all__ = [
     "Replica",
@@ -103,6 +109,10 @@ __all__ = [
     "recommend_build_action",
     "recommend_build_action_journals",
     "verify_build_action_menu",
+    "explain_build_refusal",
+    "explain_build_refusal_journals",
+    "verify_build_refusal",
+    "verify_build_refusal_journals",
     "refresh_build_followup",
     "verify_build_followup_refresh",
     "bookmark_build_followup_journals",

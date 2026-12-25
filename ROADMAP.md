@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.72.0
+## What works in 0.73.0
+
+- A [checked explanation](docs/build-refusals.md) can tell a reviewer why a suggestion was blocked. A stale or withheld review gives the same generic message regardless of the earlier comparison.
 
 - A [read-only action menu](docs/build-actions.md) checks a proposed next step under current permissions. The host can also choose directly without running a model. The [SQLite demo](examples/build_actions_demo.py) covers corrections, renewed approvals, withdrawals and stale menus.
 
@@ -387,13 +389,17 @@ The [reader](docs/build-reopen.md) checks both permissions and records, stopping
 
 The [action study](experiments/build_actions/RESULTS.md) found 959 malformed replies in 960 free generations. With six possible next tokens, the best model and format pairing reached 47/240. Always choosing one fixed action other than read gives 48. Both host implementations selected all 240 expected actions and refused every stale menu. Use the host for fixed policy decisions. A model may still help with the less structured work of understanding a request.
 
-## Next engineering experiments
-
 ### 72. Can a reviewer explain a blocked suggestion without exposing the archive?
 
-A reviewer who suggests keeping an old answer needs to know what changed and what to do next. Build a checked, minimal explanation using only permitted facts. Compare a generic refusal, a fixed template and a verified explanation on fresh examples, including changed approvals with identical visible facts. Measure how often each gives the user a correct next step, when it has to ask for a fresh review and whether it reveals withdrawn information. Check Python and Node.js agreement, cost and refusal on stale evidence. Do not infer human time savings from a scripted test.
+The [refusal checker](docs/build-refusals.md) issues a small private packet. A second reader checks it against the original suggestion and current evidence before showing a locally defined message. On [390 synthetic refusals](experiments/build_refusals/RESULTS.md), the two readers matched direct local guidance. The cached template gave unsupported guidance 150 times, including 30 after withdrawal. Every stale or withheld review that needed a fresh check used the same packet and text. A receiver still needs trusted inputs and its own authority to display the guidance.
 
-### 73. Validate a paid pilot
+## Next engineering experiments
+
+### 73. Which corrections need clarification before recording a claim?
+
+The [menu order study](experiments/menu_order/README.md) showed that a small model can change its approvals when the same choices move. Try a different task for the language interface. Ask an assistant to locate the exact claim a person wants to correct in a short written exchange. Return a candidate reference or a clarification request. Never modify a record. Compare exact references, a simple name and recency rule, and model suggestions on new synthetic conversations with similar job names, repeated events and corrections to earlier corrections. Freeze the cases, scoring and minimum useful coverage first. Count wrong targets and missed clear requests separately. Check any candidate against the host's current history and writer permissions.
+
+### 74. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

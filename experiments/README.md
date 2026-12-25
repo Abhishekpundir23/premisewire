@@ -4,6 +4,8 @@ These are engineering checks for a proposed product. The observations are synthe
 
 The [menu order study](menu_order/README.md) tests how answer order changes false and valid approvals across three checkpoints and 120 synthetic histories. It includes an [offline replay](menu_order/REPRODUCE.md).
 
+The [blocked suggestion study](build_refusals/RESULTS.md) compares five ways to respond to 390 refusals. Checking live evidence at display matched direct local guidance. A fixed message called for a fresh review in 96 cases where the host could still give a specific next step.
+
 In the [action selection study](build_actions/RESULTS.md), the host chose correctly on all 240 presentations. Two small models produced one valid but incorrect letter in 960 free responses. A separate six-token ranking test reached at most 47/240. Always choosing one fixed action other than read gives 48/240.
 
 In the [two-answer refresh study](build_reopen/RESULTS.md), checking both live records returned all 96 supported replies and withheld all 576 unsupported ones. Checking both permissions while keeping a cached first record produced 144 unsupported displays. Live verification required more journal reads.
