@@ -12,6 +12,12 @@ function check(ok, message) {
   if (!ok) throw new Error(message);
 }
 
+export function _localAssertionId(id, writer) {
+  return typeof id === 'string' && id.startsWith(writer + ':') &&
+    /^[a-z][a-z0-9_-]{0,47}:[1-9][0-9]{0,3}$/.test(id) &&
+    Number(id.slice(writer.length + 1)) <= 2048;
+}
+
 function inputs(journal, request, proposal, writer, latest) {
   check(!isProxy(journal) && Journal.isJournal(journal), 'Expected a local journal');
   check(typeof writer === 'string' && /^[a-z][a-z0-9_-]{0,47}$/.test(writer) &&
@@ -19,12 +25,12 @@ function inputs(journal, request, proposal, writer, latest) {
   check(typeof request === 'string' && request.length <= 1024 && request.isWellFormed() &&
     /\P{White_Space}/u.test(request) && !FORBIDDEN.test(request) && [...request].length <= 512,
     'Expected 1–512 nonblank Unicode characters without control codes');
-  check(proposal === null || (typeof proposal === 'string' && proposal.startsWith(writer + ':') &&
-    /^[a-z][a-z0-9_-]{0,47}:[1-9][0-9]{0,3}$/.test(proposal) &&
-    Number(proposal.slice(writer.length + 1)) <= 2048), 'Expected a local assertion ID or null');
+  check(proposal === null || _localAssertionId(proposal, writer), 'Expected a local assertion ID or null');
   check(typeof latest === 'function' && !isProxy(latest) && !isAsyncFunction(latest) &&
     !isGeneratorFunction(latest), 'Expected a synchronous permission reader');
 }
+
+export { inputs as _correctionInputs };
 
 // Retain only the checked generation, even when the reader reuses a mutable object.
 function sample(latest, pin, writer) {

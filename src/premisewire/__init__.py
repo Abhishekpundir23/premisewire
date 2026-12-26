@@ -48,6 +48,12 @@ from .build_review import pin_build, render_build_review, review_build, verify_b
 from .build_worker import answer_build_read
 from .changes import trace_changes, verify_changes
 from .checkpoint import issue_checkpoint
+from .correction_choices import (
+    answer_correction_choices,
+    correction_choices,
+    verify_correction_choice,
+    verify_correction_choices,
+)
 from .correction_target import check_correction_target, verify_correction_target
 from .followup import check_followup
 from .impact import impact
@@ -81,7 +87,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.74.0"
+__version__ = "0.75.0"
 
 __all__ = [
     "Replica",
@@ -148,6 +154,10 @@ __all__ = [
     "WireError",
     "canonical",
     "capture_network",
+    "answer_correction_choices",
+    "correction_choices",
+    "verify_correction_choice",
+    "verify_correction_choices",
     "check_correction_target",
     "verify_correction_target",
     "check_followup",

@@ -289,6 +289,51 @@ context digest binds the exact request, journal pin, writer and generation.
 Always check the original proposal separately. Even a verified ID can refer to
 the wrong booking. Confirm the intended change with the user before acting.
 
+## Let the writer choose an assertion
+
+Use [correction-choices.mjs](correction-choices.mjs) when the writer needs to
+see their active assertions. Reuse the booking journal, request and encoder
+above. The host must grant display of **all** this writer's active assertions,
+even for the short view. A single-target grant cannot authorize display.
+
+```js
+import {
+  correctionChoices, verifyCorrectionChoices, answerCorrectionChoices, verifyCorrectionChoice,
+} from './integrations/node/correction-choices.mjs';
+
+const displayGrant = () => ({
+  pin: journal.pin, writer: 'desk', generation: 1, scope: 'correction-choices',
+});
+const options = ['desk', 'short', displayGrant];
+const original = Buffer.from(encodeChallenge(correctionChoices(journal, request, ...options)));
+const shown = verifyCorrectionChoices(original, journal, request, ...options);
+const rows = new Map(journal.events.map(row => [row.agent + ':' + row.seq, row]));
+for (const id of shown.choices) {
+  const row = rows.get(id);
+  console.log(id, row.value, row.evidence);
+}
+if (shown.more) console.log('Show all');
+console.log('None of these');
+
+function review(selection) {
+  const inputs = [original, journal, request, selection, ...options];
+  const reply = Buffer.from(encodeChallenge(answerCorrectionChoices(...inputs)));
+  return verifyCorrectionChoice(reply, ...inputs);
+}
+```
+
+The short view ranks up to two IDs by shared words, breaking ties newest first.
+Pass the writer's exact displayed ID, `null` to ask for clarification, or
+`'all'` for **Show all** only when `shown.more` is true. For expansion, issue
+and verify a fresh menu with view `'all'` in chronological order. Never choose
+the first ID automatically. These calls leave the journal unchanged.
+
+Replace the demo grant with a synchronous live reader using the generation
+rules above. Each call checks permission twice. Retain the original menu bytes,
+request, writer, view and authenticated selection independently of the reply.
+Keep packets private and use canonical UTF-8 without a newline, at most 131,072
+bytes for a menu and 512 for a reply. Read labels locally after verification.
+
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.

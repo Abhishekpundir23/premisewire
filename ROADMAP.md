@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.74.0
+## What works in 0.75.0
+
+- A [clarification menu](docs/correction-choices.md) offers two active claims or the complete list. Python and Node.js verify the exact displayed IDs, original request, explicit selection and current display grant. The host retains control of evidence and any later changes.
 
 - A [correction proposal](docs/correction-target.md) lets two readers verify the exact active assertion a writer could correct or ask for clarification. The writer still needs to confirm which assertion they meant.
 
@@ -399,13 +401,17 @@ The [refusal checker](docs/build-refusals.md) issues a small private packet. A s
 
 On [60 synthetic conversations](experiments/correction_targets/RESULTS.md), exact commands found 10 of the 40 intended assertions with no wrong suggestions left after checking. Matching words and favoring recent claims found 33 but left 21 wrong suggestions. Qwen3 1.7B found 25 in chronological order and left 19 wrong suggestions. Moving the choices changed its answer on 49 histories. Python and Node.js agreed on all 376 eligibility checks. A valid reference can still point to the wrong claim.
 
-## Next engineering experiments
-
 ### 74. Can one short question narrow the choice without hiding the right claim?
 
-Compare a complete list of eligible assertions with a two-choice clarification and an explicit way to see the rest. Use new synthetic histories with more than four claims, repeated names and corrections between opening and answering the question. Require a current grant to display a choice. Bind each reply to the exact displayed IDs and original request. Withhold stale choices. Never update the record. Freeze the ranking and evaluation before running. Count intended targets visible on the first screen, follow-up questions, words shown and wrong or outdated selections accepted. Keep simulated selection costs separate from human usability.
+In [48 synthetic conversations](experiments/correction_choices/RESULTS.md), two suggestions exposed 29 of 36 intended claims. Expansion exposed all seven others. The simulated short path required 19 extra questions and displayed 20.4% fewer words, below the planned 25% reduction. Python and Node.js agreed on all 528 replies and each withheld 1,584 stale answers. The first suggestion would still have been wrong in 29 of 48 conversations.
 
-### 75. Validate a paid pilot
+## Next engineering experiments
+
+### 75. Can a writer expand a list without losing their place?
+
+The previous simulation counted 387 repeated words on expansion. Compare replacing the first two options with a complete list against keeping those two in place and adding only the remaining claims. Preserve stable IDs and an explicit None option. Bind the second display to the first. Check what happens after corrections, changed grants and reordered replies. Never apply a change. Test new histories of varying sizes. Freeze the comparison and measure repeated labels, movement of existing choices, additional questions, transmitted bytes and stale selections. Distinguish display counts from real reading time.
+
+### 76. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
