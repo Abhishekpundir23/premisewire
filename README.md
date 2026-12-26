@@ -31,6 +31,24 @@ premisewire ask review.pw release.ready --step 4
 python examples/relay.py
 ```
 
+## Which claim should change?
+
+QA asks to correct a revised Linux result. Both Linux and Windows have
+active reports. Try the [offline conversation](docs/correction-target.md)
+from the installed checkout.
+
+```sh
+python3 -m examples.correction_target_demo
+python3 -m examples.correction_target_demo --proposal qa:2
+python3 -m examples.correction_target_demo --clarify
+```
+
+The second proposal passes the permission check but picks Windows.
+The third asks QA to clarify. Neither reader changes any record.
+In [60 synthetic conversations](experiments/correction_targets/RESULTS.md),
+none of three small models or two simple rules met both goals of finding
+32 of 40 intended claims and leaving zero wrong suggestions after checks.
+
 ## Check a suggested next step
 
 Both reviewers saw the same build pass. One corrected the save order.
@@ -1015,7 +1033,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.73.0
+## Scope of v0.74.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

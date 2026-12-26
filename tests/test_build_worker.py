@@ -276,9 +276,13 @@ class ChannelTest(unittest.TestCase):
                 return stream.read(513)
 
     def test_bad_frames_cost_one_slot_each_and_never_dispatch_a_prefix(self):
-        with self.listening(5):
-            for data in (b"", self.query + b"\n", self.query * 2, self.query.ljust(513)):
+        # The client's four-second read must expire before the worker's idle timeout.
+        with self.listening(5, timeout=6):
+            for data in (b"", self.query + b"\n", self.query * 2):
                 self.assertEqual(self.exchange(data), b"")
+            # Byte 513 is enough to reject this frame. Leave the write side
+            # open so shutdown cannot race the worker closing the socket on macOS.
+            self.assertEqual(self.exchange(self.query.ljust(513), finish=False), b"")
             self.assertEqual(self.exchange(self.query[:10], self.query[10:]), b"reply")
         self.handler.assert_called_once_with(self.query)
 

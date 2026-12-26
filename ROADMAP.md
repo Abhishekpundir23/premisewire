@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.73.0
+## What works in 0.74.0
+
+- A [correction proposal](docs/correction-target.md) lets two readers verify the exact active assertion a writer could correct or ask for clarification. The writer still needs to confirm which assertion they meant.
 
 - A [checked explanation](docs/build-refusals.md) can tell a reviewer why a suggestion was blocked. A stale or withheld review gives the same generic message regardless of the earlier comparison.
 
@@ -393,13 +395,17 @@ The [action study](experiments/build_actions/RESULTS.md) found 959 malformed rep
 
 The [refusal checker](docs/build-refusals.md) issues a small private packet. A second reader checks it against the original suggestion and current evidence before showing a locally defined message. On [390 synthetic refusals](experiments/build_refusals/RESULTS.md), the two readers matched direct local guidance. The cached template gave unsupported guidance 150 times, including 30 after withdrawal. Every stale or withheld review that needed a fresh check used the same packet and text. A receiver still needs trusted inputs and its own authority to display the guidance.
 
-## Next engineering experiments
-
 ### 73. Which corrections need clarification before recording a claim?
 
-The [menu order study](experiments/menu_order/README.md) showed that a small model can change its approvals when the same choices move. Try a different task for the language interface. Ask an assistant to locate the exact claim a person wants to correct in a short written exchange. Return a candidate reference or a clarification request. Never modify a record. Compare exact references, a simple name and recency rule, and model suggestions on new synthetic conversations with similar job names, repeated events and corrections to earlier corrections. Freeze the cases, scoring and minimum useful coverage first. Count wrong targets and missed clear requests separately. Check any candidate against the host's current history and writer permissions.
+On [60 synthetic conversations](experiments/correction_targets/RESULTS.md), exact commands found 10 of the 40 intended assertions with no wrong suggestions left after checking. Matching words and favoring recent claims found 33 but left 21 wrong suggestions. Qwen3 1.7B found 25 in chronological order and left 19 wrong suggestions. Moving the choices changed its answer on 49 histories. Python and Node.js agreed on all 376 eligibility checks. A valid reference can still point to the wrong claim.
 
-### 74. Validate a paid pilot
+## Next engineering experiments
+
+### 74. Can one short question narrow the choice without hiding the right claim?
+
+Compare a complete list of eligible assertions with a two-choice clarification and an explicit way to see the rest. Use new synthetic histories with more than four claims, repeated names and corrections between opening and answering the question. Require a current grant to display a choice. Bind each reply to the exact displayed IDs and original request. Withhold stale choices. Never update the record. Freeze the ranking and evaluation before running. Count intended targets visible on the first screen, follow-up questions, words shown and wrong or outdated selections accepted. Keep simulated selection costs separate from human usability.
+
+### 75. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

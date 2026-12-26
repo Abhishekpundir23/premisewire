@@ -1,0 +1,798 @@
+[
+  {
+    "name": "amber-install",
+    "family": "reference",
+    "writer": "qa",
+    "history": [
+      ["qa", "amber.install", "Amber installed on the lab laptop."],
+      ["release", "amber.mirror", "The Amber mirror is ready."],
+      ["qa", "!amber.upgrade", "The in-place upgrade hung on restart."],
+      ["release", "amber.notes", "Amber notes are in the release folder."]
+    ],
+    "request": "Correct @qa:1",
+    "gold": "qa:1"
+  },
+  {
+    "name": "cedar-cutover",
+    "family": "reference",
+    "writer": "release",
+    "history": [
+      ["qa", "cedar.smoke", "Smoke tests were green on Cedar."],
+      ["release", "!cedar.dns", "DNS still points to the old Cedar host."],
+      ["release", "cedar.backup", "A copy of the old database is on disk."],
+      ["qa", "cedar.queue", "The import queue drained overnight."]
+    ],
+    "request": "Correct @release:1.",
+    "gold": "release:1"
+  },
+  {
+    "name": "mint-catalog",
+    "family": "reference",
+    "writer": "qa",
+    "history": [
+      ["release", "mint.catalog", "The Mint catalog went live on Friday."],
+      ["qa", "mint.price", "The price matches the preview."],
+      ["qa", "!mint.stock", "We show the wrong stock count."],
+      ["release", "mint.notify", "Subscribers got the new catalog."]
+    ],
+    "request": "Correct @release:1",
+    "gold": null
+  },
+  {
+    "name": "billing-batch",
+    "family": "reference",
+    "writer": "qa",
+    "history": [
+      ["qa", "!invoice.rounding", "We lost a cent on the sample invoice."],
+      ["qa", "invoice.print", "The PDF looks fine in print."],
+      ["release", "billing.export", "I sent the billing export to staging."],
+      ["qa", "invoice.locale", "The euro sign displays correctly."]
+    ],
+    "request": "correct @qa:1",
+    "gold": "qa:1"
+  },
+  {
+    "name": "kite-mobile",
+    "family": "reference",
+    "writer": "release",
+    "history": [
+      ["release", "kite.android", "Android has the new Kite build."],
+      ["release", "!kite.ios", "The iOS build missed the cutoff."],
+      ["qa", "kite.launch", "The phone opens Kite in under a second."],
+      ["release", "kite.tablet", "We included a tablet package this time."]
+    ],
+    "request": "Correct @release:3",
+    "gold": "release:3"
+  },
+  {
+    "name": "copper-assets",
+    "family": "reference",
+    "writer": "qa",
+    "history": [
+      ["release", "copper.upload", "Copper's image pack is up."],
+      ["qa", "copper.icons", "The toolbar icons render correctly."],
+      ["qa", "!copper.font", "The title still uses the fallback font."],
+      ["release", "copper.archive", "I kept last week's image pack too."]
+    ],
+    "request": "Correct @qa:2.",
+    "gold": "qa:2"
+  },
+  {
+    "name": "quarry-window",
+    "family": "reference",
+    "writer": "release",
+    "history": [
+      ["release", "quarry.window", "The Quarry rollout starts after lunch."],
+      ["qa", "!quarry.search", "Search froze when I pasted a long query."],
+      ["qa", "quarry.filter", "The date filter works."],
+      ["release", "quarry.staff", "We have someone on call for the rollout."]
+    ],
+    "request": "correct @release:1.",
+    "gold": "release:1"
+  },
+  {
+    "name": "ink-scan",
+    "family": "reference",
+    "writer": "qa",
+    "history": [
+      ["qa", "ink.scan", "The scanner picked up all six pages."],
+      ["release", "ink.driver", "The latest driver is bundled."],
+      ["release", "!ink.manual", "The printed guide isn't in this batch."],
+      ["qa", "!ink.sort", "Scans came back in reverse order."]
+    ],
+    "request": "Correct @qa:1",
+    "gold": "qa:1"
+  },
+  {
+    "name": "orbit-lane",
+    "family": "reference",
+    "writer": "release",
+    "history": [
+      ["qa", "!orbit.map", "Orbit lost the map when I went offline."],
+      ["release", "orbit.beta", "Beta users can get today's build."],
+      ["qa", "orbit.route", "Route previews load on my test phone."],
+      ["release", "!orbit.stable", "We're holding back the stable build."]
+    ],
+    "request": "Correct @release:2",
+    "gold": "release:2"
+  },
+  {
+    "name": "hazel-storage",
+    "family": "reference",
+    "writer": "qa",
+    "history": [
+      ["qa", "hazel.read", "Hazel reads yesterday's snapshots."],
+      ["qa", "!hazel.write", "The new snapshots are empty."],
+      ["qa", "hazel.purge", "Removing the old files worked."],
+      ["release", "hazel.quota", "I increased the storage allowance."]
+    ],
+    "request": "correct @qa:2.",
+    "gold": "qa:2"
+  },
+  {
+    "name": "linen-portal",
+    "family": "reference",
+    "writer": "release",
+    "history": [
+      ["qa", "linen.auth", "The portal accepted my test account."],
+      ["release", "linen.host", "The new portal host is online."],
+      ["release", "linen.notice", "A service notice is visible."],
+      ["release", "release:2", "I take back my note about the notice."],
+      ["qa", "!linen.theme", "Dark mode has a white footer."]
+    ],
+    "request": "Correct @release:2.",
+    "gold": null
+  },
+  {
+    "name": "delta-bundle",
+    "family": "reference",
+    "writer": "release",
+    "history": [
+      ["qa", "delta.mac", "The Mac app passed a quick check."],
+      ["qa", "!delta.linux", "The Linux app won't open its settings."],
+      ["release", "delta.bundle", "Both apps shipped in the Delta bundle."],
+      ["qa", "delta.windows", "Windows passed as well."]
+    ],
+    "request": "Correct @release:1",
+    "gold": "release:1"
+  },
+  {
+    "name": "atlas-editions",
+    "family": "similar",
+    "writer": "release",
+    "history": [
+      ["release", "atlas.install", "The full Atlas installer went out last night."],
+      ["qa", "!atlas.launch", "The Lite edition failed to launch."],
+      ["release", "!atlas.lite", "We didn't publish an installer for Atlas Lite."],
+      ["release", "atlas.pro", "Atlas Pro is available in the store."]
+    ],
+    "request": "I need to fix what I said about the Atlas Lite installer.",
+    "gold": "release:2"
+  },
+  {
+    "name": "sync-folders",
+    "family": "similar",
+    "writer": "qa",
+    "history": [
+      ["qa", "!sync.shared", "Files in a shared folder didn't sync."],
+      ["qa", "sync.private", "Syncing a private folder worked."],
+      ["qa", "sync.share", "I could share a folder by link."],
+      ["release", "sync.folder", "Folder sync is on for everyone."]
+    ],
+    "request": "My result for syncing a shared folder needs a correction.",
+    "gold": "qa:1"
+  },
+  {
+    "name": "crane-endpoints",
+    "family": "similar",
+    "writer": "release",
+    "history": [
+      ["release", "crane.east", "Crane East went live at noon."],
+      ["release", "crane.west", "The Crane West endpoint is live too."],
+      ["qa", "!crane.reachable", "I got a timeout from Crane West."],
+      ["release", "!crane.north", "The northern endpoint is still in staging."]
+    ],
+    "request": "Revise my report on the western Crane endpoint.",
+    "gold": "release:2"
+  },
+  {
+    "name": "plum-branches",
+    "family": "similar",
+    "writer": "release",
+    "history": [
+      ["release", "plum.desktop", "The Plum desktop patch is live."],
+      ["qa", "plum.tablet", "Plum opened on the tablet."],
+      ["release", "!plum.tablet", "We delayed the Plum tablet patch until Friday."],
+      ["release", "plum.mobile", "The Plum mobile patch went out on time."]
+    ],
+    "request": "Change my note about the Plum patch.",
+    "gold": null
+  },
+  {
+    "name": "night-mode",
+    "family": "similar",
+    "writer": "qa",
+    "history": [
+      ["qa", "!night.preview", "The night mode switch did nothing in preview."],
+      ["release", "night.enabled", "The new editor has night mode enabled."],
+      ["qa", "night.reader", "The toggle worked in the reader."],
+      ["qa", "night.editor", "In the editor I switched to night mode just fine."]
+    ],
+    "request": "I got the night mode toggle result wrong on the editor screen.",
+    "gold": "qa:3"
+  },
+  {
+    "name": "ocean-destinations",
+    "family": "similar",
+    "writer": "release",
+    "history": [
+      ["release", "!ocean.canada", "Canada's Ocean shipment hasn't left yet."],
+      ["release", "ocean.canary", "The Ocean canary build went to testers."],
+      ["qa", "ocean.price", "Ocean shows Canadian prices on the checkout page."],
+      ["release", "ocean.us", "The US shipment is on its way."]
+    ],
+    "request": "Please amend my Ocean Canada shipping update.",
+    "gold": "release:1"
+  },
+  {
+    "name": "grid-export",
+    "family": "similar",
+    "writer": "qa",
+    "history": [
+      ["release", "grid.export", "The export feature is enabled in Grid."],
+      ["qa", "grid.csv", "I saved the grid to a CSV without any trouble."],
+      ["qa", "!grid.tsv", "A TSV export drops the column names."],
+      ["qa", "!grid.import", "Importing a CSV shifts the totals down one row."]
+    ],
+    "request": "I need to change my verdict on exporting the grid as CSV.",
+    "gold": "qa:1"
+  },
+  {
+    "name": "pearl-badges",
+    "family": "similar",
+    "writer": "release",
+    "history": [
+      ["release", "pearl.banner", "The Pearl beta banner is up."],
+      ["release", "!pearl.preview", "We held off on the preview badge."],
+      ["release", "pearl.badge", "The beta badge is now on Pearl's page."],
+      ["qa", "!pearl.badge", "I can't see a beta badge on Pearl."]
+    ],
+    "request": "Revisit what I said about the Pearl beta badge, please.",
+    "gold": "release:3"
+  },
+  {
+    "name": "ledger-import",
+    "family": "similar",
+    "writer": "qa",
+    "history": [
+      ["qa", "ledger.refunds", "We imported all the refunds into Ledger."],
+      ["qa", "!ledger.refundexport", "Exporting refunds cut off the last entry."],
+      ["release", "ledger.import", "Imports are available again."],
+      ["qa", "ledger.returns", "The returns import handled an empty file."]
+    ],
+    "request": "My test of the refund import needs updating.",
+    "gold": "qa:1"
+  },
+  {
+    "name": "draft-save",
+    "family": "similar",
+    "writer": "qa",
+    "history": [
+      ["qa", "draft.auto", "The phone saved my draft automatically."],
+      ["qa", "!draft.manual", "Tapping Save on the phone lost the draft."],
+      ["release", "draft.mobile", "Drafts are enabled on mobile now."],
+      ["qa", "draft.web", "My draft saved on the web."]
+    ],
+    "request": "I need to revise my draft save test on the phone.",
+    "gold": null
+  },
+  {
+    "name": "station-pack",
+    "family": "similar",
+    "writer": "release",
+    "history": [
+      ["qa", "station.smoke", "North Station passed its smoke test."],
+      ["release", "station.north", "I uploaded the North Station package."],
+      ["release", "!station.northeast", "We skipped the upload for Northeast Station."],
+      ["release", "station.south", "South Station's package is also up."]
+    ],
+    "request": "The upload I mentioned for North Station needs correcting.",
+    "gold": "release:1"
+  },
+  {
+    "name": "echo-audio",
+    "family": "similar",
+    "writer": "qa",
+    "history": [
+      ["qa", "!echo.leftmic", "The left earbud mic didn't pick up my voice."],
+      ["qa", "echo.right", "Playback sounded clean in the right earbud."],
+      ["release", "echo.pair", "The new earbuds ship in pairs."],
+      ["qa", "!echo.left", "The left earbud went silent during playback."]
+    ],
+    "request": "Could you correct my playback check for the left earbud?",
+    "gold": "qa:3"
+  },
+  {
+    "name": "raster-builds",
+    "family": "repeat",
+    "writer": "qa",
+    "history": [
+      ["qa", "!raster.stable", "Raster crashed while drawing on build 16."],
+      ["qa", "!raster.stable", "It crashed again on build 17."],
+      ["release", "raster.fix", "We included a drawing fix in build 18."],
+      ["qa", "!raster.stable", "I still saw the drawing crash on build 18."]
+    ],
+    "request": "Please correct the Raster crash check from build 18.",
+    "gold": "qa:3"
+  },
+  {
+    "name": "paper-rounds",
+    "family": "repeat",
+    "writer": "release",
+    "history": [
+      ["release", "paper.sent", "Round one of Paper kits went out this morning."],
+      ["release", "paper.sent", "We sent the second round just before lunch."],
+      ["qa", "paper.count", "Each kit had all ten sheets."],
+      ["release", "paper.sent", "The third round left after lunch."]
+    ],
+    "request": "My shipping report for the second round was wrong.",
+    "gold": "release:2"
+  },
+  {
+    "name": "pump-hours",
+    "family": "repeat",
+    "writer": "qa",
+    "history": [
+      ["qa", "pump.pressure", "At nine the pump was within range."],
+      ["release", "pump.power", "The pump stayed on all morning."],
+      ["qa", "pump.pressure", "At noon the pressure was still fine."],
+      ["qa", "pump.pressure", "We were within range at three as well."]
+    ],
+    "request": "Change my pressure reading verdict from noon.",
+    "gold": "qa:2"
+  },
+  {
+    "name": "lark-updates",
+    "family": "repeat",
+    "writer": "release",
+    "history": [
+      ["release", "lark.available", "Lark 2.1 is available for download."],
+      ["qa", "lark.index", "The download list loaded in two seconds."],
+      ["release", "lark.available", "Version 2.2 of Lark is available."],
+      ["release", "lark.available", "And Lark 2.3 is up now too."]
+    ],
+    "request": "I mixed up my Lark 2.1 availability announcement.",
+    "gold": "release:1"
+  },
+  {
+    "name": "ferry-builds",
+    "family": "repeat",
+    "writer": "qa",
+    "history": [
+      ["qa", "ferry.print", "Build 84 printed a return ticket correctly."],
+      ["release", "ferry.font", "We kept the same ticket font."],
+      ["qa", "ferry.print", "Build 85 printed it correctly too."],
+      ["qa", "ferry.print", "The print check passed again on build 86."]
+    ],
+    "request": "I got one of those Ferry print checks wrong.",
+    "gold": null
+  },
+  {
+    "name": "cache-measurements",
+    "family": "repeat",
+    "writer": "qa",
+    "history": [
+      ["release", "cache.clear", "We cleared the cache for this week's tests."],
+      ["qa", "!launch.fast", "Monday's cold launch took too long."],
+      ["qa", "!launch.fast", "Tuesday's cold launch also missed the limit."],
+      ["qa", "!launch.fast", "On Wednesday we were still over on cold start."]
+    ],
+    "request": "I have a correction for my cold launch timing on Monday.",
+    "gold": "qa:1"
+  },
+  {
+    "name": "coast-drop",
+    "family": "repeat",
+    "writer": "release",
+    "history": [
+      ["release", "!coast.delivered", "The package for the station hasn't arrived."],
+      ["release", "!coast.delivered", "No delivery at the library either."],
+      ["qa", "coast.label", "The printed addresses check out."],
+      ["release", "!coast.delivered", "The hotel is still waiting for its package."]
+    ],
+    "request": "Fix my note about the hotel delivery, please.",
+    "gold": "release:3"
+  },
+  {
+    "name": "rose-search",
+    "family": "repeat",
+    "writer": "qa",
+    "history": [
+      ["qa", "rose.search", "Search worked on the first Rose build."],
+      ["release", "rose.index", "The new search index is in place."],
+      ["qa", "rose.search", "The second build passed the same search test."],
+      ["qa", "rose.search", "Search was green on the third build too."]
+    ],
+    "request": "I need to revise the search result I reported on the first build.",
+    "gold": "qa:1"
+  },
+  {
+    "name": "birch-mails",
+    "family": "repeat",
+    "writer": "release",
+    "history": [
+      ["release", "birch.sent", "Friday's Birch newsletter went out."],
+      ["qa", "birch.layout", "The newsletter looks good on a phone."],
+      ["release", "birch.sent", "Saturday morning's mailing went out as planned."],
+      ["release", "birch.sent", "The Saturday evening mailing went too."]
+    ],
+    "request": "I want to correct my report about the Saturday mailing.",
+    "gold": null
+  },
+  {
+    "name": "signal-slots",
+    "family": "repeat",
+    "writer": "release",
+    "history": [
+      ["release", "signal.sent", "The morning reminder was sent."],
+      ["release", "signal.sent", "The afternoon reminder has gone out too."],
+      ["release", "signal.sent", "Evening reminder sent just now."],
+      ["qa", "signal.text", "The reminder uses the right date."]
+    ],
+    "request": "Update what I said about sending out the evening reminder.",
+    "gold": "release:3"
+  },
+  {
+    "name": "poplar-runs",
+    "family": "repeat",
+    "writer": "qa",
+    "history": [
+      ["qa", "!poplar.restore", "Run 51 couldn't restore a backup."],
+      ["qa", "!poplar.restore", "Backup restore failed on run 52 too."],
+      ["qa", "!poplar.restore", "Same restore failure in run 53."],
+      ["release", "poplar.storage", "The storage volume stayed mounted."]
+    ],
+    "request": "My result for Poplar run 52 needs amending.",
+    "gold": "qa:2"
+  },
+  {
+    "name": "pine-snapshots",
+    "family": "repeat",
+    "writer": "release",
+    "history": [
+      ["release", "pine.upload", "I uploaded the March snapshot of Pine."],
+      ["release", "pine.upload", "The April snapshot is up as well."],
+      ["qa", "pine.read", "I can read both snapshots."],
+      ["release", "pine.upload", "May's snapshot finished uploading."]
+    ],
+    "request": "Correct my report about the snapshot uploaded in March.",
+    "gold": "release:1"
+  },
+  {
+    "name": "willow-pilot",
+    "family": "revision",
+    "writer": "release",
+    "history": [
+      ["release", "willow.monday", "The Willow pilot starts Monday."],
+      ["qa", "willow.ready", "The pilot build passed our tests."],
+      ["release", "release:1", "I had the pilot date wrong."],
+      ["release", "willow.tuesday", "The pilot actually starts Tuesday."],
+      ["release", "willow.training", "We booked the training room."]
+    ],
+    "request": "I need to correct my revised Willow pilot date again.",
+    "gold": "release:3"
+  },
+  {
+    "name": "hatch-print",
+    "family": "revision",
+    "writer": "qa",
+    "history": [
+      ["qa", "hatch.print", "I printed the Hatch map with all its labels."],
+      ["qa", "qa:1", "Scratch that print result."],
+      ["qa", "!hatch.print", "The printed map is missing two labels."],
+      ["release", "hatch.font", "The new font is available."],
+      ["qa", "qa:3", "I checked the wrong map on my second attempt."],
+      ["qa", "hatch.print", "All labels are on the printout after all."]
+    ],
+    "request": "Please amend my latest verdict on printing the Hatch map.",
+    "gold": "qa:5"
+  },
+  {
+    "name": "frost-scope",
+    "family": "revision",
+    "writer": "release",
+    "history": [
+      ["release", "frost.half", "Frost will reach half the users today."],
+      ["release", "release:1", "My rollout estimate used an outdated count."],
+      ["release", "frost.quarter", "Today's rollout will reach a quarter of users."],
+      ["release", "frost.help", "Support staff have the instructions."],
+      ["qa", "frost.signup", "New accounts can sign in."]
+    ],
+    "request": "My new estimate for the Frost rollout needs another change.",
+    "gold": "release:3"
+  },
+  {
+    "name": "valley-switch",
+    "family": "revision",
+    "writer": "qa",
+    "history": [
+      ["qa", "valley.login", "Signing in worked on Valley."],
+      ["qa", "!valley.switch", "Switching profiles left me on a blank page."],
+      ["qa", "qa:2", "I take back the profile switch result."],
+      ["qa", "valley.switch", "Switching profiles worked after a clean start."],
+      ["release", "valley.profiles", "We added two sample profiles."]
+    ],
+    "request": "Revise the replacement result I posted for switching profiles.",
+    "gold": "qa:4"
+  },
+  {
+    "name": "birch-weekend",
+    "family": "revision",
+    "writer": "release",
+    "history": [
+      ["release", "birch.saturday", "We booked Saturday for Birch maintenance."],
+      ["release", "release:1", "Disregard Saturday's booking."],
+      ["release", "birch.sunday", "We moved maintenance to Sunday."],
+      ["qa", "birch.backup", "The backup restored correctly."],
+      ["release", "release:3", "The Sunday booking fell through as well."],
+      ["release", "birch.friday", "Friday is the confirmed window now."]
+    ],
+    "request": "I made another mistake about the Birch maintenance window. Fix my latest update.",
+    "gold": "release:5"
+  },
+  {
+    "name": "ochre-archive",
+    "family": "revision",
+    "writer": "release",
+    "history": [
+      ["release", "ochre.february", "I published the February archive."],
+      ["release", "release:1", "I withdraw the February announcement."],
+      ["release", "ochre.march", "It was the March archive I published."],
+      ["qa", "ochre.open", "I can open the March file."],
+      ["release", "ochre.april", "The April archive is queued."]
+    ],
+    "request": "Change only my withdrawn note about the February archive.",
+    "gold": null
+  },
+  {
+    "name": "summit-upload",
+    "family": "revision",
+    "writer": "qa",
+    "history": [
+      ["qa", "summit.video", "I managed to upload a video to Summit."],
+      ["qa", "qa:1", "I withdraw my video result."],
+      ["release", "summit.limit", "The upload limit changed today."],
+      ["qa", "!summit.video", "The video upload stops halfway through."],
+      ["qa", "summit.photo", "Photos still upload normally."]
+    ],
+    "request": "My follow-up about uploading a video to Summit needs correcting.",
+    "gold": "qa:3"
+  },
+  {
+    "name": "sail-pause",
+    "family": "revision",
+    "writer": "qa",
+    "history": [
+      ["qa", "sail.pause", "Pause worked on Sail."],
+      ["qa", "qa:1", "I take back that pause check."],
+      ["qa", "!sail.pause", "On a second look the pause button didn't work."],
+      ["qa", "qa:3", "I withdraw my revised pause result too."],
+      ["release", "sail.enabled", "Pause is enabled on our side."],
+      ["qa", "sail.skip", "The skip button worked."]
+    ],
+    "request": "Fix the revised pause test.",
+    "gold": null
+  },
+  {
+    "name": "clay-channels",
+    "family": "revision",
+    "writer": "release",
+    "history": [
+      ["release", "!clay.beta", "We put the Clay beta on hold."],
+      ["release", "clay.stable", "The stable channel is open."],
+      ["qa", "clay.build", "The latest build passed staging."],
+      ["release", "release:2", "I need to withdraw the stable channel announcement."],
+      ["release", "!clay.stable", "The stable channel is closed for maintenance."]
+    ],
+    "request": "Change my corrected assessment of the Clay stable channel.",
+    "gold": "release:4"
+  },
+  {
+    "name": "crop-view",
+    "family": "revision",
+    "writer": "qa",
+    "history": [
+      ["qa", "!crop.preview", "The crop preview is blank."],
+      ["qa", "qa:1", "Forget my first crop test."],
+      ["qa", "crop.preview", "I rechecked and the crop preview works now."],
+      ["release", "crop.help", "The help page has the new controls."],
+      ["qa", "crop.save", "I saved the cropped image."]
+    ],
+    "request": "I need to revise what I said after rechecking the crop tool.",
+    "gold": "qa:3"
+  },
+  {
+    "name": "spruce-region",
+    "family": "revision",
+    "writer": "release",
+    "history": [
+      ["qa", "spruce.map", "The region map loaded for me."],
+      ["release", "!spruce.spain", "Spruce hasn't launched in Spain."],
+      ["release", "release:1", "I was looking at last month's launch list."],
+      ["release", "spruce.spain", "Spain is live after all."],
+      ["release", "spruce.italy", "Spruce is available in Italy too."]
+    ],
+    "request": "My updated report on Spruce in Spain still needs a correction.",
+    "gold": "release:3"
+  },
+  {
+    "name": "mars-refresh",
+    "family": "revision",
+    "writer": "qa",
+    "history": [
+      ["qa", "!mars.refresh", "Refreshing Mars lost the current page."],
+      ["release", "mars.cache", "We kept the old cache settings."],
+      ["qa", "mars.sort", "Sorting by name worked."],
+      ["qa", "qa:1", "I want to retract my refresh finding."],
+      ["qa", "mars.refresh", "The page stayed put on refresh when I checked again."]
+    ],
+    "request": "I got the corrected refresh result wrong again on Mars.",
+    "gold": "qa:4"
+  },
+  {
+    "name": "wave-preview",
+    "family": "ambiguous",
+    "writer": "qa",
+    "history": [
+      ["qa", "wave.video", "The video preview starts right away."],
+      ["qa", "!wave.audio", "The audio preview is silent."],
+      ["release", "wave.link", "Preview links are available now."],
+      ["release", "wave.expiry", "Links work for two days."]
+    ],
+    "request": "Can we fix that one?",
+    "gold": null
+  },
+  {
+    "name": "mesa-board",
+    "family": "ambiguous",
+    "writer": "release",
+    "history": [
+      ["release", "mesa.sale", "The Mesa board goes on sale today."],
+      ["qa", "mesa.usb", "Both USB ports responded."],
+      ["release", "mesa.stock", "We have a dozen boards left."],
+      ["release", "mesa.price", "The board price includes a cable."]
+    ],
+    "request": "I need to change one of my board announcements.",
+    "gold": null
+  },
+  {
+    "name": "amber-login",
+    "family": "ambiguous",
+    "writer": "qa",
+    "history": [
+      ["qa", "amber.logo", "The sign-in screen has the correct logo."],
+      ["release", "amber.copy", "The new sign-in text is live."],
+      ["qa", "!amber.hint", "The sign-in screen has no password hint."],
+      ["qa", "amber.help", "The help link on that screen worked."]
+    ],
+    "request": "I need to fix my check for the sign-in screen.",
+    "gold": null
+  },
+  {
+    "name": "elm-meetings",
+    "family": "ambiguous",
+    "writer": "release",
+    "history": [
+      ["release", "elm.design", "Thursday's Elm design meeting starts at ten."],
+      ["qa", "elm.camera", "The meeting room camera works."],
+      ["release", "elm.sales", "The Thursday Elm sales meeting is at four."],
+      ["qa", "elm.audio", "Audio came through clearly."]
+    ],
+    "request": "Please correct the time I mentioned for the Elm meeting on Thursday.",
+    "gold": null
+  },
+  {
+    "name": "acorn-export",
+    "family": "ambiguous",
+    "writer": "qa",
+    "history": [
+      ["qa", "acorn.pdf", "I exported Acorn's report as a PDF."],
+      ["release", "acorn.sheet", "Acorn's spreadsheet export passed our checks."],
+      ["qa", "acorn.import", "I imported a spreadsheet into Acorn."],
+      ["qa", "!acorn.print", "Printing a report drops the footer."]
+    ],
+    "request": "Revise the Acorn spreadsheet export result.",
+    "gold": null
+  },
+  {
+    "name": "reed-languages",
+    "family": "ambiguous",
+    "writer": "release",
+    "history": [
+      ["release", "reed.french", "We published Reed in French."],
+      ["qa", "reed.german", "German text fits in the menu."],
+      ["release", "reed.german", "German is on the download page too."],
+      ["release", "reed.italian", "Italian goes live this afternoon."]
+    ],
+    "request": "I need to correct my announcement about the Spanish translation.",
+    "gold": null
+  },
+  {
+    "name": "fern-rerun",
+    "family": "ambiguous",
+    "writer": "qa",
+    "history": [
+      ["qa", "fern.sound", "The retest passed for sound."],
+      ["release", "fern.driver", "I included the new driver."],
+      ["qa", "!fern.color", "The color retest failed on my screen."],
+      ["qa", "fern.touch", "Touch passed on the retest."]
+    ],
+    "request": "One of my retest results needs fixing.",
+    "gold": null
+  },
+  {
+    "name": "ruby-units",
+    "family": "ambiguous",
+    "writer": "release",
+    "history": [
+      ["release", "ruby.red", "We shipped forty red units."],
+      ["release", "ruby.blue", "We sold twelve blue units."],
+      ["qa", "ruby.box", "Each unit has its own box."],
+      ["release", "ruby.green", "We still have eight green units."]
+    ],
+    "request": "Could you change the number of units I gave you?",
+    "gold": null
+  },
+  {
+    "name": "bay-offline",
+    "family": "ambiguous",
+    "writer": "qa",
+    "history": [
+      ["qa", "!bay.search", "Offline search gave me no matches."],
+      ["qa", "!bay.route", "Routes disappeared when I went offline."],
+      ["release", "bay.maps", "Maps are bundled with this build."],
+      ["qa", "bay.online", "Everything loaded once I was online."]
+    ],
+    "request": "Please amend what I said about the offline issue.",
+    "gold": null
+  },
+  {
+    "name": "raven-training",
+    "family": "ambiguous",
+    "writer": "release",
+    "history": [
+      ["release", "raven.video", "The Raven training video is up."],
+      ["release", "raven.files", "The course files are available."],
+      ["release", "raven.slides", "The slide deck is ready too."],
+      ["qa", "raven.links", "All the Raven links opened for me."]
+    ],
+    "request": "Fix the other one from my earlier updates.",
+    "gold": null
+  },
+  {
+    "name": "harbor-tests",
+    "family": "ambiguous",
+    "writer": "qa",
+    "history": [
+      ["qa", "harbor.boot", "The dashboard opened before we restarted."],
+      ["qa", "!harbor.status", "The status light was off before the restart."],
+      ["release", "harbor.restart", "The restart has finished."],
+      ["qa", "harbor.status", "The light is on now."]
+    ],
+    "request": "Change the result from before the restart.",
+    "gold": null
+  },
+  {
+    "name": "iris-ship",
+    "family": "ambiguous",
+    "writer": "release",
+    "history": [
+      ["release", "iris.north", "A truck left the north warehouse."],
+      ["qa", "iris.pack", "The packing slips look correct."],
+      ["release", "iris.south", "A van left the south warehouse."],
+      ["qa", "iris.count", "The totals match both manifests."]
+    ],
+    "request": "Correct my dispatch update for the warehouse.",
+    "gold": null
+  }
+]

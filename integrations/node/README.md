@@ -243,6 +243,52 @@ Use Node.js 22+ with the original compact UTF-8 JSON as bytes or text, allowing 
 
 The captures contain verdicts and hashes. They omit event text and rules, so Node cannot replay local decisions or prove that a writer preserved its earlier history. For that check, use `premisewire verify-trace trace.json --before examples/network/before.pwn --after examples/network/after.pwn` with the trusted sources and matching availability flags.
 
+## Check a proposed correction target
+
+A booking assistant suggests which assertion needs correction. Keep the original
+request, proposal, writer and journal on the host. Use
+[correction-target.mjs](correction-target.mjs) to check that the suggestion
+refers to an active assertion by that writer. An explicit `null` means ask the
+user for clarification. A missing proposal, foreign ID, retraction or retired
+assertion throws. Neither call interprets the request or edits the journal.
+
+```js
+import { Journal } from './integrations/node/journal.mjs';
+import { Writer } from './integrations/node/writer.mjs';
+import { encodeChallenge } from './integrations/node/challenge.mjs';
+import {
+  checkCorrectionTarget, verifyCorrectionTarget,
+} from './integrations/node/correction-target.mjs';
+
+const policy = { name: 'booking', sources: { desk: ['room.booked'] }, rules: [] };
+const opening = new Journal({ policy, receiver: 'office' });
+const desk = new Writer({ policy: opening.policyId, sources: policy.sources, agent: 'desk' });
+const id = desk.assert('room.booked', 'Room 3 booked for Tuesday');
+const journal = new Journal({
+  policy, receiver: 'office', events: desk.packet().events,
+  boundaries: [{ kind: 'commit', events: [id] }],
+});
+const request = 'The room should be booked for Wednesday.';
+const proposal = 'desk:1';
+const latest = () => ({ pin: journal.pin, writer: 'desk', generation: 1 });
+const args = [journal, request, proposal, 'desk', latest];
+const bytes = Buffer.from(encodeChallenge(checkCorrectionTarget(...args)));
+const checked = verifyCorrectionTarget(bytes, ...args);
+console.log(checked.target); // desk:1
+```
+
+Replace the demo reader with a synchronous lookup of the host's current permission.
+Return exactly the three fields shown, or `null` for denial. Advance the generation
+when permission changes, including after revocation and renewal. Valid generations
+run from 1 through 2,147,483,647. Each check samples permission before and after
+inspection. A change or denial invalidates the check.
+
+The receiving worker must supply its own trusted inputs and reader. Send at most
+512 canonical UTF-8 bytes without a final newline. Keep the packet private. The
+context digest binds the exact request, journal pin, writer and generation.
+Always check the original proposal separately. Even a verified ID can refer to
+the wrong booking. Confirm the intended change with the user before acting.
+
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.
