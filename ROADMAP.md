@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.77.0
+## What works in 0.78.0
+
+- The optional [PWS1 binary frame](docs/correction-frame.md) carries a complete routed correction reply in 40–137 bytes. Python and Node.js restore the original JSON envelope before verification. JSON remains the default.
 
 - A [local SQLite queue](docs/correction-queue.md) records one final correction choice per conversation. Python and Node.js attach the original conversation and stage to each reply. Python rechecks the live grant, returns the same entry number after a retry and keeps identical conversations separate.
 
@@ -417,13 +419,17 @@ On [32 new synthetic histories](experiments/correction_expansion/RESULTS.md), re
 
 The [delivery replay](experiments/correction_queue/RESULTS.md) produced one local review entry per conversation across 576 valid final deliveries for 192 conversations. Deduplicating by reply bytes lost 96 legitimate answers. A shared set of conversation IDs matched the final counts. The queue also recovered the original sequence after restart and rejected 1,152 stale submissions. A single local record cannot ensure a downstream action happens only once.
 
-## Next engineering experiments
-
 ### 77. How much does routing a reply need to cost?
 
-The current envelope added 25,664 bytes across 256 actions. Compare it with a compact representation of the same authenticated conversation, stage and reply. Also count an existing transport that already binds the route independently. Preserve the complete meaning of the original reply. Require lossless Python and Node.js round trips, identical queue behavior after retries, and rejection of wrong destinations, stages and changed grants. Measure total bytes including menus and retries, local processing and retained storage. Use new histories and freeze the comparison before scoring. Keep the readable representation as a diagnostic baseline.
+The [transport comparison](experiments/correction_frames/RESULTS.md) covered 216 synthetic conversations and 672 deliveries. PWS1 used 95,136 bytes including menus and retries, against 220,765 with complete JSON envelopes and 144,213 with the route supplied separately for JSON replies. Both readers agreed on 288 distinct messages. Each queue stored the same decisions and recognized every retry. Binary encoding increased processing time and left storage unchanged.
 
-### 78. Validate a paid pilot
+## Next engineering experiments
+
+### 78. Can a busy local reviewer respond promptly during a burst of retries?
+
+The queue currently takes a SQLite writer lock even on duplicate submissions. Compare that baseline with a read-only path for already committed duplicates and a single writer handling a bounded queue. Keep the original checks for live permission and exact selection. Recheck under the write lock before advancing a stage. Test contending processes, restarts, corrections and changing grants. Measure individual response times including waits, slowest calls, total throughput, storage and CPU cost. Include both fresh decisions and retry-heavy workloads. Freeze inputs before measuring. Reject any improvement that loses, duplicates or misroutes a decision or accepts a stale action.
+
+### 79. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

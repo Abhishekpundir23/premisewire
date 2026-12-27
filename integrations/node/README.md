@@ -424,6 +424,38 @@ queue with the independent host inputs. The JavaScript reader has no
 persistent state. The queue records a review decision and leaves delivery
 of any later action to the host.
 
+### Send a correction submission as binary
+
+Keep canonical JSON as the default. If both hosts agree on PWS1 and
+the private channel preserves message boundaries, use
+[correction-frame.mjs](correction-frame.mjs) to send one binary frame
+per submission. Continuing the booking example, send both actions in
+order and unpack each with the receiver's independently held route.
+
+```js
+import {
+  packCorrectionSubmission, unpackCorrectionSubmission,
+} from './integrations/node/correction-frame.mjs';
+
+const openFrame = packCorrectionSubmission(showAll, conversation, 'short');
+const answerFrame = packCorrectionSubmission(selected, conversation, 'expanded');
+const openingJSON = unpackCorrectionSubmission(openFrame, 'booking-31', 'short');
+const answerJSON = unpackCorrectionSubmission(answerFrame, 'booking-31', 'expanded');
+const opened = readCorrectionSubmission(openingJSON, 'booking-31', 'short');
+verifyCorrectionChoice(opened, original, journal, request, 'all', ...options);
+const choice = readCorrectionSubmission(answerJSON, 'booking-31', 'expanded');
+console.log(openFrame.length, answerFrame.length); // 49 55
+console.log(reviewer.verify(choice, 'desk:1').selection); // desk:1
+```
+
+Both functions accept a Buffer or Uint8Array and return a fresh Buffer.
+PWS1 frames span 40–137 bytes. Decoding restores the original canonical
+envelope byte for byte. Reject invalid frames without trying another
+format. A different selection or digest can still have a valid encoding.
+Authenticate the exact message and original action separately. Verify
+the choice against current permission before using it. A Python host
+can submit the restored envelope to the [local queue](../../docs/correction-queue.md).
+
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.

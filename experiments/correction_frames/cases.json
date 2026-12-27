@@ -1,0 +1,474 @@
+[
+  {
+    "name": "knitting-bins",
+    "family": "similar",
+    "writer": "d",
+    "history": [
+      ["d", "cobalt.short", "I found six pairs of short cobalt needles."],
+      ["d", "coral.wood", "The coral needles are wooden."],
+      ["support", "needle.tray", "I set out the blue and coral trays."],
+      ["d", "cobalt.long", "The long cobalt needles fill two trays."],
+      ["d", "d:2", "The wood grain was printed on the sleeve."],
+      ["d", "coral.short", "Short coral needles came in sets of four."]
+    ],
+    "request": "Please change my count for the short cobalt needles.",
+    "gold": "d:1"
+  },
+  {
+    "name": "tea-clock",
+    "family": "repeat",
+    "writer": "b2",
+    "history": [
+      ["b2", "timer.rings", "The tea timer chimed before opening."],
+      ["b2", "steeper.clean", "There are no leaves in the pot."],
+      ["b2", "b2:2", "That was the spare pot from the café."],
+      ["support", "bell.ready", "I put the brass bell on the shelf."],
+      ["b2", "!timer.rings", "At lunch the tea timer was silent."],
+      ["b2", "jar.sealed", "The jasmine jar is tightly closed."]
+    ],
+    "request": "Can you amend my note about the tea timer?",
+    "gold": null
+  },
+  {
+    "name": "theatre-curtain",
+    "family": "revision",
+    "writer": "a_3x",
+    "history": [
+      ["a_3x", "drape.red", "El telón rojo ya está en el escenario."],
+      ["a_3x", "drape.blue", "La tela azul llegó al ensayo de hoy."],
+      ["support", "stage.key", "Tengo la llave del escenario."],
+      ["a_3x", "a_3x:1", "Esa foto era del ensayo anterior."],
+      ["a_3x", "!drape.red", "El telón rojo sigue en el almacén."],
+      ["a_3x", "seats.clean", "Las butacas están limpias."]
+    ],
+    "request": "Corrige mi última nota sobre el telón rojo.",
+    "gold": "a_3x:4"
+  },
+  {
+    "name": "ceramic-stamps",
+    "family": "indirect",
+    "writer": "desk_4-b",
+    "history": [
+      ["desk_4-b", "plate.flower", "A flower stamp went on the dessert plate."],
+      ["desk_4-b", "saucer.leaf", "The saucer has a leaf underneath."],
+      ["desk_4-b", "mug.tree", "The mug carries a small tree on its handle."],
+      ["desk_4-b", "desk_4-b:2", "The leaf was on the sample tile instead."],
+      ["support", "kiln.booked", "There is room in the next firing."],
+      ["desk_4-b", "saucer.sun", "The saucer has a sun under its rim. ☀️"]
+    ],
+    "request": "I need to correct the mark I used on the dish that catches drips.",
+    "gold": "desk_4-b:5"
+  },
+  {
+    "name": "ticket-sheets",
+    "family": "revision",
+    "writer": "studio-7_checkin",
+    "history": [
+      ["studio-7_checkin", "tickets.matinee", "I counted ten foil tickets for the matinee."],
+      ["support", "cash.box", "The ticket box is by the door."],
+      ["studio-7_checkin", "studio-7_checkin:1", "I skipped the second stack for the early show."],
+      ["studio-7_checkin", "tickets.matinee", "The matinee has twenty foil tickets."],
+      ["studio-7_checkin", "tickets.evening", "I counted fifteen foil tickets for the evening show."],
+      ["studio-7_checkin", "tickets.paper", "The paper tickets are in bundles of forty."],
+      ["studio-7_checkin", "studio-7_checkin:4", "The evening sheets were folded in half."],
+      ["studio-7_checkin", "tickets.evening", "I counted thirty foil tickets for the evening show."]
+    ],
+    "request": "The foil ticket count needs changing.",
+    "gold": null
+  },
+  {
+    "name": "sign-painter",
+    "family": "similar",
+    "writer": "field-office_17-archive_recheck-desk_09-delivery",
+    "history": [
+      ["field-office_17-archive_recheck-desk_09-delivery", "riverside.sign", "The Riverside café board reads “Open on Sundays”."],
+      ["support", "sign.brushes", "Fresh brushes are by the paint cans."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "riverwalk.sign", "The Riverwalk board says “Closed for lunch”."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "riverbank.sign", "The Riverbank café sign lists hot drinks only."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "field-office_17-archive_recheck-desk_09-delivery:2", "I read the wrong side of the sandwich board."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "riverwalk.sign", "The Riverwalk café board opens with “Welcome back”."]
+    ],
+    "request": "Please revise the wording on the Riverside café sign.",
+    "gold": "field-office_17-archive_recheck-desk_09-delivery:1"
+  },
+  {
+    "name": "shell-drawer",
+    "family": "indirect",
+    "writer": "d",
+    "history": [
+      ["d", "conch.label", "A striped conch is labeled C1."],
+      ["d", "whelk.label", "The white whelk has a red tag."],
+      ["support", "drawer.liner", "I replaced the felt liner under the shells."],
+      ["d", "cowrie.label", "The speckled cowrie is marked with a dot."],
+      ["d", "nautilus.label", "The striped nautilus is labeled N2."],
+      ["d", "d:2", "The red tag belonged to the drawer divider."],
+      ["d", "clam.label", "The clam has a green band."],
+      ["d", "limpet.label", "A tiny limpet is secured to the display card."]
+    ],
+    "request": "Can you update my note about the striped one?",
+    "gold": null
+  },
+  {
+    "name": "paper-lanterns",
+    "family": "similar",
+    "writer": "b2",
+    "history": [
+      ["b2", "north.red", "北門に赤い提灯が三つあります。"],
+      ["b2", "south.white", "南門に白い提灯が五つあります。"],
+      ["b2", "b2:2", "これは去年の写真でした。"],
+      ["b2", "south.red", "南門に赤い提灯が二つあります。"],
+      ["support", "gate.arch", "門の上の飾りを確認しました。"],
+      ["b2", "south.white", "南門に白い提灯が四つあります。"],
+      ["b2", "east.white", "東門に白い提灯が六つあります。"],
+      ["b2", "north.white", "北門に白い提灯が一つあります。🏮"]
+    ],
+    "request": "北門の白い提灯の数を訂正します。",
+    "gold": "b2:7"
+  },
+  {
+    "name": "tide-sketch",
+    "family": "repeat",
+    "writer": "a_3x",
+    "history": [
+      ["a_3x", "tracing.done", "I traced the shoreline before breakfast."],
+      ["support", "paper.roll", "A fresh paper roll is ready."],
+      ["a_3x", "tracing.done", "I traced the shoreline at noon in indigo."],
+      ["a_3x", "ink.black", "I used black ink for the compass rose."],
+      ["a_3x", "buoy.drawn", "A small buoy marks the tip of the spit."],
+      ["a_3x", "a_3x:3", "That ink looked black before it dried."],
+      ["a_3x", "ink.blue", "The compass rose is navy blue."],
+      ["a_3x", "tracing.done", "My evening shoreline tracing is in charcoal."]
+    ],
+    "request": "My note about the tracing made at noon needs a correction.",
+    "gold": "a_3x:2"
+  },
+  {
+    "name": "puppet-valise",
+    "family": "revision",
+    "writer": "desk_4-b",
+    "history": [
+      ["desk_4-b", "owl.drawer", "The owl is in the middle drawer."],
+      ["desk_4-b", "fox.case", "I packed the fox in the brass case."],
+      ["support", "case.latch", "I oiled the case latch before the show."],
+      ["desk_4-b", "hare.rack", "The hare hangs from the top rail."],
+      ["desk_4-b", "desk_4-b:2", "That was a fox costume for a different production."],
+      ["desk_4-b", "!fox.case", "The case is empty and the fox puppet is in a basket."],
+      ["desk_4-b", "rat.box", "The mouse and rat share a box."],
+      ["desk_4-b", "bear.chair", "The bear is tucked behind a folding chair."]
+    ],
+    "request": "Please correct my updated location for the fox puppet.",
+    "gold": "desk_4-b:5"
+  },
+  {
+    "name": "bakery-stencils",
+    "family": "indirect",
+    "writer": "studio-7_checkin",
+    "history": [
+      ["studio-7_checkin", "croissant.grid", "The croissant stencil is a grid of small holes."],
+      ["studio-7_checkin", "muffin.star", "A star pattern is on the muffin card."],
+      ["support", "stencil.rack", "The rack has seven hooks."],
+      ["studio-7_checkin", "studio-7_checkin:2", "I confused the card with an icing sample."],
+      ["studio-7_checkin", "loaf.wheat", "The long loaf uses a wheat stencil."],
+      ["studio-7_checkin", "cake.cloud", "A cloud stencil covers the sponge cake."],
+      ["studio-7_checkin", "bun.flower", "The sweet bun has a daisy pattern."],
+      ["studio-7_checkin", "tart.lace", "I used a lace stencil for the tart."]
+    ],
+    "request": "Please amend the stencil for the bread shaped like a crescent moon.",
+    "gold": "studio-7_checkin:1"
+  },
+  {
+    "name": "garden-wind",
+    "family": "repeat",
+    "writer": "field-office_17-archive_recheck-desk_09-delivery",
+    "history": [
+      ["field-office_17-archive_recheck-desk_09-delivery", "spinner.turns", "The courtyard spinner turned just after sunrise."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "flag.high", "The pennant reached the top of the pole."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "field-office_17-archive_recheck-desk_09-delivery:2", "The pole in the picture is on the opposite terrace."],
+      ["support", "vane.level", "I checked the level on the wind vane."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "!spinner.turns", "At midday the courtyard spinner stayed still."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "petal.count", "There are eight petals on the flower wheel."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "spinner.turns", "By dusk the courtyard spinner was turning again."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "ribbon.dry", "The trailing ribbon dried on the wall."]
+    ],
+    "request": "I need to change my log for the courtyard spinner.",
+    "gold": null
+  },
+  {
+    "name": "miniature-platform",
+    "family": "revision",
+    "writer": "d",
+    "history": [
+      ["d", "track.gray", "The miniature platform has a gray edge."],
+      ["d", "station.time", "I set the station clock to eight."],
+      ["d", "bench.orange", "Both station benches are orange."],
+      ["support", "paint.enamel", "I left the enamel tin in the workshop."],
+      ["d", "rails.fixed", "The curved rails are pinned in place."],
+      ["d", "d:2", "The eight o’clock dial belongs to another kit."],
+      ["d", "bench.people", "Three clay passengers are waiting by the bench."],
+      ["d", "awning.green", "The awning is painted forest green."],
+      ["d", "lamp.gold", "Gold foil lines the platform lamp."],
+      ["d", "steps.count", "I fitted a flight of nine steps."],
+      ["d", "bridge.stone", "The footbridge has a stone arch."],
+      ["d", "station.time", "The model station clock shows ten past six."]
+    ],
+    "request": "Change my revised report on the model station clock.",
+    "gold": "d:11"
+  },
+  {
+    "name": "studio-swatches",
+    "family": "similar",
+    "writer": "b2",
+    "history": [
+      ["b2", "loft.lime", "The pale lime swatch from the loft dried yellow."],
+      ["b2", "attic.lime", "The pale lime sample from the attic dried green."],
+      ["b2", "loft.mint", "I put the loft mint sample in the blue folder."],
+      ["b2", "loft.olive", "The deeper olive in the loft has a satin finish."],
+      ["b2", "b2:3", "The blue folder held receipts for the pigment."],
+      ["support", "swatch.book", "The sample book has a new cover."],
+      ["b2", "loft.mint", "The mint swatch from the loft is in a film sleeve."],
+      ["b2", "attic.mint", "The attic mint label faded in the sun."],
+      ["b2", "cellar.lime", "I pinned the cellar lime sample to a corkboard."],
+      ["b2", "cellar.mint", "The cellar mint has a slight blue cast."],
+      ["b2", "studio.lime", "The pale lime on the studio wall is still wet."],
+      ["b2", "studio.olive", "The studio olive strip looks matte."]
+    ],
+    "request": "Please amend the shade of the pale lime sample from the loft.",
+    "gold": "b2:1"
+  },
+  {
+    "name": "fairground-tokens",
+    "family": "indirect",
+    "writer": "a_3x",
+    "history": [
+      ["a_3x", "wheel.tokens", "The Ferris wheel takes four tokens."],
+      ["a_3x", "carousel.tokens", "The carousel costs two tokens."],
+      ["a_3x", "mirror.tokens", "The mirror maze is three tokens."],
+      ["support", "map.legend", "The prices on the printed map use blue circles."],
+      ["a_3x", "slides.tokens", "The giant slide costs one token."],
+      ["a_3x", "a_3x:3", "I used last season’s leaflet for the maze."],
+      ["a_3x", "mirror.tokens", "The hall of mirrors costs five tokens now."],
+      ["a_3x", "boats.tokens", "The pool boats take three tokens."],
+      ["a_3x", "hats.tokens", "Paper hats are two tokens each."],
+      ["a_3x", "train.tokens", "The straight shuttle train costs a token."],
+      ["a_3x", "stamps.free", "The souvenir rubber stamp is free."],
+      ["a_3x", "balloon.tokens", "Each foil balloon costs two tokens."]
+    ],
+    "request": "Can you correct my note on what it costs to go around in circles?",
+    "gold": null
+  },
+  {
+    "name": "festival-banners",
+    "family": "repeat",
+    "writer": "desk_4-b",
+    "history": [
+      ["desk_4-b", "banner.up", "सुबह का बैनर मुख्य दरवाज़े पर लगाया गया।"],
+      ["desk_4-b", "rope.white", "सजावट की रस्सी सफ़ेद है।"],
+      ["desk_4-b", "flower.wall", "दीवार पर फूल लगाए गए हैं।"],
+      ["desk_4-b", "desk.red", "पंजीकरण की मेज़ लाल है।"],
+      ["support", "tent.number", "मंडप पर सात लिखा है।"],
+      ["desk_4-b", "desk_4-b:3", "वह तस्वीर पिछले उत्सव की थी।"],
+      ["desk_4-b", "flag.yellow", "पीला झंडा चौक के पास है।"],
+      ["desk_4-b", "ribbon.long", "लंबा फीता मंच पर है।"],
+      ["desk_4-b", "banner.up", "दोपहर का बैनर बगीचे के पास लगाया गया।"],
+      ["desk_4-b", "paper.blue", "नीला कागज़ डिब्बे में रखा है।"],
+      ["desk_4-b", "pots.clay", "मिट्टी के गमले रास्ते के किनारे हैं।"],
+      ["desk_4-b", "banner.up", "शाम का बैनर फव्वारे के पास लगाया गया।"]
+    ],
+    "request": "दोपहर में लगाए गए बैनर की जगह ठीक करनी है।",
+    "gold": "desk_4-b:8"
+  },
+  {
+    "name": "syrup-labels",
+    "family": "similar",
+    "writer": "studio-7_checkin",
+    "history": [
+      ["studio-7_checkin", "bottle.sour", "The sour cherry label has a green border."],
+      ["studio-7_checkin", "bottle.sweet", "The sweet cherry label has a white border."],
+      ["studio-7_checkin", "bottle.plum", "The plum label is on the neck of the jar."],
+      ["studio-7_checkin", "bottle.fig", "The fig label is embossed."],
+      ["studio-7_checkin", "peach.pink", "The peach label has pink lettering."],
+      ["support", "twine.coil", "A coil of twine is next to the jars."],
+      ["studio-7_checkin", "bottle.apple", "An apple outline is printed in silver."],
+      ["studio-7_checkin", "studio-7_checkin:5", "The pink letters came from a reflection in the glass."],
+      ["studio-7_checkin", "bottle.peach", "Black letters spell out peach on the syrup label."],
+      ["studio-7_checkin", "bottle.pear", "The pear label came loose at the corner."],
+      ["studio-7_checkin", "bottle.quince", "The quince sticker is cut into a hexagon."],
+      ["studio-7_checkin", "bottle.lemon", "A yellow stripe runs across the lemon label."]
+    ],
+    "request": "I need to correct the note for the cherry label.",
+    "gold": null
+  },
+  {
+    "name": "museum-baskets",
+    "family": "indirect",
+    "writer": "field-office_17-archive_recheck-desk_09-delivery",
+    "history": [
+      ["field-office_17-archive_recheck-desk_09-delivery", "basket.market", "The market basket label lists palm leaves."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "basket.picnic", "The picnic hamper tag shows a field of wheat."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "basket.silk", "A red scarf lines the silk basket."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "basket.cane", "A red line marks the cane sample."],
+      ["support", "exhibit.hours", "The basket exhibit opens at eleven."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "field-office_17-archive_recheck-desk_09-delivery:4", "I was looking at the guidebook illustration."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "basket.cobra", "A hooded cobra is pictured on the round lidded basket tag."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "basket.laundry", "The laundry basket is woven from willow."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "basket.tiny", "The smallest basket holds a thimble."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "basket.fish", "The fish trap label gives its river of origin."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "basket.tray", "The flat bread tray has a raffia edge."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "basket.flower", "The flower basket handles form a heart."]
+    ],
+    "request": "Please revisit the basket label showing the reptile with a hood.",
+    "gold": "field-office_17-archive_recheck-desk_09-delivery:6"
+  },
+  {
+    "name": "glass-pendants",
+    "family": "repeat",
+    "writer": "d",
+    "history": [
+      ["d", "pendant.blue", "I weighed the cobalt pendant before drilling."],
+      ["d", "pendant.gold", "The gold pendant has a smooth backing."],
+      ["d", "cord.white", "A white cord runs through the amber bead."],
+      ["d", "tray.full", "The top tray is full of glass discs."],
+      ["d", "mirror.polish", "I polished the display mirror with a dry cloth."],
+      ["support", "lamp.light", "The studio lamp is set to daylight."],
+      ["d", "d:4", "That tray was on the neighboring bench."],
+      ["d", "pendant.blue", "I weighed the cobalt pendant again while it was warm."],
+      ["d", "tray.empty", "The top tray on my bench is empty."],
+      ["d", "cord.black", "The black cord has a silver clasp."],
+      ["d", "glass.green", "The green glass has a tiny bubble."],
+      ["d", "glass.red", "The ruby disc is translucent."],
+      ["d", "display.box", "The padded display box holds two rows."],
+      ["d", "hook.brass", "A brass hook supports the heavy chain."],
+      ["d", "pendant.blue", "The cooled cobalt pendant weighed twelve grams."],
+      ["d", "pendant.clear", "The clear pendant has a beveled rim."]
+    ],
+    "request": "Please change my final reading for the cobalt pendant after cooling.",
+    "gold": "d:14"
+  },
+  {
+    "name": "orchestra-lockers",
+    "family": "indirect",
+    "writer": "b2",
+    "history": [
+      ["b2", "cello.slot", "The cello is assigned locker A."],
+      ["b2", "violin.slot", "The violin goes in locker B."],
+      ["b2", "bass.slot", "The upright bass has a floor stand."],
+      ["b2", "triangle.slot", "I reserved locker D for the triangle."],
+      ["support", "keys.drawer", "The locker keys are in the front desk drawer."],
+      ["b2", "b2:4", "The triangle was already packed with the rhythm kit."],
+      ["b2", "tuba.slot", "The tuba case rests on the lower shelf."],
+      ["b2", "harp.slot", "The harp has a wheeled cover."],
+      ["b2", "flute.slot", "The flute belongs in locker E."],
+      ["b2", "trumpet.slot", "The trumpet is stored in locker F."],
+      ["b2", "xylophone.slot", "The xylophone goes in locker G."],
+      ["b2", "clarinet.slot", "Locker H is set aside for the clarinet."],
+      ["b2", "viola.slot", "The viola case is stored in locker J."],
+      ["b2", "drum.slot", "The snare drum has a hard case on the rack."],
+      ["b2", "organ.slot", "There is a dust cover on the organ."],
+      ["b2", "horn.slot", "The horn is tagged for locker K."]
+    ],
+    "request": "I need to amend the locker assignment for the instrument played with two mallets over wooden bars.",
+    "gold": "b2:10"
+  },
+  {
+    "name": "kayak-rack",
+    "family": "revision",
+    "writer": "a_3x",
+    "history": [
+      ["a_3x", "boat.yellow", "Le kayak jaune est sur le premier support."],
+      ["a_3x", "boat.red", "Le kayak rouge est sous la bâche."],
+      ["support", "boat.cover", "La housse du bateau est sèche."],
+      ["a_3x", "a_3x:1", "Le numéro du premier support était masqué."],
+      ["a_3x", "boat.yellow", "Le kayak jaune se trouve sur le troisième support."],
+      ["a_3x", "boat.green", "Le kayak vert est près du mur."],
+      ["a_3x", "boat.gray", "Le kayak gris est dans la cour."],
+      ["a_3x", "paddle.long", "La grande pagaie est en bois."],
+      ["a_3x", "paddle.short", "La petite pagaie est en métal."],
+      ["a_3x", "vest.orange", "Les gilets orange sont rangés par taille."],
+      ["a_3x", "vest.blue", "Deux gilets bleus sont sur le banc."],
+      ["a_3x", "strap.spare", "Une sangle de rechange est dans le panier."],
+      ["a_3x", "rope.ring", "La corde blanche forme un anneau."],
+      ["a_3x", "seat.soft", "Le siège rembourré est dans le coffre."],
+      ["a_3x", "bag.mesh", "Le sac en filet est accroché à la porte."],
+      ["a_3x", "trolley.wheel", "Le chariot a deux roues noires."]
+    ],
+    "request": "Il faut corriger ma nouvelle note sur le kayak jaune.",
+    "gold": "a_3x:4"
+  },
+  {
+    "name": "observatory-pins",
+    "family": "similar",
+    "writer": "desk_4-b",
+    "history": [
+      ["desk_4-b", "pin.ursa.small", "The Little Bear pin in the pocket atlas is silver."],
+      ["desk_4-b", "pin.ursa.large", "The Great Bear marker on the wall chart is copper."],
+      ["desk_4-b", "pin.swan", "The Swan appears in a green square."],
+      ["support", "atlas.case", "I packed the star charts in a flat case."],
+      ["desk_4-b", "pin.dog", "The Little Dog pin is near the edge of the sky wheel."],
+      ["desk_4-b", "desk_4-b:3", "The square is part of the chart’s legend."],
+      ["desk_4-b", "pin.swan", "The Swan is marked by a blue circle."],
+      ["desk_4-b", "pin.hunter", "The Hunter marker is shaped like an arrow."],
+      ["desk_4-b", "pin.lyre", "The Lyre has a small brass pin."],
+      ["desk_4-b", "pin.crown", "The Northern Crown has seven dots."],
+      ["desk_4-b", "pin.ursa.wall", "The Little Bear pin on the wall chart is brass."],
+      ["desk_4-b", "pin.lion", "The Lion label is below its marker."],
+      ["desk_4-b", "pin.horse", "The Winged Horse occupies a corner of the chart."],
+      ["desk_4-b", "pin.twins", "The Twins marker sits between two stars."],
+      ["desk_4-b", "pin.fish", "The fish are joined by a dotted line."],
+      ["desk_4-b", "pin.crab", "A purple bead marks the Crab."]
+    ],
+    "request": "Please adjust the pin for the Little Bear.",
+    "gold": null
+  },
+  {
+    "name": "train-announcer",
+    "family": "repeat",
+    "writer": "studio-7_checkin",
+    "history": [
+      ["studio-7_checkin", "bell.test", "始発の発車ベルは二回鳴りました。"],
+      ["studio-7_checkin", "sign.left", "左側の案内板は青色です。"],
+      ["studio-7_checkin", "sign.right", "右側の案内板は緑色です。"],
+      ["support", "clock.wall", "壁の時計を合わせました。"],
+      ["studio-7_checkin", "seat.open", "待合室の椅子は空いています。"],
+      ["studio-7_checkin", "poster.day", "昼の観光ポスターを掲示しました。"],
+      ["studio-7_checkin", "studio-7_checkin:4", "隣の駅の待合室を見ていました。"],
+      ["studio-7_checkin", "flag.white", "白い旗は窓の横にあります。"],
+      ["studio-7_checkin", "bell.test", "正午の発車ベルは一回鳴りました。"],
+      ["studio-7_checkin", "poster.night", "夜景のポスターは入口にあります。"],
+      ["studio-7_checkin", "bench.wood", "木のベンチは二つあります。"],
+      ["studio-7_checkin", "lamp.round", "丸い照明が点灯しています。"],
+      ["studio-7_checkin", "door.side", "横の扉は閉まっています。"],
+      ["studio-7_checkin", "map.large", "大きな路線図は階段の前です。"],
+      ["studio-7_checkin", "ticket.roll", "切符の紙を補充しました。"],
+      ["studio-7_checkin", "bell.test", "終電の発車ベルは三回鳴りました。🚃"]
+    ],
+    "request": "終電の発車ベルについての記録を直してください。",
+    "gold": "studio-7_checkin:15"
+  },
+  {
+    "name": "weaving-loom",
+    "family": "revision",
+    "writer": "field-office_17-archive_recheck-desk_09-delivery",
+    "history": [
+      ["field-office_17-archive_recheck-desk_09-delivery", "warp.silk", "I counted fifty silk threads in the warp."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "shuttle.dark", "The dark shuttle is made of walnut."],
+      ["support", "loom.frame", "The frame has been moved to the weaving room."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "field-office_17-archive_recheck-desk_09-delivery:1", "I missed the threads behind the heddle."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "warp.silk", "The revised warp count is sixty silk threads."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "shuttle.light", "The lighter shuttle is maple."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "thread.wool", "The wool is wound on a paper cone."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "reed.fine", "The fine reed is wrapped in linen."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "weft.silk", "The weft sample has thirty silk threads."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "thread.flax", "The flax yarn has a pale gold sheen."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "field-office_17-archive_recheck-desk_09-delivery:8", "I had counted only one half of the folded sample."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "weft.silk", "I now count sixty silk threads in the weft sample."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "treadle.left", "The left treadle is marked with a triangle."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "treadle.right", "The right treadle has a square mark."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "spool.gray", "The gray spool is half full."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "spool.black", "The black spool is empty."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "cloth.edge", "The cloth has a narrow ivory edge."],
+      ["field-office_17-archive_recheck-desk_09-delivery", "cloth.back", "The back of the cloth shows a diagonal weave."]
+    ],
+    "request": "Please change my corrected count of silk threads.",
+    "gold": null
+  }
+]

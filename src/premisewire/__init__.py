@@ -59,6 +59,7 @@ from .correction_expansion import (
     expand_correction_choices,
     verify_expanded_choice,
 )
+from .correction_frame import pack_correction_submission, unpack_correction_submission
 from .correction_queue import CorrectionQueue
 from .correction_submission import correction_submission, read_correction_submission
 from .correction_target import check_correction_target, verify_correction_target
@@ -94,7 +95,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.77.0"
+__version__ = "0.78.0"
 
 __all__ = [
     "Replica",
@@ -168,6 +169,8 @@ __all__ = [
     "answer_expanded_choices",
     "expand_correction_choices",
     "verify_expanded_choice",
+    "pack_correction_submission",
+    "unpack_correction_submission",
     "CorrectionQueue",
     "correction_submission",
     "read_correction_submission",

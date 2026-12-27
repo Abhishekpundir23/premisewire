@@ -100,6 +100,22 @@ the inner reply bytes lost 96 legitimate answers. A shared set of conversation
 IDs also got the count right. The queue checks permission again on retries
 and never changes the underlying claims.
 
+### Send a smaller correction reply
+
+When both peers support binary messages, the optional [PWS1 format](docs/correction-frame.md)
+carries the route and reply in 40–137 bytes. The reviewer restores the exact
+JSON and runs the same checks. Try the lost confirmation example.
+
+```sh
+python3 -m examples.correction_frame_demo
+python3 -m examples.correction_frame_demo --none
+```
+
+In [216 synthetic conversations](experiments/correction_frames/RESULTS.md)
+including opening menus and retries, PWS1 used 56.9% fewer bytes than full
+JSON envelopes and 34.0% fewer than JSON replies with routing supplied by
+the channel. Encoding took more CPU time. Queue storage stayed the same.
+
 ## Check a suggested next step
 
 Both reviewers saw the same build pass. One corrected the save order.
@@ -1084,7 +1100,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.77.0
+## Scope of v0.78.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
