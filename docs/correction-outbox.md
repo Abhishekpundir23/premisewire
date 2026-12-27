@@ -89,6 +89,10 @@ with TemporaryDirectory() as folder:
             sleep(0.001)
 ```
 
+If several replies are already waiting, the [group save](correction-batch.md)
+can commit them together. A host that loses the result can check the exact
+packets after restart before it begins delivery.
+
 ## Track one action
 
 `enqueue` returns `True` after saving the packet. `False` means the outbox

@@ -132,6 +132,22 @@ scheduled reply eventually received confirmation. Fair scheduling avoided
 extra offers during bursts. All three outbox policies missed the 20 ms target
 for every burst reply. The immediate policy met it for all 1,728 paced replies.
 
+### Save a group before delivery
+
+The [group save](docs/correction-batch.md) accepts every reply in one local
+transaction or leaves the group unsaved. If the return value goes missing,
+the host can check the original packets before it starts sending. Each
+reply still needs its own permission check and receipt.
+
+```sh
+python3 -m examples.correction_batch_demo
+```
+
+In [one-CPU burst trials](experiments/correction_batch/RESULTS.md), saving
+all due replies together reduced median trial p99 save time from 17.27 ms
+to 6.36 ms. The reviewer confirmed 156 of 1,728 replies within 20 ms.
+The rest arrived late.
+
 ### Recover lost confirmations
 
 When most replies were already recorded, [check for a committed retry](docs/correction-retry.md)
@@ -1148,7 +1164,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.81.0
+## Scope of v0.82.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

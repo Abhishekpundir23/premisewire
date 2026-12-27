@@ -439,13 +439,17 @@ In [72 scheduled arrival trials](experiments/correction_backlog/RESULTS.md), the
 
 The [outbox](docs/correction-outbox.md) checks authorization before every offer and holds uncertain outcomes for review. In [96 trials](experiments/correction_outbox/RESULTS.md), all 20,736 scheduled actions received confirmations and retained their original sequences after replay. Fair scheduling added no retries with four callers and 16 slots. All three durable sender policies missed every 20 ms burst deadline. On one CPU, the median first admission in a burst already took 20.76 ms with fair scheduling.
 
-## Next engineering experiments
-
 ### 81. Can the sender begin work sooner without risking unsaved replies?
 
-Compare the current loop with saving fewer arrivals between passes and committing several due submissions in one transaction. Keep the sender and reviewer durable. Track intended arrival, time until the host can safely release each input, time to first admission, final confirmation, caller fairness and storage costs. Include a mixed group with a malformed or repeated key, a full outbox, permission changes, interruption before and after commit and interrupted receipt collection. Verify all-or-nothing saves, matching sequences and no silent drops. Repeat on constrained resources and keep physical low-end hardware a separate question.
+A [group save](docs/correction-batch.md) commits up to 64 replies together. After losing the result, a host can compare saved packets before delivery. In the [one-CPU burst comparison](experiments/correction_batch/RESULTS.md), median trial p99 save time fell from 17.27 ms to 6.36 ms with all due inputs. All burst replies in that configuration reached storage within 20 ms. Only 156 of 1,728 received review confirmations by then.
 
-### 82. Validate a paid pilot
+## Next engineering experiments
+
+### 82. Can an independent follow-up get a timely review without starving earlier work?
+
+Investigate the wait between a durable save and admission when later replies arrive during recovery. Compare strict caller order with a bounded policy that lets the host identify independent conversations. Keep dependent actions ordered, retain the original caller and limits, and never infer independence or urgency from a packet. Measure the benefit for later arrivals against delays imposed on earlier work, per-caller worst waits, storage, CPU and restarts under sustained arrivals. Keep changes opt-in. Include revocation, a stalled caller, linked actions in the same conversation and incorrect host assumptions. Verify identical final decisions and distinguish any sequence changes. Repeat on constrained resources and report physical hardware tests separately.
+
+### 83. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
