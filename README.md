@@ -116,6 +116,22 @@ with one logical CPU, all 1,296 paced offers met a 20 ms target. During bursts,
 720 of 1,296 offers needed a retry. Direct submission handled more burst
 replies on time. The receiver is optional.
 
+### Retry only when the reviewer is busy
+
+Keep replies in the [local outbox](docs/correction-outbox.md) until the
+reviewer confirms them. The sender checks permission on each attempt.
+Try losing a receipt after the reviewer saves Birch's answer. On restart,
+the host recovers the original entry without recording Birch's choice twice.
+
+```sh
+python3 -m examples.correction_outbox_demo
+```
+
+In [96 synthetic trials](experiments/correction_outbox/RESULTS.md), every
+scheduled reply eventually received confirmation. Fair scheduling avoided
+extra offers during bursts. All three outbox policies missed the 20 ms target
+for every burst reply. The immediate policy met it for all 1,728 paced replies.
+
 ### Recover lost confirmations
 
 When most replies were already recorded, [check for a committed retry](docs/correction-retry.md)
@@ -1132,7 +1148,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.80.0
+## Scope of v0.81.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

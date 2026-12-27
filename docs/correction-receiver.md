@@ -3,7 +3,8 @@
 A `CorrectionReceiver` lets several callers offer replies to one local writer. The
 writer resolves each action when its turn arrives and runs the normal
 [correction queue](correction-queue.md) checks. Only committed work survives a
-restart. Keep the original delivery until you get a verified receipt.
+restart. Keep the original delivery until you get a verified receipt. The
+[local outbox](correction-outbox.md) can save it and retry busy offers.
 
 ## Try three desks and two slots
 

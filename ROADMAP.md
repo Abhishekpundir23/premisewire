@@ -435,13 +435,17 @@ In [54 four-process trials](experiments/correction_contention/RESULTS.md), read 
 
 In [72 scheduled arrival trials](experiments/correction_backlog/RESULTS.md), the receiver met a 20 ms target for all paced offers on both CPU settings. Each 36-reply burst filled 16 slots and left 20 replies to retry. Direct submission completed more burst replies on time. Reopening and resending all 15,552 actions across the trials recovered every original sequence or recorded the first decision. The constrained Linux containers shared one Apple M5. Real target machines still need testing.
 
-## Next engineering experiments
-
 ### 80. Can a sender clear a burst without overwhelming the reviewer again?
 
-The current receiver reports busy immediately. The benchmark recovers those offers after the run. Test an actual sender with a bounded local outbox and independent authorization for every attempt. Compare immediate retries, capped backoff and fair scheduling against direct submission on the same arrival trace. Include restarts, a lost acknowledgement, revocation while waiting, a stalled caller and new traffic during recovery. Measure time from original arrival to durable confirmation, excess attempts, missed deadlines, outstanding work on both sides, fairness, CPU and memory. Keep new and retried work distinct. Never retry a denied action as if it were busy. Test constrained resources and keep results separate from physical low-end hardware.
+The [outbox](docs/correction-outbox.md) checks authorization before every offer and holds uncertain outcomes for review. In [96 trials](experiments/correction_outbox/RESULTS.md), all 20,736 scheduled actions received confirmations and retained their original sequences after replay. Fair scheduling added no retries with four callers and 16 slots. All three durable sender policies missed every 20 ms burst deadline. On one CPU, the median first admission in a burst already took 20.76 ms with fair scheduling.
 
-### 81. Validate a paid pilot
+## Next engineering experiments
+
+### 81. Can the sender begin work sooner without risking unsaved replies?
+
+Compare the current loop with saving fewer arrivals between passes and committing several due submissions in one transaction. Keep the sender and reviewer durable. Track intended arrival, time until the host can safely release each input, time to first admission, final confirmation, caller fairness and storage costs. Include a mixed group with a malformed or repeated key, a full outbox, permission changes, interruption before and after commit and interrupted receipt collection. Verify all-or-nothing saves, matching sequences and no silent drops. Repeat on constrained resources and keep physical low-end hardware a separate question.
+
+### 82. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
