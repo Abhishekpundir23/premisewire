@@ -384,6 +384,46 @@ authenticate each selection independently of the packets and retire completed
 stages. Verification cannot establish who acted, what they saw, their intent
 or whether a reply has already been used. No call edits the journal.
 
+### Route replies to the right conversation
+
+Two conversations with identical menus can produce the same reply. Give
+each conversation its own permanent host ID. Wrap the reply at the source
+of the authenticated action using [correction-submission.mjs](correction-submission.mjs).
+Continuing the booking example, register the short menu once in the Python
+`CorrectionQueue`. Send the Show all submission before the final selection.
+
+```js
+import {
+  correctionSubmission, readCorrectionSubmission,
+} from './integrations/node/correction-submission.mjs';
+
+const conversation = 'booking-31';
+const route = (reply, stage) =>
+  Buffer.from(encodeChallenge(correctionSubmission(reply, conversation, stage)));
+const showAll = route(more, 'short');
+const selected = route(finalReply, 'expanded');
+
+// Use the receiving host's independently retained conversation, stage and choice.
+const action = readCorrectionSubmission(showAll, 'booking-31', 'short');
+console.log(verifyCorrectionChoice(action, original, journal, request, 'all', ...options).selection);
+const answer = readCorrectionSubmission(selected, 'booking-31', 'expanded');
+console.log(reviewer.verify(answer, 'desk:1').selection); // desk:1
+```
+
+Use `'short'` for the short menu, including the Show all action, `'expanded'`
+for the appended display and `'all'` for a chronological full menu. The ID
+must match `[a-z][a-z0-9_-]{0,47}` in full. Keep submissions private, in
+canonical UTF-8 without a newline, up to 1,024 bytes including the reply
+of at most 512 bytes.
+
+Reading an envelope checks its route and shape only. Authenticate the
+original action separately and verify the returned bytes against the
+current journal and permission. Keep the exact envelope across retries.
+To record a selection once, pass the **whole submission** to the Python
+queue with the independent host inputs. The JavaScript reader has no
+persistent state. The queue records a review decision and leaves delivery
+of any later action to the host.
+
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.

@@ -83,6 +83,23 @@ Appending moved none and used 18.1% fewer bytes than sending a second
 list. Rebuilding the old list locally cost one byte less per expansion.
 Showing the full list first required the fewest questions and bytes overall.
 
+### Recover a lost confirmation
+
+QA makes the same choice in two conversations. A worker saves the first
+answer, then crashes before confirming it. The [local review queue](docs/correction-queue.md)
+can recover the first entry on retry and still record the second answer.
+
+```sh
+python3 -m examples.correction_queue_demo
+python3 -m examples.correction_queue_demo --none
+```
+
+In a [simulation with 192 conversations](experiments/correction_queue/RESULTS.md),
+the queue recorded 192 entries from 576 valid deliveries. Tracking only
+the inner reply bytes lost 96 legitimate answers. A shared set of conversation
+IDs also got the count right. The queue checks permission again on retries
+and never changes the underlying claims.
+
 ## Check a suggested next step
 
 Both reviewers saw the same build pass. One corrected the save order.
@@ -1067,7 +1084,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.76.0
+## Scope of v0.77.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.76.0
+## What works in 0.77.0
+
+- A [local SQLite queue](docs/correction-queue.md) records one final correction choice per conversation. Python and Node.js attach the original conversation and stage to each reply. Python rechecks the live grant, returns the same entry number after a retry and keeps identical conversations separate.
 
 - Python and Node.js can [expand a correction menu locally](docs/correction-expansion.md). When both hosts have the journal, the writer can keep the first two rows in place and choose one of their active claims or None. The final reply refers back to the original Show all action.
 
@@ -411,13 +413,17 @@ In [48 synthetic conversations](experiments/correction_choices/RESULTS.md), two 
 
 On [32 new synthetic histories](experiments/correction_expansion/RESULTS.md), replacing a short menu moved 23 of 24 original rows. Appending moved none and avoided reinserting 226 words of labels. The two readers agreed on all 256 final replies and each rejected all 768 stale verifications. Sending a second menu used 14,478 bytes across the study. Append used 11,851, local chronological replacement 11,839 and full first 11,730. No user reading time was measured.
 
-## Next engineering experiments
-
 ### 76. Can two workers handle a repeated answer exactly once?
 
-Two identical current conversations can produce the same reply. Keep them separate. Compare the current stateless check with a local host that records which conversation and stage consumed an authenticated answer. Test delayed delivery, simultaneous workers, duplicated messages, restarts and changed permissions. Count dropped legitimate answers, duplicate handoffs, crossed conversations, stale acceptances and storage cost. Use a read-only review queue. Never edit the underlying claims. Distinguish recording a decision once from delivering a downstream action once.
+The [delivery replay](experiments/correction_queue/RESULTS.md) produced one local review entry per conversation across 576 valid final deliveries for 192 conversations. Deduplicating by reply bytes lost 96 legitimate answers. A shared set of conversation IDs matched the final counts. The queue also recovered the original sequence after restart and rejected 1,152 stale submissions. A single local record cannot ensure a downstream action happens only once.
 
-### 77. Validate a paid pilot
+## Next engineering experiments
+
+### 77. How much does routing a reply need to cost?
+
+The current envelope added 25,664 bytes across 256 actions. Compare it with a compact representation of the same authenticated conversation, stage and reply. Also count an existing transport that already binds the route independently. Preserve the complete meaning of the original reply. Require lossless Python and Node.js round trips, identical queue behavior after retries, and rejection of wrong destinations, stages and changed grants. Measure total bytes including menus and retries, local processing and retained storage. Use new histories and freeze the comparison before scoring. Keep the readable representation as a diagnostic baseline.
+
+### 78. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
