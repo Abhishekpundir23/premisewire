@@ -264,9 +264,11 @@ const policy = { name: 'booking', sources: { desk: ['room.booked'] }, rules: [] 
 const opening = new Journal({ policy, receiver: 'office' });
 const desk = new Writer({ policy: opening.policyId, sources: policy.sources, agent: 'desk' });
 const id = desk.assert('room.booked', 'Room 3 booked for Tuesday');
+const second = desk.assert('room.booked', 'Room 4 booked for Monday');
+const third = desk.assert('room.booked', 'Room 5 booked for Thursday');
 const journal = new Journal({
   policy, receiver: 'office', events: desk.packet().events,
-  boundaries: [{ kind: 'commit', events: [id] }],
+  boundaries: [{ kind: 'commit', events: [id, second, third] }],
 });
 const request = 'The room should be booked for Wednesday.';
 const proposal = 'desk:1';
@@ -324,15 +326,63 @@ function review(selection) {
 
 The short view ranks up to two IDs by shared words, breaking ties newest first.
 Pass the writer's exact displayed ID, `null` to ask for clarification, or
-`'all'` for **Show all** only when `shown.more` is true. For expansion, issue
-and verify a fresh menu with view `'all'` in chronological order. Never choose
-the first ID automatically. These calls leave the journal unchanged.
+`'all'` for **Show all** only when `shown.more` is true. For chronological order,
+issue and verify a fresh menu with view `'all'`. To preserve the opening rows,
+use the local expansion below. Never choose the first ID automatically.
+These calls leave the journal unchanged.
 
 Replace the demo grant with a synchronous live reader using the generation
 rules above. Each call checks permission twice. Retain the original menu bytes,
 request, writer, view and authenticated selection independently of the reply.
 Keep packets private and use canonical UTF-8 without a newline, at most 131,072
 bytes for a menu and 512 for a reply. Read labels locally after verification.
+
+### Expand the short menu locally
+
+When both hosts already share the current journal, they can keep the first
+two rows in place and append the remaining IDs in chronological order. Use
+[correction-expansion.mjs](correction-expansion.mjs) after the writer selects
+**Show all** on a short menu with `more: true` (at least three active rows).
+
+```js
+import {
+  expandCorrectionChoices, answerExpandedChoices, verifyExpandedChoice,
+} from './integrations/node/correction-expansion.mjs';
+
+// Each host retains the original short menu and authenticated 'all' reply bytes.
+function openExpanded(more) {
+  const inputs = [original, more, journal, request];
+  const local = expandCorrectionChoices(...inputs, 'desk', displayGrant);
+  const display = Buffer.from(encodeChallenge(local));
+  // Render local.choices with local labels and keep None of these.
+  return {
+    choices: local.choices,
+    answer(selection) {
+      const reply = answerExpandedChoices(display, ...inputs, selection, 'desk', displayGrant);
+      return Buffer.from(encodeChallenge(reply));
+    },
+    verify(reply, selection) {
+      return verifyExpandedChoice(reply, display, ...inputs, selection, 'desk', displayGrant);
+    },
+  };
+}
+
+// Simulate an explicit Show all action and then a separate choice of Room 3.
+const more = Buffer.from(encodeChallenge(review('all')));
+const sender = openExpanded(more);
+const reviewer = openExpanded(more);
+console.log(sender.choices); // [ 'desk:3', 'desk:2', 'desk:1' ]
+const finalReply = sender.answer('desk:1');
+console.log(reviewer.verify(finalReply, 'desk:1').selection); // desk:1
+```
+
+Keep the display bytes local (up to 131,072 bytes). The short menu, Show all
+reply and final reply each fit in 512 bytes. Each call reads live permission
+four times across the two views. Supply a displayed ID or explicit `null` for
+clarification. Both hosts must retain the request, writer and active stage,
+authenticate each selection independently of the packets and retire completed
+stages. Verification cannot establish who acted, what they saw, their intent
+or whether a reply has already been used. No call edits the journal.
 
 ## Check a proposed review step
 

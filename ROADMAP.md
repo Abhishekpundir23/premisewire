@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.75.0
+## What works in 0.76.0
+
+- Python and Node.js can [expand a correction menu locally](docs/correction-expansion.md). When both hosts have the journal, the writer can keep the first two rows in place and choose one of their active claims or None. The final reply refers back to the original Show all action.
 
 - A [clarification menu](docs/correction-choices.md) offers two active claims or the complete list. Python and Node.js verify the exact displayed IDs, original request, explicit selection and current display grant. The host retains control of evidence and any later changes.
 
@@ -405,13 +407,17 @@ On [60 synthetic conversations](experiments/correction_targets/RESULTS.md), exac
 
 In [48 synthetic conversations](experiments/correction_choices/RESULTS.md), two suggestions exposed 29 of 36 intended claims. Expansion exposed all seven others. The simulated short path required 19 extra questions and displayed 20.4% fewer words, below the planned 25% reduction. Python and Node.js agreed on all 528 replies and each withheld 1,584 stale answers. The first suggestion would still have been wrong in 29 of 48 conversations.
 
-## Next engineering experiments
-
 ### 75. Can a writer expand a list without losing their place?
 
-The previous simulation counted 387 repeated words on expansion. Compare replacing the first two options with a complete list against keeping those two in place and adding only the remaining claims. Preserve stable IDs and an explicit None option. Bind the second display to the first. Check what happens after corrections, changed grants and reordered replies. Never apply a change. Test new histories of varying sizes. Freeze the comparison and measure repeated labels, movement of existing choices, additional questions, transmitted bytes and stale selections. Distinguish display counts from real reading time.
+On [32 new synthetic histories](experiments/correction_expansion/RESULTS.md), replacing a short menu moved 23 of 24 original rows. Appending moved none and avoided reinserting 226 words of labels. The two readers agreed on all 256 final replies and each rejected all 768 stale verifications. Sending a second menu used 14,478 bytes across the study. Append used 11,851, local chronological replacement 11,839 and full first 11,730. No user reading time was measured.
 
-### 76. Validate a paid pilot
+## Next engineering experiments
+
+### 76. Can two workers handle a repeated answer exactly once?
+
+Two identical current conversations can produce the same reply. Keep them separate. Compare the current stateless check with a local host that records which conversation and stage consumed an authenticated answer. Test delayed delivery, simultaneous workers, duplicated messages, restarts and changed permissions. Count dropped legitimate answers, duplicate handoffs, crossed conversations, stale acceptances and storage cost. Use a read-only review queue. Never edit the underlying claims. Distinguish recording a decision once from delivering a downstream action once.
+
+### 77. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

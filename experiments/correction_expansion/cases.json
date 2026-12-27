@@ -1,0 +1,614 @@
+[
+  {
+    "name": "dock-buttons",
+    "family": "similar",
+    "writer": "qa",
+    "history": [
+      ["qa", "!left.blue", "The blue eject button on the left dock sticks."],
+      ["qa", "left.green", "The green eject button on the left springs back."],
+      ["qa", "!right.green", "The green button on the right dock feels loose."],
+      ["release", "dock.parts", "Both docks have replacement springs."],
+      ["qa", "qa:3", "I had the casing off for that check."],
+      ["qa", "right.blue", "The blue eject button on the right dock moves freely."]
+    ],
+    "request": "Please correct my note on the blue eject button.",
+    "gold": null
+  },
+  {
+    "name": "choir-sheets",
+    "family": "similar",
+    "writer": "release",
+    "history": [
+      ["release", "choir.junior", "I took the regular junior choir scores to the hall."],
+      ["qa", "choir.pages", "The page numbers line up on the junior score."],
+      ["release", "choir.senior", "I sent large print scores for the senior choir to the chapel."],
+      ["release", "!choir.box", "The carton of music stands is still here."],
+      ["release", "release:3", "That carton is full of empty sleeves."],
+      ["release", "choir.large", "Large print scores for the junior choir went to the studio."]
+    ],
+    "request": "I got the destination wrong for the junior choir score in large print.",
+    "gold": "release:5"
+  },
+  {
+    "name": "sprinkler-dial",
+    "family": "repeat",
+    "writer": "qa",
+    "history": [
+      ["qa", "!timer.dial", "The dial slipped on my first turn."],
+      ["qa", "!timer.light", "The amber light stayed off."],
+      ["release", "timer.panel", "I fitted the new timer panel this morning."],
+      ["qa", "qa:2", "I watched the wrong indicator."],
+      ["qa", "timer.dial", "On the next turn the dial clicked into place."],
+      ["qa", "timer.dial", "The dial held on my third try too."]
+    ],
+    "request": "My result for the second turn of the dial needs correcting.",
+    "gold": "qa:4"
+  },
+  {
+    "name": "pottery-list",
+    "family": "repeat",
+    "writer": "release",
+    "history": [
+      ["release", "kiln.post", "I posted the kiln list before the morning class."],
+      ["release", "!kiln.queue", "The firing queue is empty."],
+      ["release", "release:2", "The queue was still loading."],
+      ["qa", "kiln.read", "I can read the shelf numbers from the door."],
+      ["release", "kiln.post", "I put up the kiln list again after lunch."],
+      ["release", "kiln.glaze", "Glaze samples are out on the workbench."]
+    ],
+    "request": "Can you revise my report about posting the kiln list?",
+    "gold": null
+  },
+  {
+    "name": "saddle-units",
+    "family": "revision",
+    "writer": "qa",
+    "history": [
+      ["qa", "!seat.unit", "Saddle height is shown in inches."],
+      ["qa", "seat.range", "The slider stops at the top mark."],
+      ["release", "seat.locale", "I switched the display to metric."],
+      ["qa", "qa:1", "I checked a picture from the manual."],
+      ["qa", "seat.save", "The bike remembers my setting after a restart."],
+      ["qa", "seat.unit", "The actual display shows saddle height in centimetres."]
+    ],
+    "request": "I need to amend my follow-up on the units for saddle height.",
+    "gold": "qa:5"
+  },
+  {
+    "name": "pier-hours",
+    "family": "revision",
+    "writer": "release",
+    "history": [
+      ["release", "pier.close", "I announced the pier would close at six."],
+      ["qa", "pier.sign", "The gate sign is legible from the road."],
+      ["release", "release:1", "I used the winter hours."],
+      ["release", "pier.close", "My replacement notice says the fishing pier closes at eight."],
+      ["release", "pier.rental", "Rod rentals end an hour before closing."],
+      ["release", "pier.light", "The lamps are set to switch on at dusk."]
+    ],
+    "request": "Please fix my revised closing time for the fishing pier.",
+    "gold": "release:3"
+  },
+  {
+    "name": "lecture-transcript",
+    "family": "indirect",
+    "writer": "qa",
+    "history": [
+      ["qa", "!talk.names", "Every line of the transcript carries the same name."],
+      ["release", "talk.clip", "I uploaded the panel discussion."],
+      ["qa", "talk.speed", "Playback speed changes in quarter steps."],
+      ["qa", "!talk.search", "Search skips the opening question."],
+      ["qa", "talk.copy", "I copied the final paragraph into a blank document."],
+      ["qa", "qa:3", "I had limited the search to answers."]
+    ],
+    "request": "Could you revisit my claim about telling the speakers apart?",
+    "gold": "qa:1"
+  },
+  {
+    "name": "rain-plan",
+    "family": "indirect",
+    "writer": "release",
+    "history": [
+      ["release", "!fair.tent", "The marquee delivery fell through."],
+      ["release", "fair.music", "I moved the band rehearsal to Friday."],
+      ["release", "release:1", "I read a cancellation for another event."],
+      ["release", "fair.shelter", "I reserved the pavilion in case of showers."],
+      ["qa", "fair.path", "The path to the pavilion is clear."],
+      ["release", "fair.food", "I ordered more rolls for the picnic."]
+    ],
+    "request": "Please amend what I said about where people can stay dry.",
+    "gold": "release:4"
+  },
+  {
+    "name": "reel-counters",
+    "family": "similar",
+    "writer": "qa",
+    "history": [
+      ["qa", "deck.feedb", "The supply reel counter on deck B read forty."],
+      ["qa", "!deck.zero", "Deck A would not reset."],
+      ["qa", "!deck.takeb", "The take-up reel on deck B showed nine turns too few."],
+      ["release", "deck.cable", "I replaced both counter cables."],
+      ["qa", "deck.takea", "The take-up counter on deck A matched the marks."],
+      ["qa", "qa:2", "I was pressing the memory key."],
+      ["qa", "deck.feeda", "The supply counter on deck A read thirty."],
+      ["qa", "deck.stop", "Both decks stopped at the end of the tape."]
+    ],
+    "request": "My reading for the take-up reel on deck B was wrong.",
+    "gold": "qa:3"
+  },
+  {
+    "name": "cider-batches",
+    "family": "similar",
+    "writer": "release",
+    "history": [
+      ["release", "cider.dry", "I shipped bottled samples of dry cider to the judges."],
+      ["release", "cider.sweet", "I sent cans of sweet cider for judging."],
+      ["release", "!cider.crate", "The sample crate came back empty."],
+      ["qa", "cider.seal", "The can seals passed inspection."],
+      ["release", "cider.bottle", "Bottles of sweet cider went to the tasting room."],
+      ["release", "release:3", "That was a spare crate."],
+      ["release", "cider.art", "I approved the dry cider can design."],
+      ["release", "cider.can", "I shipped cans of dry cider to the tasting panel."]
+    ],
+    "request": "Please correct my dispatch note for the cans of dry cider.",
+    "gold": "release:7"
+  },
+  {
+    "name": "tool-shed",
+    "family": "repeat",
+    "writer": "qa",
+    "history": [
+      ["qa", "tools.out", "The locker released a drill on my first loan."],
+      ["qa", "tools.back", "My morning drill return generated a receipt."],
+      ["qa", "!tools.saw", "The saw is absent from the inventory."],
+      ["release", "tools.stock", "I updated the shed inventory."],
+      ["qa", "qa:3", "I had selected cordless tools only."],
+      ["qa", "tools.extend", "I extended my next drill loan by a day."],
+      ["qa", "!tools.back", "Returning the drill in the afternoon produced no receipt."],
+      ["qa", "tools.door", "The locker latched behind me."]
+    ],
+    "request": "I gave the wrong result for a drill return at the locker.",
+    "gold": null
+  },
+  {
+    "name": "roof-camera",
+    "family": "repeat",
+    "writer": "release",
+    "history": [
+      ["qa", "roof.frame", "The new lens captures the entire skyline."],
+      ["release", "roof.push", "I uploaded the dawn image from the roof."],
+      ["release", "!roof.time", "The camera clock is ten minutes slow."],
+      ["release", "roof.title", "I changed the gallery heading to City View."],
+      ["release", "!roof.push", "At noon the rooftop image upload stalled halfway."],
+      ["release", "release:2", "My reference clock was fast."],
+      ["release", "roof.thumb", "I rebuilt the preview tiles."],
+      ["release", "roof.push", "The evening roof upload finished on time."]
+    ],
+    "request": "The update I gave about the noon rooftop upload needs a correction.",
+    "gold": "release:4"
+  },
+  {
+    "name": "pattern-mirror",
+    "family": "revision",
+    "writer": "qa",
+    "history": [
+      ["qa", "pattern.open", "The sewing pattern opened at actual size."],
+      ["qa", "!pattern.flip", "The printed arrow points left on the cloth."],
+      ["qa", "pattern.line", "The seam allowance measures one centimetre."],
+      ["release", "pattern.paper", "I sent a fresh transfer sheet."],
+      ["qa", "qa:2", "I looked at the backing sheet."],
+      ["qa", "pattern.edge", "The border survived the transfer."],
+      ["qa", "pattern.flip", "The arrow on the fabric actually points right."],
+      ["qa", "pattern.wash", "The lettering stayed sharp after a rinse."]
+    ],
+    "request": "Can you change my revised account of which way the arrow points on fabric?",
+    "gold": "qa:6"
+  },
+  {
+    "name": "trail-distances",
+    "family": "revision",
+    "writer": "release",
+    "history": [
+      ["release", "trail.fern", "I listed the Fern loop as four miles."],
+      ["release", "trail.ash", "The Ash loop is down as seven miles."],
+      ["qa", "trail.map", "Both paths are visible on the visitor map."],
+      ["release", "release:1", "I included the walk from the car park."],
+      ["release", "trail.fern", "I changed the Fern loop to three miles."],
+      ["release", "trail.color", "The short walks now have yellow markers."],
+      ["release", "release:2", "I counted a spur twice."],
+      ["release", "trail.ash", "I amended the Ash loop to six miles."],
+      ["release", "trail.hut", "The ranger hut has the new leaflets."],
+      ["release", "trail.web", "I updated the online map key."]
+    ],
+    "request": "I need another change to a trail distance I already corrected.",
+    "gold": null
+  },
+  {
+    "name": "silent-practice",
+    "family": "indirect",
+    "writer": "qa",
+    "history": [
+      ["qa", "keys.touch", "The keys respond to a light touch."],
+      ["qa", "!keys.beat", "The metronome runs too fast."],
+      ["release", "keys.setup", "I installed the rehearsal preset."],
+      ["qa", "keys.record", "I saved a short chord progression."],
+      ["qa", "!keys.jack", "Plugging in headphones left the piano speakers on."],
+      ["qa", "keys.replay", "The saved chords play back in order."],
+      ["qa", "qa:2", "I counted the subdivisions as beats."],
+      ["qa", "keys.power", "The piano starts on battery power."]
+    ],
+    "request": "I was wrong about whether the neighbours could hear me practising.",
+    "gold": "qa:4"
+  },
+  {
+    "name": "reuse-station",
+    "family": "indirect",
+    "writer": "release",
+    "history": [
+      ["release", "water.tap", "I arranged for a drinking fountain beside the entrance."],
+      ["qa", "water.flow", "The fountain runs at full pressure."],
+      ["release", "water.cup", "I ordered reusable cups for the cafe."],
+      ["release", "!water.pipe", "The plumber cancelled the site visit."],
+      ["release", "water.bin", "I moved the recycling bins out of the foyer."],
+      ["release", "release:3", "The cancellation was for a different building."],
+      ["release", "water.bench", "I added two benches in the shade."],
+      ["release", "water.board", "The cafe menu is up by the till."]
+    ],
+    "request": "Could you fix my update about how visitors can top up their bottles?",
+    "gold": "release:1"
+  },
+  {
+    "name": "floor-plan",
+    "family": "similar",
+    "writer": "qa",
+    "history": [
+      ["qa", "plan.hideone", "I hid the desk numbers on the first floor."],
+      ["qa", "plan.roomtwo", "The second floor plan shows every room name."],
+      ["qa", "plan.roomone", "Room names disappear on the first floor when I zoom out."],
+      ["qa", "!plan.lift", "The lift icon is missing."],
+      ["release", "plan.export", "I exported a plan for each floor."],
+      ["qa", "!plan.hidetwo", "The desk numbers on the second floor stayed visible after I hid them."],
+      ["qa", "plan.printone", "The first floor printed in landscape."],
+      ["qa", "qa:4", "I had turned off transport symbols."],
+      ["qa", "plan.printtwo", "I printed the second floor in portrait."],
+      ["qa", "plan.hidechairs", "Hiding chairs works on both floors."],
+      ["qa", "plan.legend", "The legend fits under each plan."]
+    ],
+    "request": "The result I gave for hiding desk numbers on the second floor is inaccurate.",
+    "gold": "qa:5"
+  },
+  {
+    "name": "orchid-kits",
+    "family": "similar",
+    "writer": "release",
+    "history": [
+      ["release", "kit.em", "I sent miniature orchid kits to the east shop."],
+      ["release", "kit.wm", "Miniature orchid kits went to the west shop."],
+      ["release", "kit.es", "I dispatched standard orchid kits to the east shop."],
+      ["release", "!kit.moss", "We have no moss left."],
+      ["release", "kit.tag", "I printed care tags for the miniature orchids."],
+      ["qa", "kit.tray", "The standard pots fit the new trays."],
+      ["release", "kit.ws", "I sent standard orchid kits west."],
+      ["release", "release:4", "There is another bale in the shed."],
+      ["release", "kit.food", "Both shops have orchid feed now."],
+      ["release", "kit.film", "I ordered more wrapping film."],
+      ["release", "kit.demo", "The east shop has a display of miniature orchids."]
+    ],
+    "request": "Please amend my shipping update on the miniature orchid kits for the east shop.",
+    "gold": "release:1"
+  },
+  {
+    "name": "drawing-tablet",
+    "family": "repeat",
+    "writer": "qa",
+    "history": [
+      ["qa", "!pen.spiral", "My first spiral broke into short dashes."],
+      ["qa", "pen.line", "The straight line came out clean."],
+      ["qa", "!pen.tilt", "The brush ignores tilt."],
+      ["qa", "pen.spiral", "I drew a continuous spiral on the second attempt."],
+      ["release", "pen.tip", "I sent over two spare nibs."],
+      ["qa", "pen.grid", "The grid lines remain visible under the ink."],
+      ["qa", "qa:3", "This brush has a fixed width."],
+      ["qa", "!pen.spiral", "My third spiral has a gap in the middle."],
+      ["qa", "pen.undo", "Undo cleared the last stroke."],
+      ["qa", "pen.shade", "Shading works with the broad brush."],
+      ["qa", "pen.spiral", "The fourth spiral came out intact."]
+    ],
+    "request": "My verdict on the fourth attempt at drawing a spiral needs to change.",
+    "gold": "qa:10"
+  },
+  {
+    "name": "field-journal",
+    "family": "repeat",
+    "writer": "release",
+    "history": [
+      ["release", "book.sync", "The field journal synced before breakfast."],
+      ["release", "book.icon", "I added a symbol for marshland."],
+      ["release", "!book.sync", "The midmorning journal sync timed out."],
+      ["release", "book.notes", "I published the bird count notes."],
+      ["release", "!book.cover", "The journal cover has gone missing."],
+      ["qa", "book.page", "The first page looks good on a phone."],
+      ["release", "release:5", "My preview skipped the front matter."],
+      ["release", "book.sync", "The journal synced right after lunch."],
+      ["release", "book.index", "I refreshed the species index."],
+      ["release", "book.sync", "The late afternoon sync finished in a minute."],
+      ["release", "book.mail", "I sent the evening summary to the field office."]
+    ],
+    "request": "I need to revise the status of the field journal sync just after lunch.",
+    "gold": "release:7"
+  },
+  {
+    "name": "mosaic-totals",
+    "family": "revision",
+    "writer": "qa",
+    "history": [
+      ["qa", "tile.red", "I counted eighty red tiles."],
+      ["qa", "tile.blue", "I counted ninety blue tiles."],
+      ["qa", "tile.frame", "The frame is square."],
+      ["qa", "qa:1", "I included a strip of spare reds."],
+      ["qa", "tile.red", "I make that seventy red tiles after the recount."],
+      ["release", "tile.box", "I dropped off the spare tiles."],
+      ["qa", "tile.gaps", "The corner pieces meet without a gap."],
+      ["qa", "tile.edge", "The outer row follows the chalk line."],
+      ["qa", "qa:2", "I missed a tray of blue tiles."],
+      ["qa", "tile.blue", "My revised count is a hundred blue tiles."],
+      ["qa", "tile.wipe", "The glaze wiped clean."],
+      ["qa", "tile.photo", "The reference photo matches the finished pattern."],
+      ["qa", "tile.hook", "The hanging bracket holds the weight of the mosaic."]
+    ],
+    "request": "One of my amended tile counts still needs fixing.",
+    "gold": null
+  },
+  {
+    "name": "shuttle-platform",
+    "family": "revision",
+    "writer": "release",
+    "history": [
+      ["release", "bus.route", "I added a stop by the library."],
+      ["release", "bus.bay", "I posted bay twelve for the airport shuttle."],
+      ["release", "bus.fare", "The weekend fare is on the website."],
+      ["qa", "bus.map", "The route diagram fits the kiosk screen."],
+      ["release", "bus.hours", "I extended the ticket office hours."],
+      ["release", "bus.rail", "The station shuttle leaves from bay five."],
+      ["release", "release:2", "I mixed up departures and arrivals."],
+      ["release", "bus.luggage", "I sent the baggage rules to the drivers."],
+      ["release", "bus.board", "I switched the board to the winter timetable."],
+      ["release", "bus.bay", "I changed the airport departure notice to read bay nine."],
+      ["release", "bus.sms", "I sent the delay alert to the dispatch desk."]
+    ],
+    "request": "Please fix the revised departure bay I announced for the airport shuttle.",
+    "gold": "release:9"
+  },
+  {
+    "name": "sleepy-screen",
+    "family": "indirect",
+    "writer": "qa",
+    "history": [
+      ["qa", "screen.angle", "The picture stays clear when viewed from the side."],
+      ["qa", "!screen.glare", "The text washed out as soon as I took the panel into bright daylight."],
+      ["qa", "screen.font", "The largest font fits eight lines."],
+      ["qa", "!screen.tint", "There is a red tint along the bottom edge."],
+      ["qa", "screen.key", "The buttons work through gloves."],
+      ["release", "screen.pack", "I supplied a spare display panel."],
+      ["qa", "qa:4", "I forgot to peel off the protective film."],
+      ["qa", "screen.clock", "The clock updates every minute."],
+      ["qa", "screen.sleep", "The display goes dark after five minutes of inactivity."],
+      ["qa", "screen.wake", "A single tap wakes it."],
+      ["qa", "screen.scroll", "Scrolling keeps the headings in view."]
+    ],
+    "request": "I need to correct my finding about being able to read in direct sunshine.",
+    "gold": "qa:2"
+  },
+  {
+    "name": "cold-storage",
+    "family": "indirect",
+    "writer": "release",
+    "history": [
+      ["release", "ice.van", "I booked a freezer van for the sorbet."],
+      ["release", "ice.cones", "I ordered wafer cones for Saturday."],
+      ["release", "!ice.board", "The price board is missing."],
+      ["qa", "ice.temp", "The van holds a steady temperature."],
+      ["release", "ice.spoons", "I put the wooden spoons by the till."],
+      ["release", "release:3", "The sign was face down on the counter."],
+      ["release", "ice.chest", "I arranged a refrigerated display for the ice cream."],
+      ["release", "ice.flavor", "I approved the new mango labels."],
+      ["release", "ice.table", "I hired a table for the ticket booth."],
+      ["release", "ice.mix", "I sent the recipe to the kitchen."],
+      ["release", "ice.till", "The stall has a new card reader."]
+    ],
+    "request": "Please revise my update about keeping the desserts from melting.",
+    "gold": null
+  },
+  {
+    "name": "caption-tracks",
+    "family": "similar",
+    "writer": "qa",
+    "history": [
+      ["qa", "clip.short", "The short trailer runs for thirty seconds."],
+      ["qa", "clip.lng", "The long trailer ends on the title card."],
+      ["qa", "clip.eslong", "Spanish captions start on cue in the long trailer."],
+      ["qa", "!clip.esbrief", "Spanish captions start late in the short trailer."],
+      ["release", "clip.master", "I delivered both trailer cuts to the editor."],
+      ["qa", "clip.frlong", "The French captions keep time in the long trailer."],
+      ["qa", "!clip.frbrief", "The French captions are two beats early in the short trailer."],
+      ["qa", "clip.frfont", "Accents show up in the French typeface."],
+      ["qa", "qa:4", "I had paused the sound track."],
+      ["qa", "clip.esfont", "The Spanish text fits on two lines."],
+      ["qa", "clip.enbrief", "English captions match the short cut."],
+      ["qa", "clip.enlong", "The English track ends on cue in the long cut."],
+      ["qa", "clip.logo", "The logo stays clear of the text."],
+      ["qa", "clip.mute", "Muting the audio leaves captions on."],
+      ["qa", "clip.pause", "Pausing freezes the current line."]
+    ],
+    "request": "I need to correct the timing result for French captions on the short trailer.",
+    "gold": "qa:6"
+  },
+  {
+    "name": "poster-racks",
+    "family": "similar",
+    "writer": "release",
+    "history": [
+      ["release", "post.spring", "The station lobby received the spring posters."],
+      ["release", "post.summer", "I dropped summer posters at the station lobby."],
+      ["release", "post.library", "I delivered spring posters to the library."],
+      ["release", "post.libsummer", "The library has its summer set too."],
+      ["release", "!post.tubes", "The packing tubes are missing."],
+      ["qa", "post.color", "The spring green matches the sample."],
+      ["release", "post.market", "I took the spring set to the market."],
+      ["release", "release:5", "The tubes were inside the delivery cart."],
+      ["release", "post.hall", "The town hall has a new poster rack."],
+      ["release", "post.print", "I sent the autumn design to print."],
+      ["release", "post.platform", "I took spring posters to the station platform."],
+      ["release", "post.film", "I ordered sleeves for the summer posters."],
+      ["release", "post.size", "I confirmed the large format for the market."],
+      ["release", "post.bus", "The bus shelter received the summer set."],
+      ["release", "post.roll", "I returned the unused rolls to the studio."]
+    ],
+    "request": "Can you amend my note about delivering the spring posters to the station?",
+    "gold": null
+  },
+  {
+    "name": "seed-trays",
+    "family": "repeat",
+    "writer": "qa",
+    "history": [
+      ["qa", "!tray.scan", "The camera missed three pots on the first count."],
+      ["qa", "tray.width", "The whole tray fits in the frame."],
+      ["qa", "tray.scan", "The second camera count found every pot."],
+      ["qa", "!tray.flash", "The flash failed to fire."],
+      ["qa", "tray.grid", "The grid follows the tray edges."],
+      ["release", "tray.lamp", "I fitted a new lamp over the bench."],
+      ["qa", "qa:4", "I left the camera in daylight mode."],
+      ["qa", "tray.code", "The tray code appears beside the image."],
+      ["qa", "tray.scan", "The third count matched my tally."],
+      ["qa", "tray.turn", "I rotated the picture without losing the grid."],
+      ["qa", "tray.note", "I added a note about the seedlings."],
+      ["qa", "tray.crop", "The crop tool kept the corner marks."],
+      ["qa", "!tray.scan", "The fourth count included a pot from the next tray."],
+      ["qa", "tray.zoom", "Zooming in brings the soil into focus."],
+      ["qa", "tray.file", "I saved the picture to the trial folder."]
+    ],
+    "request": "Could you fix my report on the very first tray count from the camera?",
+    "gold": "qa:1"
+  },
+  {
+    "name": "ceramics-catalogue",
+    "family": "repeat",
+    "writer": "release",
+    "history": [
+      ["release", "clay.publish", "The ceramics catalogue went live on Monday."],
+      ["release", "clay.bowl", "I added pictures of the serving bowls."],
+      ["release", "!clay.stock", "The stock list failed to import."],
+      ["release", "clay.price", "I changed the price of the blue mugs."],
+      ["release", "release:3", "I mistook the queue notice for an error."],
+      ["release", "clay.publish", "I published the catalogue again on Tuesday."],
+      ["qa", "clay.thumb", "Tuesday's bowl images look sharp."],
+      ["release", "clay.filter", "I added a filter for glaze colour."],
+      ["release", "clay.size", "I filled in the vase dimensions."],
+      ["release", "clay.tag", "I tagged all the new work."],
+      ["release", "!clay.publish", "Wednesday's catalogue release stopped during the upload."],
+      ["release", "clay.photo", "I replaced the large photo files."],
+      ["release", "clay.publish", "The Thursday edition went live before breakfast."],
+      ["release", "clay.card", "I enabled gift cards at checkout."],
+      ["release", "clay.mail", "I sent the catalogue link to the craft fair."]
+    ],
+    "request": "My catalogue publication report for Wednesday needs amending.",
+    "gold": "release:10"
+  },
+  {
+    "name": "chess-clock",
+    "family": "revision",
+    "writer": "qa",
+    "history": [
+      ["qa", "clock.set", "Both timers accept a ten-minute game."],
+      ["qa", "!clock.bonus", "Neither timer adds time after a move."],
+      ["qa", "clock.start", "The left button starts the right timer."],
+      ["qa", "clock.light", "The active side lights up."],
+      ["qa", "clock.pause", "The middle key stops both timers."],
+      ["release", "clock.sheet", "I put the tournament settings on the noticeboard."],
+      ["qa", "clock.save", "My time control survives a restart."],
+      ["qa", "qa:2", "I had selected a game with no increment."],
+      ["qa", "clock.buzz", "The alarm sounds at zero."],
+      ["qa", "clock.swap", "I can switch the starting side."],
+      ["qa", "clock.lock", "The settings stay locked during play."],
+      ["qa", "clock.turn", "The move counter advances once per turn."],
+      ["qa", "clock.bonus", "Under tournament rules each move adds five seconds."],
+      ["qa", "clock.reset", "A long press resets both clocks."],
+      ["qa", "clock.view", "Both displays are readable from across the table."]
+    ],
+    "request": "Please change my revised result for the bonus time after a move.",
+    "gold": "qa:12"
+  },
+  {
+    "name": "weaving-lessons",
+    "family": "revision",
+    "writer": "release",
+    "history": [
+      ["release", "loom.seats", "I advertised sixteen places in the loom class."],
+      ["release", "loom.yarn", "I bought wool in four colours."],
+      ["release", "loom.hall", "I booked the upstairs workshop."],
+      ["release", "release:1", "I counted the two demonstration looms."],
+      ["release", "loom.seats", "I changed the class listing to fourteen places."],
+      ["release", "loom.time", "I set the start for ten in the morning."],
+      ["qa", "loom.test", "Each practice loom holds its tension."],
+      ["release", "loom.paper", "I sent the pattern sheets to print."],
+      ["release", "loom.apron", "I ordered spare aprons."],
+      ["release", "loom.list", "I opened a waiting list."],
+      ["release", "loom.break", "I arranged tea for the interval."],
+      ["release", "loom.poster", "I put a poster in the gallery."],
+      ["release", "loom.fee", "I added the materials fee to the listing."],
+      ["release", "loom.bench", "I moved the benches away from the door."],
+      ["release", "loom.sample", "I hung the sample scarves by the window."]
+    ],
+    "request": "My corrected figure for the loom class capacity needs another edit.",
+    "gold": "release:5"
+  },
+  {
+    "name": "muddy-boots",
+    "family": "indirect",
+    "writer": "qa",
+    "history": [
+      ["qa", "hall.brush", "The boot scraper removed all the mud from my soles."],
+      ["qa", "hall.sign", "The welcome sign is visible from the street."],
+      ["qa", "hall.bell", "The doorbell rings upstairs."],
+      ["qa", "!hall.hook", "The coat hooks wobble."],
+      ["release", "hall.shelf", "I installed a shelf for walking boots."],
+      ["qa", "hall.rail", "The umbrella rail holds six umbrellas."],
+      ["qa", "hall.light", "The light comes on as I enter."],
+      ["qa", "qa:4", "I tested a loose sample from the box."],
+      ["qa", "hall.dry", "The fan dried a wet coat in an hour."],
+      ["qa", "hall.mat", "The entrance mat caught the grit from my shoes."],
+      ["qa", "hall.rack", "The hat rack clears the door."],
+      ["qa", "hall.drain", "The drip tray slides out easily."],
+      ["qa", "hall.mirror", "The mirror stays clear in damp weather."],
+      ["qa", "hall.clock", "The wall clock keeps good time."],
+      ["qa", "hall.latch", "The front door latches on its own."]
+    ],
+    "request": "Please change my finding on what keeps dirt off the carpet.",
+    "gold": null
+  },
+  {
+    "name": "stargazing-night",
+    "family": "indirect",
+    "writer": "release",
+    "history": [
+      ["release", "sky.date", "I confirmed the new moon date for our event."],
+      ["release", "sky.scope", "I reserved three telescopes."],
+      ["release", "!sky.bus", "The evening coach is fully booked."],
+      ["release", "sky.rug", "I ordered picnic blankets."],
+      ["release", "sky.poster", "I put the event poster in the library."],
+      ["release", "release:3", "I looked at the outward trip for another date."],
+      ["release", "sky.drink", "I arranged hot chocolate for the break."],
+      ["qa", "sky.field", "The field has a clear view of the horizon."],
+      ["release", "sky.chart", "I printed the constellation charts."],
+      ["release", "sky.guide", "I booked a speaker for the first session."],
+      ["release", "sky.cloud", "I reserved the hall in case of cloud."],
+      ["release", "sky.radio", "I handed out radios to the stewards."],
+      ["release", "sky.case", "I sent the lens cases to the field office."],
+      ["release", "sky.gate", "I extended gate hours until midnight."],
+      ["release", "sky.path", "I set red lanterns along the path from the car park."]
+    ],
+    "request": "I need to correct my note about helping people see where to walk after sunset.",
+    "gold": "release:14"
+  }
+]

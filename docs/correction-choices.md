@@ -133,8 +133,9 @@ JS
   Use the current local journal for each check. Render evidence as plain
   text only after verification.
 - Accept a displayed ID or an explicit `None` / `null` on either view.
-  Allow `"all"` only when `more` is true. Expansion requires a fresh
-  `all` menu and another choice.
+  Allow `"all"` only when `more` is true. Ask for another choice after
+  verifying a fresh chronological `all` menu or [expanding the original
+  menu in place](correction-expansion.md).
 - On a failed check, withhold the result and start over with current
   permission. A successful check covers the last read. Later changes can
   still occur. Confirm intent and authorize any write separately.
