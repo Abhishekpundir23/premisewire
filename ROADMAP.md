@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.79.0
+## What works in 0.80.0
+
+- The [local receiver](docs/correction-receiver.md) limits unfinished work per caller, rotates among ready callers and checks the live host action before submitting to the durable queue. A busy response leaves the sender responsible for retrying.
 
 - A reviewer [recovering lost confirmations](docs/correction-retry.md) can verify saved replies in a read transaction. A miss goes through the original writer and repeats all checks against current state.
 
@@ -429,13 +431,17 @@ The [transport comparison](experiments/correction_frames/RESULTS.md) covered 216
 
 In [54 four-process trials](experiments/correction_contention/RESULTS.md), read first reduced the median p99 from 4.704 to 0.268 ms for committed retries, but increased it from 4.890 to 9.351 ms for a mix of retries and new work. The single writer reduced the mixed p99 to 2.300 ms and the median maximum from 170.774 to 3.636 ms. No alternative improved both measures for fresh work. Direct submission remains the default. All 62,208 deliveries matched the durable decisions.
 
-## Next engineering experiments
-
 ### 79. Can one writer serve a live reviewer through a backlog and restart?
 
-The single writer in the comparison knew every caller's script in advance. Build a bounded local receiver that resolves each trusted action independently at service time. Preserve per-caller ordering, check the current grant and journal after waiting, and handle overload explicitly. Test a stopped caller, a slow permission lookup, a changed grant, a writer restart and a lost confirmation. Never acknowledge pending work as committed. Compare it with direct submission and the scripted writer under the same arrival schedule. Measure waiting time from intended arrival, queue depth, incomplete calls, per-caller fairness, CPU and memory. Include a constrained CPU experiment and keep claims about inexpensive PCs separate until measured on real target hardware.
+In [72 scheduled arrival trials](experiments/correction_backlog/RESULTS.md), the receiver met a 20 ms target for all paced offers on both CPU settings. Each 36-reply burst filled 16 slots and left 20 replies to retry. Direct submission completed more burst replies on time. Reopening and resending all 15,552 actions across the trials recovered every original sequence or recorded the first decision. The constrained Linux containers shared one Apple M5. Real target machines still need testing.
 
-### 80. Validate a paid pilot
+## Next engineering experiments
+
+### 80. Can a sender clear a burst without overwhelming the reviewer again?
+
+The current receiver reports busy immediately. The benchmark recovers those offers after the run. Test an actual sender with a bounded local outbox and independent authorization for every attempt. Compare immediate retries, capped backoff and fair scheduling against direct submission on the same arrival trace. Include restarts, a lost acknowledgement, revocation while waiting, a stalled caller and new traffic during recovery. Measure time from original arrival to durable confirmation, excess attempts, missed deadlines, outstanding work on both sides, fairness, CPU and memory. Keep new and retried work distinct. Never retry a denied action as if it were busy. Test constrained resources and keep results separate from physical low-end hardware.
+
+### 81. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

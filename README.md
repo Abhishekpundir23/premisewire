@@ -100,6 +100,22 @@ the inner reply bytes lost 96 legitimate answers. A shared set of conversation
 IDs also got the count right. The queue checks permission again on retries
 and never changes the underlying claims.
 
+### Limit unfinished reviews
+
+Use the [local receiver](docs/correction-receiver.md) when several callers
+share a writer. It checks the current grant and journal when a reply reaches
+the front of the queue. A full receiver returns a busy signal. Keep the
+original action until the reviewer confirms it.
+
+```sh
+python3 -m examples.correction_receiver_demo
+```
+
+In a [constrained Linux comparison](experiments/correction_backlog/RESULTS.md)
+with one logical CPU, all 1,296 paced offers met a 20 ms target. During bursts,
+720 of 1,296 offers needed a retry. Direct submission handled more burst
+replies on time. The receiver is optional.
+
 ### Recover lost confirmations
 
 When most replies were already recorded, [check for a committed retry](docs/correction-retry.md)
@@ -1116,7 +1132,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.79.0
+## Scope of v0.80.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

@@ -61,6 +61,7 @@ from .correction_expansion import (
 )
 from .correction_frame import pack_correction_submission, unpack_correction_submission
 from .correction_queue import CorrectionQueue
+from .correction_receiver import CorrectionAction, CorrectionReceiver, CorrectionTicket
 from .correction_retry import submit_read_first
 from .correction_submission import correction_submission, read_correction_submission
 from .correction_target import check_correction_target, verify_correction_target
@@ -96,7 +97,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.79.0"
+__version__ = "0.80.0"
 
 __all__ = [
     "Replica",
@@ -173,6 +174,9 @@ __all__ = [
     "pack_correction_submission",
     "unpack_correction_submission",
     "CorrectionQueue",
+    "CorrectionAction",
+    "CorrectionReceiver",
+    "CorrectionTicket",
     "submit_read_first",
     "correction_submission",
     "read_correction_submission",
