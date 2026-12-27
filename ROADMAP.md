@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.78.0
+## What works in 0.79.0
+
+- A reviewer [recovering lost confirmations](docs/correction-retry.md) can verify saved replies in a read transaction. A miss goes through the original writer and repeats all checks against current state.
 
 - The optional [PWS1 binary frame](docs/correction-frame.md) carries a complete routed correction reply in 40–137 bytes. Python and Node.js restore the original JSON envelope before verification. JSON remains the default.
 
@@ -423,13 +425,17 @@ The [delivery replay](experiments/correction_queue/RESULTS.md) produced one loca
 
 The [transport comparison](experiments/correction_frames/RESULTS.md) covered 216 synthetic conversations and 672 deliveries. PWS1 used 95,136 bytes including menus and retries, against 220,765 with complete JSON envelopes and 144,213 with the route supplied separately for JSON replies. Both readers agreed on 288 distinct messages. Each queue stored the same decisions and recognized every retry. Binary encoding increased processing time and left storage unchanged.
 
-## Next engineering experiments
-
 ### 78. Can a busy local reviewer respond promptly during a burst of retries?
 
-The queue currently takes a SQLite writer lock even on duplicate submissions. Compare that baseline with a read-only path for already committed duplicates and a single writer handling a bounded queue. Keep the original checks for live permission and exact selection. Recheck under the write lock before advancing a stage. Test contending processes, restarts, corrections and changing grants. Measure individual response times including waits, slowest calls, total throughput, storage and CPU cost. Include both fresh decisions and retry-heavy workloads. Freeze inputs before measuring. Reject any improvement that loses, duplicates or misroutes a decision or accepts a stale action.
+In [54 four-process trials](experiments/correction_contention/RESULTS.md), read first reduced the median p99 from 4.704 to 0.268 ms for committed retries, but increased it from 4.890 to 9.351 ms for a mix of retries and new work. The single writer reduced the mixed p99 to 2.300 ms and the median maximum from 170.774 to 3.636 ms. No alternative improved both measures for fresh work. Direct submission remains the default. All 62,208 deliveries matched the durable decisions.
 
-### 79. Validate a paid pilot
+## Next engineering experiments
+
+### 79. Can one writer serve a live reviewer through a backlog and restart?
+
+The single writer in the comparison knew every caller's script in advance. Build a bounded local receiver that resolves each trusted action independently at service time. Preserve per-caller ordering, check the current grant and journal after waiting, and handle overload explicitly. Test a stopped caller, a slow permission lookup, a changed grant, a writer restart and a lost confirmation. Never acknowledge pending work as committed. Compare it with direct submission and the scripted writer under the same arrival schedule. Measure waiting time from intended arrival, queue depth, incomplete calls, per-caller fairness, CPU and memory. Include a constrained CPU experiment and keep claims about inexpensive PCs separate until measured on real target hardware.
+
+### 80. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
