@@ -100,6 +100,23 @@ the inner reply bytes lost 96 legitimate answers. A shared set of conversation
 IDs also got the count right. The queue checks permission again on retries
 and never changes the underlying claims.
 
+### Confirm a change and recover the result
+
+QA checks a final log and finds that the East export passed. Preview the
+[proposed correction](docs/correction-edit.md), then try approving it in
+a temporary database. The second command drops the confirmation, reopens
+the stores and verifies that retrying publishes nothing twice.
+
+```sh
+python3 -m examples.correction_edit_demo
+python3 -m examples.correction_edit_demo --approve
+```
+
+In [64 synthetic cases](experiments/correction_edits/RESULTS.md), Python,
+Node.js and a dictionary agreed on every result from the structured edits.
+Even when given the verified answer, Qwen3 1.7B returned the wrong choice
+in 10 cases on the first layout. The demo shows the checked result directly.
+
 ### Limit unfinished reviews
 
 Use the [local receiver](docs/correction-receiver.md) when several callers
@@ -1180,7 +1197,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.83.0
+## Scope of v0.84.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

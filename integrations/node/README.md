@@ -456,6 +456,24 @@ Authenticate the exact message and original action separately. Verify
 the choice against current permission before using it. A Python host
 can submit the restored envelope to the [local queue](../../docs/correction-queue.md).
 
+### Verify an approved correction after restart
+
+Use `verifyCorrectionChange(data, before, after, edit, reviewId, generation)`
+from [correction-edit.mjs](correction-edit.mjs) to check how one publication
+changed the answer. Supply the canonical Python change bytes (up to 1,024
+bytes), two independently trusted `Journal` snapshots and the original
+approved edit. Include only the fields `conversation`, `sequence`,
+`stage`, `writer`, `target`, `request`, `replacement` and `evidence`. Retain
+the queue identity from Python's `correction_queue_id(queue)` and the write
+grant generation alongside that intent.
+
+The verifier requires a single commit withdrawing the selected assertion.
+A non-null replacement must reverse that same claim in the same commit.
+Read `prior` and `status` from the returned packet. Independent evidence
+can keep the old answer supported or leave a conflict. Verification covers
+the supplied history only. The host still checks current permissions and
+freshness before showing an answer or acting on it.
+
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.

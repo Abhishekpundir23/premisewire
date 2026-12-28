@@ -6,6 +6,10 @@ byte-for-byte identical. A lost acknowledgement also causes one of those
 replies to arrive twice. The local SQLite queue should keep **two** review
 entries, one for each conversation.
 
+A selection identifies what to review. To withdraw or reverse an assertion,
+the writer must [preview and approve the change](correction-edit.md) with
+new evidence and current write permission.
+
 ## Run the offline example
 
 Run from the checkout. The [demo](../examples/correction_queue_demo.py)

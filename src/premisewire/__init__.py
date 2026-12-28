@@ -55,6 +55,13 @@ from .correction_choices import (
     verify_correction_choice,
     verify_correction_choices,
 )
+from .correction_edit import (
+    CorrectionEdit,
+    confirm_correction,
+    correction_queue_id,
+    preview_correction,
+    verify_correction_change,
+)
 from .correction_expansion import (
     answer_expanded_choices,
     expand_correction_choices,
@@ -100,7 +107,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.83.0"
+__version__ = "0.84.0"
 
 __all__ = [
     "Replica",
@@ -179,6 +186,11 @@ __all__ = [
     "OutboxEntry",
     "enqueue_corrections",
     "retained_corrections",
+    "CorrectionEdit",
+    "confirm_correction",
+    "correction_queue_id",
+    "preview_correction",
+    "verify_correction_change",
     "CorrectionDelivery",
     "CorrectionOutbox",
     "CorrectionUpdate",
