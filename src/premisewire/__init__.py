@@ -67,6 +67,7 @@ from .correction_receiver import CorrectionAction, CorrectionReceiver, Correctio
 from .correction_retry import submit_read_first
 from .correction_submission import correction_submission, read_correction_submission
 from .correction_target import check_correction_target, verify_correction_target
+from .correction_turns import CorrectionRoute, CorrectionTurns
 from .followup import check_followup
 from .impact import impact
 from .inbox import ReplyInbox
@@ -99,7 +100,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.82.0"
+__version__ = "0.83.0"
 
 __all__ = [
     "Replica",
@@ -185,6 +186,8 @@ __all__ = [
     "CorrectionAction",
     "CorrectionReceiver",
     "CorrectionTicket",
+    "CorrectionRoute",
+    "CorrectionTurns",
     "submit_read_first",
     "correction_submission",
     "read_correction_submission",

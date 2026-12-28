@@ -2,7 +2,11 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.80.0
+## What works in 0.83.0
+
+- The [ordered driver](docs/correction-turns.md) preserves host-declared dependency order across callers in one outbox. A host can allow one or two independent follow-ups ahead of a waiting ordinary head.
+
+- A [durable sender](docs/correction-outbox.md) retains unconfirmed submissions and retries explicit refusals for lack of space. A [group save](docs/correction-batch.md) takes up to 64 replies together and checks the exact retained packets after a lost result.
 
 - The [local receiver](docs/correction-receiver.md) limits unfinished work per caller, rotates among ready callers and checks the live host action before submitting to the durable queue. A busy response leaves the sender responsible for retrying.
 
@@ -443,13 +447,17 @@ The [outbox](docs/correction-outbox.md) checks authorization before every offer 
 
 A [group save](docs/correction-batch.md) commits up to 64 replies together. After losing the result, a host can compare saved packets before delivery. In the [one-CPU burst comparison](experiments/correction_batch/RESULTS.md), median trial p99 save time fell from 17.27 ms to 6.36 ms with all due inputs. All burst replies in that configuration reached storage within 20 ms. Only 156 of 1,728 received review confirmations by then.
 
-## Next engineering experiments
-
 ### 82. Can an independent follow-up get a timely review without starving earlier work?
 
-Investigate the wait between a durable save and admission when later replies arrive during recovery. Compare strict caller order with a bounded policy that lets the host identify independent conversations. Keep dependent actions ordered, retain the original caller and limits, and never infer independence or urgency from a packet. Measure the benefit for later arrivals against delays imposed on earlier work, per-caller worst waits, storage, CPU and restarts under sustained arrivals. Keep changes opt-in. Include revocation, a stalled caller, linked actions in the same conversation and incorrect host assumptions. Verify identical final decisions and distinguish any sequence changes. Repeat on constrained resources and report physical hardware tests separately.
+In [128 scheduled trials](experiments/correction_turns/RESULTS.md), all 27,648 decisions survived replay with their original sequences. With spaced waves on one CPU, two turns raised timely independent follow-ups from 0 to 107 of 192 while timely earlier decisions fell from 100 to 78 of 672. No linked follow-up met the target on that CPU. A bound on bypasses cannot guarantee a deadline. Keep the feature opt-in.
 
-### 83. Validate a paid pilot
+## Next engineering experiments
+
+### 83. Can two assistants safely use a correction after review?
+
+A saved selection identifies a claim for review. It does not authorize changing the claim. Connect the review receipt to a proposed correction that an authorized writer can inspect, confirm and replay locally. Require fresh evidence and explicit intent. Include a changed claim between review and confirmation, repeated confirmations, a revoked writer and a lost receipt. Verify the resulting answer independently in Python and Node.js. Compare a small model reading the conversation alone with the same model given the checked change and a deterministic reference. Score stale answers, unnecessary changes, honest abstentions and resource use on held-out synthetic cases. Keep free-form replies local.
+
+### 84. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

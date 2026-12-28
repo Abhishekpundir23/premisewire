@@ -148,6 +148,22 @@ all due replies together reduced median trial p99 save time from 17.27 ms
 to 6.36 ms. The reviewer confirmed 156 of 1,728 replies within 20 ms.
 The rest arrived late.
 
+### Keep linked reviews in order
+
+Use the [ordered sender](docs/correction-turns.md) when a follow-up can
+safely pass work for a different conversation. The host declares the
+dependencies. The sender preserves order within each group and conversation,
+including across callers. The original outbox behavior stays unchanged.
+
+```sh
+python3 -m examples.correction_turns_demo
+```
+
+In [one-CPU trials](experiments/correction_turns/RESULTS.md) with spaced
+bursts, allowing two turns ahead of each ordinary head raised timely
+follow-ups from 0 to 107 of 192. Timely earlier confirmations fell from
+100 to 78 of 672. The ordered sender defaults to zero bypasses.
+
 ### Recover lost confirmations
 
 When most replies were already recorded, [check for a committed retry](docs/correction-retry.md)
@@ -1164,7 +1180,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.82.0
+## Scope of v0.83.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

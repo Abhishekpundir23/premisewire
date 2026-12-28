@@ -124,7 +124,10 @@ a previous attempt may have committed. Only busy schedules another attempt.
 packet bytes. `box.pending` counts all retained rows, including held ones.
 Route held work to review so that it cannot fill the outbox indefinitely.
 Other ready actions can proceed, including later actions from the same caller.
-The host must sequence dependent actions itself.
+The host must sequence dependent actions itself when using this pump.
+For shared dependencies, the [ordered driver](correction-turns.md) checks
+conversation and group order before sending and can optionally advance
+independent follow-ups. Choose one driver for the whole outbox.
 
 ## Choose a retry policy
 
