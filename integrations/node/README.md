@@ -474,6 +474,30 @@ can keep the old answer supported or leave a conflict. Verification covers
 the supplied history only. The host still checks current permissions and
 freshness before showing an answer or acting on it.
 
+### Show the current answer after a correction
+
+Use `renderCorrectionAnswer(data, before, after, current, edit, reviewId, generation, latest)`
+from [correction-answer.mjs](correction-answer.mjs). Keep the original
+change bytes, journals, intent, queue ID and write generation. Supply a
+checked `current` journal containing the exact `after` publication. The
+result shows the current verdict and counts each active report for and
+against the claim. A later publication adds a separate line for the
+verdict at correction time. Evidence text stays in the journal.
+
+The host's synchronous `latest()` reader must independently authorize
+the goal and both publications. Return exactly `{scope: 'correction-answer',
+receiver, goal, after, pin, generation}`. Here `after` is the original
+closing pin, `pin` is the latest authorized pin and `generation` is the
+current display grant number (1–2,147,483,647). Change it when granting
+access again. Both reads must agree. If an update was missed, suppress
+the old display, refresh the journal and check permission again.
+
+`correctionAnswer` accepts the same arguments and returns a structured
+answer. Pass a peer's canonical answer bytes (up to 1,024 bytes) before
+those arguments to `verifyCorrectionAnswer`. It checks the current
+authorization and recomputes every field, even when the verdict still
+matches. Keep these packets private and recheck before each display.
+
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.

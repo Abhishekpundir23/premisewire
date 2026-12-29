@@ -48,6 +48,12 @@ from .build_review import pin_build, render_build_review, review_build, verify_b
 from .build_worker import answer_build_read
 from .changes import trace_changes, verify_changes
 from .checkpoint import issue_checkpoint
+from .correction_answer import (
+    correction_answer,
+    refresh_correction_answer,
+    render_correction_answer,
+    verify_correction_answer,
+)
 from .correction_batch import OutboxEntry, enqueue_corrections, retained_corrections
 from .correction_choices import (
     answer_correction_choices,
@@ -107,7 +113,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.84.0"
+__version__ = "0.85.0"
 
 __all__ = [
     "Replica",
@@ -186,6 +192,10 @@ __all__ = [
     "OutboxEntry",
     "enqueue_corrections",
     "retained_corrections",
+    "correction_answer",
+    "refresh_correction_answer",
+    "render_correction_answer",
+    "verify_correction_answer",
     "CorrectionEdit",
     "confirm_correction",
     "correction_queue_id",

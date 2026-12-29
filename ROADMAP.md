@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.84.0
+## What works in 0.85.0
+
+- A second assistant can [display the latest authorized answer](docs/correction-answer.md) and distinguish it from the result at correction time. The Python reader can retrieve one missing journal update and reopen it after restart. Node.js independently checks the answer and report counts.
 
 - A writer can [approve a reviewed correction](docs/correction-edit.md) with new evidence, publish it in one commit and recover a lost confirmation after restart. Python and Node.js can verify its effect independently.
 
@@ -457,13 +459,17 @@ In [128 scheduled trials](experiments/correction_turns/RESULTS.md), all 27,648 d
 
 In [64 local replays](experiments/correction_edits/RESULTS.md), both readers verified every approved change after restart and matched a dictionary given the intended edits. Adding explicit operations to the conversation reduced Qwen3 1.7B's stale answers from 11 to 4 on the first layout. Unnecessary changes rose from 5 to 10. All three models missed the planned criterion. Keep the verified verdict in the host's control.
 
-## Next engineering experiments
-
 ### 84. Can a second assistant show a current answer without asking a model to copy it?
 
-Connect verified edits to a local answer view. Let the host render a short explanation from authorized evidence and preserve independent disagreement. Distinguish a verified historical result from the current one. Test an intervening publication, permission changes, a lost update, restart and out-of-order delivery. Compare direct rendering with a cached answer on held-out sequences. Measure wrong or stale displays, avoidable refusals, recovery time and memory on one CPU. Keep private evidence out of logs.
+In [320 scripted requests](experiments/correction_answers/RESULTS.md), the last-answer cache displayed 128 stale results including 56 wrong verdicts. A pin check prevented stale displays but led to 160 avoidable refusals. The reader that could fetch missing reports showed all 256 available answers and withheld 64. Median local recovery took 1.05–1.09 ms on one virtual CPU. The 95th percentile reached 34.17 ms.
 
-### 85. Validate a paid pilot
+## Next engineering experiments
+
+### 85. Can a reader stay current as a real journal grows?
+
+Measure one persistent reader across short histories and histories approaching the 2,048-event limit. Compare repeated full journal reads with reuse of checked state and a separately trusted latest pin. Include competing publishers, reopening a saved file, changes of access at the same pin and updates that leave the verdict unchanged. Keep the same answer, receipt and refusal checks. Measure end-to-end display and recovery latency including live pin lookup, the slowest reads, peak memory and bytes read on one CPU. Establish whether a faster path is worth keeping.
+
+### 86. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

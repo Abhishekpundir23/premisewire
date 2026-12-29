@@ -148,7 +148,7 @@ two-frame exchange. Both readers recompute the answer for the positive
 claim. Independent support may preserve an answer after a withdrawal.
 A reversal may leave conflicting reports. A historical check establishes
 what followed at that boundary. Check freshness and permission again
-before presenting it as the current answer.
+before presenting it as the [current answer](correction-answer.md).
 
 The `premisewire/correction-edit/1` packet accepts up to 1,024 canonical UTF-8
 bytes. It carries the two journal pins, goal, prior and resulting verdicts,
