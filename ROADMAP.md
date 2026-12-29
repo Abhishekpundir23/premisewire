@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.85.0
+## What works in 0.86.0
+
+- The optional [Python observer](docs/replica-observer.md) reuses the last checked source journal while SQLite reports no change. A new commit triggers a fresh read. The host can revoke access independently.
 
 - A second assistant can [display the latest authorized answer](docs/correction-answer.md) and distinguish it from the result at correction time. The Python reader can retrieve one missing journal update and reopen it after restart. Node.js independently checks the answer and report counts.
 
@@ -463,13 +465,17 @@ In [64 local replays](experiments/correction_edits/RESULTS.md), both readers ver
 
 In [320 scripted requests](experiments/correction_answers/RESULTS.md), the last-answer cache displayed 128 stale results including 56 wrong verdicts. A pin check prevented stale displays but led to 160 avoidable refusals. The reader that could fetch missing reports showed all 256 available answers and withheld 64. Median local recovery took 1.05–1.09 ms on one virtual CPU. The 95th percentile reached 34.17 ms.
 
-## Next engineering experiments
-
 ### 85. Can a reader stay current as a real journal grows?
 
-Measure one persistent reader across short histories and histories approaching the 2,048-event limit. Compare repeated full journal reads with reuse of checked state and a separately trusted latest pin. Include competing publishers, reopening a saved file, changes of access at the same pin and updates that leave the verdict unchanged. Keep the same answer, receipt and refusal checks. Measure end-to-end display and recovery latency including live pin lookup, the slowest reads, peak memory and bytes read on one CPU. Establish whether a faster path is worth keeping.
+In [180 synthetic trials](experiments/replica_observer/RESULTS.md), the observer preserved full verification and cut median warm display from 80.19 to 15.39 ms at 2,048 events. Recovery fell from 167.87 to 83.33 ms. Peak process RSS rose by 452 KiB. When the host announcement lagged behind publication, only the reader relying on the announcement alone showed a stale answer.
 
-### 86. Validate a paid pilot
+## Next engineering experiments
+
+### 86. Can a late correction be checked as cheaply as an early one?
+
+At 2,048 events the observer took a median 0.37 ms to show an early correction and 32.72 ms for a late one. Separate historical edit verification, live access checks and current report counting. Compare full verification with reuse of a verified historical edit bound to its exact inputs. Measure setup cost, repeated reads, recovery, memory and the number of displays needed to break even. Change the review, evidence, edit boundaries, grant and source independently. Require the same refusals as a fresh verification, including after restart.
+
+### 87. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

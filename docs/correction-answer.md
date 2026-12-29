@@ -4,6 +4,10 @@ QA corrected an earlier report to say that an export passed. Audit later
 reported a failure. Showing QA's approved answer from yesterday would
 hide the disagreement. A reader with both reports should show **conflict**.
 
+For repeated checks against one local SQLite source, the optional
+[replica observer](replica-observer.md) can supply the live pin and
+missing reports. The host still checks each display grant independently.
+
 ## Try the offline example
 
 The [demo](../examples/correction_answer_demo.py) uses temporary databases

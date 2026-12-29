@@ -133,6 +133,21 @@ reusing the last answer produced 56 wrong verdicts. The reader that
 checked live permission and fetched missing reports showed 256 correct
 answers and withheld 64 when evidence or permission was unavailable.
 
+### Keep a local dashboard current
+
+Try a [Python observer](docs/replica-observer.md) that reuses a checked
+journal and still checks live access. Audit publishes a conflicting
+report while the dashboard is open.
+
+```sh
+python3 -m examples.replica_observer_demo
+```
+
+At 2,048 events, median warm display time fell from 80.19 to 15.39 ms
+in a [synthetic one-CPU replay](experiments/replica_observer/RESULTS.md).
+An early correction took 0.37 ms with the observer. A late one took
+32.72 ms because there was more history to verify.
+
 ### Limit unfinished reviews
 
 Use the [local receiver](docs/correction-receiver.md) when several callers
@@ -1213,7 +1228,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.85.0
+## Scope of v0.86.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

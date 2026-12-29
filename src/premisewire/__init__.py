@@ -104,6 +104,7 @@ from .protocol import (
     render,
 )
 from .receipt import receipt, verify
+from .replica_observer import observe_replica
 from .reply import issue_reply, verify_reply
 from .review import review
 from .runtime import evaluate
@@ -113,10 +114,11 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.85.0"
+__version__ = "0.86.0"
 
 __all__ = [
     "Replica",
+    "observe_replica",
     "Journal",
     "JournalStore",
     "decision_brief",
