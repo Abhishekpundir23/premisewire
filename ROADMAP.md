@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.86.0
+## What works in 0.87.0
+
+- A Python assistant can [verify an approved correction once](docs/prepared-correction.md) and reuse that edit for a session. Each request checks the live publication and grant and counts the current reports. The peer packet is unchanged.
 
 - The optional [Python observer](docs/replica-observer.md) reuses the last checked source journal while SQLite reports no change. A new commit triggers a fresh read. The host can revoke access independently.
 
@@ -469,13 +471,17 @@ In [320 scripted requests](experiments/correction_answers/RESULTS.md), the last-
 
 In [180 synthetic trials](experiments/replica_observer/RESULTS.md), the observer preserved full verification and cut median warm display from 80.19 to 15.39 ms at 2,048 events. Recovery fell from 167.87 to 83.33 ms. Peak process RSS rose by 452 KiB. When the host announcement lagged behind publication, only the reader relying on the announcement alone showed a stale answer.
 
-## Next engineering experiments
-
 ### 86. Can a late correction be checked as cheaply as an early one?
 
-At 2,048 events the observer took a median 0.37 ms to show an early correction and 32.72 ms for a late one. Separate historical edit verification, live access checks and current report counting. Compare full verification with reuse of a verified historical edit bound to its exact inputs. Measure setup cost, repeated reads, recovery, memory and the number of displays needed to break even. Change the review, evidence, edit boundaries, grant and source independently. Require the same refusals as a fresh verification, including after restart.
+Across [96 paired trials](experiments/prepared_correction/RESULTS.md), all prepared readers covered their setup cost within two warm displays. At 2,048 events the median prepared display was 0.162 ms for late corrections and 0.161 ms for early corrections. Late setup cost 30.318 ms. Restarting still requires preparation. The independent Node.js verifier agreed on all 320 replayed requests.
 
-### 87. Validate a paid pilot
+## Next engineering experiments
+
+### 87. Can one dashboard refresh several answers from a single publication?
+
+Recovery still took a median 48.338 ms for a late correction at 2,048 events. Compare independent refreshes with one shared journal update followed by checks for 2, 8 and 32 different approvals. Require one publication pin per displayed group and a separate live grant for every answer. Test a publication or revocation during rendering, unavailable updates and a restart. Compare against fresh individual answers and a Node.js peer. Measure time until the complete group is available, number of fetches and journal loads, peak memory and refusals. Keep a withdrawn permission from exposing the corresponding answer.
+
+### 88. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

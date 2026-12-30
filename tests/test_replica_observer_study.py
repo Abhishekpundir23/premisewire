@@ -6,7 +6,7 @@ from itertools import product
 from experiments.replica_observer.replay import trial
 from experiments.replica_observer.study import fingerprint, schedule, smoke
 
-FROZEN = "304652bb00e03360414bba0d2e9787ef092b666beb6e6589124fd1bfa9d30928"
+FROZEN = "a92bce7118fc8d4f905cb5f9ee658e654676fb373e3e184b7613940b6776e84e"
 
 
 class ObserverStudyTests(unittest.TestCase):

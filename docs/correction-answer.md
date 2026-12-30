@@ -8,6 +8,10 @@ For repeated checks against one local SQLite source, the optional
 [replica observer](replica-observer.md) can supply the live pin and
 missing reports. The host still checks each display grant independently.
 
+For repeated questions about one approval, [prepare the historical
+edit once](prepared-correction.md). You can combine this with the
+source observer. Every live grant and report check still runs.
+
 ## Try the offline example
 
 The [demo](../examples/correction_answer_demo.py) uses temporary databases

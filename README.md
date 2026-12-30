@@ -148,6 +148,20 @@ in a [synthetic one-CPU replay](experiments/replica_observer/RESULTS.md).
 An early correction took 0.37 ms with the observer. A late one took
 32.72 ms because there was more history to verify.
 
+### Follow one correction across several requests
+
+Keep one [verified edit](docs/prepared-correction.md) open while an
+assistant checks for new reports. Every display still needs a live grant.
+
+```sh
+python3 -m examples.prepared_correction_demo
+```
+
+For late corrections at 2,048 events, the [paired study](experiments/prepared_correction/RESULTS.md)
+measured a median setup cost of 30.318 ms and repeated displays of 0.162 ms
+against 29.984 ms with fresh verification. A one-off read can cost
+less with the original functions.
+
 ### Limit unfinished reviews
 
 Use the [local receiver](docs/correction-receiver.md) when several callers
@@ -1228,7 +1242,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.86.0
+## Scope of v0.87.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

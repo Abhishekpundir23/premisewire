@@ -88,3 +88,12 @@ The [study fingerprint](study.py) was
 `f51bf0ce660ecd50b3d57d3e593b9579d5e10e59b452069ad36e9a58ed22470e`.
 Only aggregates are printed. The generated journals, raw evidence and
 intermediate packets stay local.
+
+## Replaying after the reader update
+
+For the measured source use the [original checkout](https://github.com/Abhishekpundir23/premisewire/tree/242a20475da7ac3f1e5d8f1a09ca7719b0a1c43f/experiments/correction_answers).
+Version 0.87.0 shares live checks with the prepared reader. This changed
+the implementation fingerprint to
+`c00e78ec76b88864e3a1b9e01e6a85f68f6124f36f26aecbe85148ecf0344215`.
+The deterministic replay matched every other field of the earlier result.
+The timings above remain those of the original run.

@@ -7,7 +7,7 @@ from collections import Counter
 from experiments.correction_answers.cases import sequences
 from experiments.correction_answers.study import fingerprint, score, study, summaries
 
-FROZEN = "f51bf0ce660ecd50b3d57d3e593b9579d5e10e59b452069ad36e9a58ed22470e"
+FROZEN = "c00e78ec76b88864e3a1b9e01e6a85f68f6124f36f26aecbe85148ecf0344215"
 
 
 class AnswerStudyTests(unittest.TestCase):

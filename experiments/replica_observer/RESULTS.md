@@ -121,3 +121,12 @@ The [replay](replay.py) excludes preparation, publication and separate
 receipt checks from the timers. The study measures a local SQLite
 workflow with scripted evidence. It gives no model accuracy, remote
 service latency or physical low-end PC performance estimate.
+
+## Replaying after the reader update
+
+For the measured source use the [original checkout](https://github.com/Abhishekpundir23/premisewire/tree/242a20475da7ac3f1e5d8f1a09ca7719b0a1c43f/experiments/replica_observer).
+Version 0.87.0 shares live checks with the prepared reader. This changed
+the implementation fingerprint to
+`a92bce7118fc8d4f905cb5f9ee658e654676fb373e3e184b7613940b6776e84e`.
+The deterministic replay matched every other field of the earlier result.
+The timings above remain those of the original run.

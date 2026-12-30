@@ -92,6 +92,7 @@ from .journal_gaps import analyze_gaps, render_gap_analysis, verify_gap_analysis
 from .journal_store import JournalStore
 from .model import Event, Policy, Rule, WireError
 from .network import capture_network, explain_network, trace_network, verify_trace
+from .prepared_correction import prepare_correction
 from .protocol import (
     canonical,
     cursor,
@@ -114,7 +115,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.86.0"
+__version__ = "0.87.0"
 
 __all__ = [
     "Replica",
@@ -194,6 +195,7 @@ __all__ = [
     "OutboxEntry",
     "enqueue_corrections",
     "retained_corrections",
+    "prepare_correction",
     "correction_answer",
     "refresh_correction_answer",
     "render_correction_answer",
