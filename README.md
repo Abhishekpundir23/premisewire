@@ -162,6 +162,20 @@ measured a median setup cost of 30.318 ms and repeated displays of 0.162 ms
 against 29.984 ms with fresh verification. A one-off read can cost
 less with the original functions.
 
+### Refresh a dashboard together
+
+The [group reader](docs/correction-group.md) checks up to 32 approved
+corrections against one publication. Python can recover a missed update
+once for the whole panel. Node.js can verify the result independently.
+
+```sh
+python3 -m examples.correction_group_demo
+```
+
+For 32 answers at 2,048 events, median recovery fell from 408.77 ms to
+53.04 ms in the [one-CPU study](experiments/correction_group/RESULTS.md).
+If one permission is withdrawn, the reader withholds the whole group.
+
 ### Limit unfinished reviews
 
 Use the [local receiver](docs/correction-receiver.md) when several callers
@@ -1242,7 +1256,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.87.0
+## Scope of v0.88.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

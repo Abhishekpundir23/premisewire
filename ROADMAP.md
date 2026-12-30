@@ -2,7 +2,9 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.87.0
+## What works in 0.88.0
+
+- A [correction group](docs/correction-group.md) checks up to 32 distinct approvals at one publication with one host decision covering all grants. The Python reader can fetch one update for the panel and Node.js verifies the exact group bytes independently.
 
 - A Python assistant can [verify an approved correction once](docs/prepared-correction.md) and reuse that edit for a session. Each request checks the live publication and grant and counts the current reports. The peer packet is unchanged.
 
@@ -475,13 +477,17 @@ In [180 synthetic trials](experiments/replica_observer/RESULTS.md), the observer
 
 Across [96 paired trials](experiments/prepared_correction/RESULTS.md), all prepared readers covered their setup cost within two warm displays. At 2,048 events the median prepared display was 0.162 ms for late corrections and 0.161 ms for early corrections. Late setup cost 30.318 ms. Restarting still requires preparation. The independent Node.js verifier agreed on all 320 replayed requests.
 
-## Next engineering experiments
-
 ### 87. Can one dashboard refresh several answers from a single publication?
 
-Recovery still took a median 48.338 ms for a late correction at 2,048 events. Compare independent refreshes with one shared journal update followed by checks for 2, 8 and 32 different approvals. Require one publication pin per displayed group and a separate live grant for every answer. Test a publication or revocation during rendering, unavailable updates and a restart. Compare against fresh individual answers and a Node.js peer. Measure time until the complete group is available, number of fetches and journal loads, peak memory and refusals. Keep a withdrawn permission from exposing the corresponding answer.
+Across [72 matched pairs](experiments/correction_group/RESULTS.md), both methods used one fetch per missed delivery. For 32 approvals at 2,048 events the group cut median recovery from 408.77 to 53.04 ms and repeat reads from 365.55 to 11.59 ms. Node.js verified 84 answers in six groups. The strict group withheld 936 independently available answers across 72 single-row denials.
 
-### 88. Validate a paid pilot
+## Next engineering experiments
+
+### 88. Which answers can a host safely keep visible when one permission changes?
+
+Compare strict groups with independently authorized sections for a dashboard. Have the host select and authorize the exact visible set before requesting any result. Test revocations, renewals and publication changes across sections and during final display. Require a single publication for all visible rows. Keep denied claims, counts and positions out of the peer message. Compare useful answers displayed, unnecessary refusals, grant reads, bytes, journal loads and latency with fresh individual verification and an independent Node.js peer.
+
+### 89. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

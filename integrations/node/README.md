@@ -498,6 +498,22 @@ those arguments to `verifyCorrectionAnswer`. It checks the current
 authorization and recomputes every field, even when the verdict still
 matches. Keep these packets private and recheck before each display.
 
+### Verify a correction group
+
+Use `verifyCorrectionGroup(bytes, approvals, current, latest)` from
+[correction-group.mjs](correction-group.mjs). Supply an independently
+ordered array of 1–32 distinct approvals. Each is a plain object with
+exactly `data`, `before`, `after`, `edit`, `reviewId` and `generation` as
+for a single correction. Use the checked local journal for `current`.
+
+The host's synchronous `latest()` must return the complete
+[group permission snapshot](../../docs/correction-group.md#supply-a-coherent-permission-check).
+The verifier checks it before and after recomputing all rows. A mismatch
+throws `Current correction group unavailable.` and withholds every row.
+Use `Buffer` or `Uint8Array` for canonical UTF-8 packet bytes up to 32,768
+bytes. The returned object contains the ordered verified `answers` and
+their shared publication pin. See the [peer replay](../../experiments/correction_group/peer.mjs).
+
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.

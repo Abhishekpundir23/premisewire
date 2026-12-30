@@ -74,6 +74,7 @@ from .correction_expansion import (
     verify_expanded_choice,
 )
 from .correction_frame import pack_correction_submission, unpack_correction_submission
+from .correction_group import correction_group, refresh_correction_group, verify_correction_group
 from .correction_outbox import CorrectionDelivery, CorrectionOutbox, CorrectionUpdate
 from .correction_queue import CorrectionQueue
 from .correction_receiver import CorrectionAction, CorrectionReceiver, CorrectionTicket
@@ -115,7 +116,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.87.0"
+__version__ = "0.88.0"
 
 __all__ = [
     "Replica",
@@ -195,6 +196,9 @@ __all__ = [
     "OutboxEntry",
     "enqueue_corrections",
     "retained_corrections",
+    "correction_group",
+    "refresh_correction_group",
+    "verify_correction_group",
     "prepare_correction",
     "correction_answer",
     "refresh_correction_answer",

@@ -6,6 +6,10 @@ and a dashboard should keep showing the latest reports until the review
 closes. The reader verifies the historical change once. It checks the
 current publication, reports and display permission again on every read.
 
+For several approvals that must be shown together, a
+[correction group](correction-group.md) can reuse a single receiving
+journal and check all permissions together.
+
 ## Try a missed delivery
 
 Run the [example](../examples/prepared_correction_demo.py) from a checkout.
