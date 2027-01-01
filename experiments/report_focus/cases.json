@@ -1,0 +1,290 @@
+[
+  {
+    "domain": "Canal lock operations",
+    "labels": [
+      "Lock 2 Upstream Crossings",
+      "Lock 2 Downstream Crossings",
+      "Lock 12 Upstream Crossings",
+      "Lock 12 Downstream Crossings",
+      "Lock 12 Downstream Crossings by Boat Type",
+      "Towpath Closures",
+      "Lock 2 Downstream Crossings by Boat Type"
+    ],
+    "direct": [
+      "Could you bring up Lock 2 Upstream Crossings?",
+      "Can I see the Lock 2 Downstream Crossings sheet?",
+      "Where do I find Lock 12 Upstream Crossings?",
+      "Will you open Lock 12 Downstream Crossings for the overall count?",
+      "Could I check Lock 12 Downstream Crossings by Boat Type?",
+      "Can we look at Towpath Closures before our walk?"
+    ],
+    "indirect": [
+      "How many boats went upriver through the second lock?",
+      "Where is the count of vessels heading down the canal through lock 2?",
+      "Which file counts boats heading upriver through lock 12?",
+      "What was the combined total for all boats going downriver through the twelfth lock?",
+      "Can I compare barges with pleasure boats heading downstream at lock 12?",
+      "Which stretches of the path beside the canal were closed to walkers?"
+    ],
+    "unclear": [
+      "Do we have the numbers for boats going upstream?",
+      "Where are the figures for boats passing through lock 2?"
+    ],
+    "missing": [
+      "Can I see Lock 2 Downstream Crossings by Boat Type?",
+      "What was the average wait to enter lock 12 going upstream?"
+    ]
+  },
+  {
+    "domain": "Museum visitor services",
+    "labels": [
+      "Audio Guide Rentals",
+      "Audio Guide Rentals by Language",
+      "Audio Guide Returns",
+      "Audio Guide Battery Changes",
+      "East Wing Visitor Count",
+      "West Wing Visitor Count",
+      "Audio Guide Rentals by Gallery"
+    ],
+    "direct": [
+      "Which folder has Audio Guide Rentals for the museum as a whole?",
+      "Could you show me Audio Guide Rentals by Language?",
+      "Do you have Audio Guide Returns handy?",
+      "Can I pull up Audio Guide Battery Changes?",
+      "Could I have the East Wing Visitor Count report?",
+      "Where is West Wing Visitor Count stored?"
+    ],
+    "indirect": [
+      "How many listening devices did we rent out in total?",
+      "Can I compare how often people rented the English and Spanish audio tours?",
+      "Which sheet shows how many handsets visitors brought back to the desk?",
+      "How often did staff replace the batteries in the audio guides?",
+      "What was the footfall in the eastern half of the museum?",
+      "How many people entered the wing on the west side?"
+    ],
+    "unclear": [
+      "Can I get the figures for visitors in the wing?",
+      "Which log covers the handsets at the guide desk?"
+    ],
+    "missing": [
+      "Would you open Audio Guide Rentals by Gallery?",
+      "Which file breaks down audio guide returns by language?"
+    ]
+  },
+  {
+    "domain": "Neighbourhood parcel depot",
+    "labels": [
+      "Counter Collections",
+      "Locker Collections",
+      "Locker Collections After Hours",
+      "Small Parcel Storage Days",
+      "Large Parcel Storage Days",
+      "Packing Tape Stock",
+      "Counter Collections After Hours"
+    ],
+    "direct": [
+      "Can you find the Counter Collections report?",
+      "May I check Locker Collections for the full day?",
+      "Where can I see Locker Collections After Hours?",
+      "Could I get a copy of Small Parcel Storage Days?",
+      "Can we bring up Large Parcel Storage Days?",
+      "Which page shows Packing Tape Stock?"
+    ],
+    "indirect": [
+      "How many deliveries did people pick up from the staffed desk?",
+      "How many pickups were made from lockers across all hours combined?",
+      "Do we know how many locker pickups took place outside opening hours?",
+      "How long did the small packages sit in storage?",
+      "Where can I check the number of days we held big parcels?",
+      "How many rolls of tape do we have left for sealing boxes?"
+    ],
+    "unclear": [
+      "Can I check how long we held the packages?",
+      "Where can I see how many deliveries people picked up?"
+    ],
+    "missing": [
+      "Could I look at Counter Collections After Hours?",
+      "How many days did medium parcels spend in storage?"
+    ]
+  },
+  {
+    "domain": "Coffee roastery",
+    "labels": [
+      "Roast Batch Weights",
+      "Roast Batch Weights by Origin",
+      "Light Roast Bag Count",
+      "Dark Roast Bag Count",
+      "Decaf Bag Count",
+      "Grinder Cleaning Dates",
+      "Medium Roast Bag Count"
+    ],
+    "direct": [
+      "Can we review Roast Batch Weights for the overall figures?",
+      "Where is the log called Roast Batch Weights by Origin?",
+      "Will you show me Light Roast Bag Count?",
+      "Can I take another look at Dark Roast Bag Count?",
+      "Do we have the Decaf Bag Count spreadsheet?",
+      "Could you find Grinder Cleaning Dates for me?"
+    ],
+    "indirect": [
+      "Where can I see the total weight of each batch across all origins?",
+      "Can I compare the batch weights for beans from different countries?",
+      "How many bags did we fill with lightly roasted coffee?",
+      "Can I check the number of bags packed with the dark roast?",
+      "Do we have a tally of bags of decaffeinated coffee?",
+      "When did the team last clean the coffee grinder?"
+    ],
+    "unclear": [
+      "Which sheet shows the number of coffee bags?",
+      "Which sheet has figures for the roast batches?"
+    ],
+    "missing": [
+      "Can I open Medium Roast Bag Count?",
+      "Where is the bag count for our espresso blend?"
+    ]
+  },
+  {
+    "domain": "Hotel linen service",
+    "labels": [
+      "Laundry Loads",
+      "Laundry Loads Rewashed",
+      "Bath Towels Sent to Laundry",
+      "Hand Towels Sent to Laundry",
+      "Bed Sheets Sent to Laundry",
+      "Spare Pillowcases",
+      "Bath Mats Sent to Laundry"
+    ],
+    "direct": [
+      "Could I check Laundry Loads for the total number of runs?",
+      "Can you bring up Laundry Loads Rewashed?",
+      "Which sheet is called Bath Towels Sent to Laundry?",
+      "Do you have the report Hand Towels Sent to Laundry?",
+      "Can I see Bed Sheets Sent to Laundry?",
+      "Would you open Spare Pillowcases for the linen cupboard check?"
+    ],
+    "indirect": [
+      "How many loads went through the washers altogether?",
+      "Which list shows loads that needed a second wash?",
+      "How many full size bath towels did we send out to be washed?",
+      "Where did we count the hand towels we sent for washing?",
+      "Can we check how many sheets from the beds went to the laundry?",
+      "How many extra covers for pillows are in reserve?"
+    ],
+    "unclear": [
+      "Where did we record the towels going to the wash?",
+      "Which file tracks the items sent to the laundry?"
+    ],
+    "missing": [
+      "Do you have Bath Mats Sent to Laundry?",
+      "How many pool towels did we send to the laundry?"
+    ]
+  },
+  {
+    "domain": "Recycling centre",
+    "labels": [
+      "Glass Drop Off Weight",
+      "Glass Drop Off Weight by Colour",
+      "Paper Drop Off Weight",
+      "Metal Drop Off Weight",
+      "Paper Bale Count",
+      "Bin Deliveries",
+      "Plastic Drop Off Weight"
+    ],
+    "direct": [
+      "Can you open Glass Drop Off Weight for the combined figure?",
+      "Could we review Glass Drop Off Weight by Colour?",
+      "Where can I find Paper Drop Off Weight?",
+      "Do you have a copy of Metal Drop Off Weight?",
+      "May I see the Paper Bale Count sheet?",
+      "Can I check Bin Deliveries for this week?"
+    ],
+    "indirect": [
+      "How much did all the glass weigh with every colour combined?",
+      "Where can I compare the weights of green and brown glass that came in?",
+      "How many kilos of paper did people bring to the centre?",
+      "What was the weight of the scrap metal dropped off here?",
+      "How many bales of paper did we make?",
+      "Which record shows when the new recycling bins arrived?"
+    ],
+    "unclear": [
+      "Can I get the weight figures for material dropped off here?",
+      "Where can I check the numbers for paper?"
+    ],
+    "missing": [
+      "Can you pull up Plastic Drop Off Weight?",
+      "Which report splits the metal drop off weight by alloy?"
+    ]
+  },
+  {
+    "domain": "Weekend market",
+    "labels": [
+      "Saturday Stall Map",
+      "Sunday Stall Map",
+      "Saturday Stall Vacancies",
+      "Sunday Stall Vacancies",
+      "Sunday Stall Vacancies by Aisle",
+      "Canopy Inventory",
+      "Saturday Stall Vacancies by Aisle"
+    ],
+    "direct": [
+      "Where can I view the Saturday Stall Map?",
+      "Could we check Sunday Stall Map before setting up?",
+      "Can you show the Saturday Stall Vacancies list?",
+      "Can I open Sunday Stall Vacancies for the market total?",
+      "Will you bring up Sunday Stall Vacancies by Aisle?",
+      "Where did we put Canopy Inventory?"
+    ],
+    "indirect": [
+      "Can I see where the stands are laid out on Saturday?",
+      "Which plan shows the positions of all the Sunday booths?",
+      "How many market spaces are still free on Saturday?",
+      "Can I get a single count of open stands across the whole market on Sunday?",
+      "Can I compare the number of empty stalls in each Sunday aisle?",
+      "Do we know how many overhead covers we have for the stands?"
+    ],
+    "unclear": [
+      "Can we check the layout of the stalls?",
+      "How many stalls are still available?"
+    ],
+    "missing": [
+      "Could you open Saturday Stall Vacancies by Aisle?",
+      "Where can I find the stall map for Friday?"
+    ]
+  },
+  {
+    "domain": "Board game publisher",
+    "labels": [
+      "Game Boxes Packed",
+      "Game Boxes Packed for Export",
+      "Missing Cards",
+      "Missing Dice",
+      "Missing Wooden Pieces",
+      "Rulebook Page Count",
+      "Missing Card Sleeves"
+    ],
+    "direct": [
+      "Do we have Game Boxes Packed for the total across all destinations?",
+      "Can we look at Game Boxes Packed for Export?",
+      "Could I open Missing Cards to check the packing errors?",
+      "Where is the Missing Dice report?",
+      "Can I have Missing Wooden Pieces for the assembly meeting?",
+      "Could you bring up Rulebook Page Count?"
+    ],
+    "indirect": [
+      "How many games did we box up in total for all markets?",
+      "How many boxed games were packed for shipment abroad?",
+      "Which file lists playing cards left out of the sets?",
+      "Where did we log absent dice from the game kits?",
+      "Do we have a record of the wooden tokens that were left out?",
+      "How many pages are in the instruction booklet?"
+    ],
+    "unclear": [
+      "Which report lists the components left out of the boxes?",
+      "Which log covers missing dice or cards?"
+    ],
+    "missing": [
+      "Where can I see Missing Card Sleeves?",
+      "How many game boxes were packed for display at conventions?"
+    ]
+  }
+]

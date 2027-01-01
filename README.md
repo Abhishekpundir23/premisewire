@@ -208,6 +208,23 @@ In [64 synthetic withdrawals](experiments/report_questions/RESULTS.md),
 Qwen3 0.6B picked another report 44 times. Exact phrase matching did so
 three times. Keep a separate confirmation step even for a familiar name.
 
+### Ask one shorter question
+
+Three reports start with **Morning Route** and end with **Stops**.
+The [parcel desk](docs/report-focus.md) offers North, South and West,
+then checks the exact name a person confirms. Try `--interactive` and
+choose `a` to see all reports or `0` to decline.
+
+```sh
+export PYTHONPATH=src
+python3 -m examples.report_focus_demo
+```
+
+The [comparison](experiments/report_focus/RESULTS.md) kept every intended
+report reachable. Across 224 scripted requests, checking every partial
+list before declining took 66 extra turns and 9.2% more words than the
+full menu. The short question is optional.
+
 ### Limit unfinished reviews
 
 Use the [local receiver](docs/correction-receiver.md) when several callers
@@ -1288,7 +1305,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.90.0
+## Scope of v0.91.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

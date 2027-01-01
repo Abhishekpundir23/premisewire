@@ -559,6 +559,32 @@ with fresh evidence and permissions. A mismatch throws
 See [the protocol](../../docs/report-menu.md) and
 [the independent replay](../../experiments/report_questions/peer.mjs).
 
+### Ask a shorter question
+
+The [short view](../../docs/report-focus.md) shares the verified full
+menu's ticket. Give the person the heading with every row, a decline
+control and access to all names whenever `more` is true. Keep the
+original bytes, exact full names and current screen with the request.
+
+```js
+import { answerFocus, expandReport, reportFocus } from './report-focus.mjs';
+import { encodeChallenge } from './challenge.mjs';
+
+const offer = reportFocus(question, requestId, panelBytes, current, catalog, latest, resolve);
+const saved = Buffer.from(encodeChallenge(offer));
+const names = offer.rows.map(row =>
+  [offer.prefix, row, offer.suffix].filter(Boolean).join(' '));
+```
+
+With fresh host inputs, call
+`answerFocus(saved, selection, question, requestId, panelBytes, current, catalog, latest, resolve)`
+with the person's exact choice from `names` or `null` for a decline.
+For Show all, first use
+`expandReport(saved, question, requestId, panelBytes, current, catalog, latest, resolve)`.
+Display the returned menu and retain its exact canonical bytes. Use
+`answerReport` with those bytes and the new selection from that full view.
+On any failure withhold the display and request a fresh confirmation.
+
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.

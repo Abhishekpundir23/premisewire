@@ -35,6 +35,10 @@ permissions after the menu appears. Both scenarios exit with code 2 and
 withhold the answer. Even another correction that leaves the status
 supported can change the number of reports behind it.
 
+For similar names, the optional [short question](report-focus.md) can
+display the shared words once and offer the full list on demand. Keep
+the full menu as the default when a person may need every alternative.
+
 ## Connect a host
 
 Use a [panel](correction-panel.md) of **independently meaningful** claims.

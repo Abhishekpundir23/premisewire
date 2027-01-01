@@ -489,13 +489,17 @@ The [panel study](experiments/correction_panel/RESULTS.md) found that an all-or-
 
 In the [report selection study](experiments/report_questions/RESULTS.md), Qwen3 0.6B identified 50 of 64 available reports but picked an alternative in 44 of 64 withdrawals. Even exact matching substituted another report three times. The [confirmation menu](docs/report-menu.md) lets a person choose or decline. Python and Node.js agreed on 232 menus and refused 136 stale selections.
 
-## Next engineering experiments
-
 ### 90. Can one short question distinguish similar reports?
 
-Compare a full menu with a short clarification that shows the distinguishing words in similar names. Keep every permitted report reachable and include a way to decline. Freeze new examples with overlapping names and missing targets. Measure the number of words displayed, extra turns, wrong selections and failures to reach the right name. Repeat after a withdrawal, a renewed grant and a correction. Require a fresh check before display. Separate scripted choices from any evidence about real users.
+The [clarification study](experiments/report_focus/RESULTS.md) kept all 96 intended names on the first screen. Across 224 requests the informed script displayed 19.7% fewer words. Inspecting the full alternatives before declining took 66 extra turns and 9.2% more words. Python and Node.js rejected all 200 stale replies and all 200 stale expansions. Keep the [short question](docs/report-focus.md) optional.
 
-### 91. Validate a paid pilot
+## Next engineering experiments
+
+### 91. Can a desk reveal alternatives without making people read the same rows twice?
+
+Compare the full list, a replacement list after clarification and a view that adds only the other names. Keep the first choices visible with stable identifiers and their original heading. Check whether less repetition reduces the total displayed words, logical lines and wrong selections on new cases. Include reports outside the first group and a decline after expansion. Reject stale requests even when a change affects only a hidden alternative. Keep model suggestions separate from confirmation and measure the cost on one CPU.
+
+### 92. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
