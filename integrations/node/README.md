@@ -514,6 +514,27 @@ Use `Buffer` or `Uint8Array` for canonical UTF-8 packet bytes up to 32,768
 bytes. The returned object contains the ordered verified `answers` and
 their shared publication pin. See the [peer replay](../../experiments/correction_group/peer.mjs).
 
+### Verify a correction panel
+
+Use `verifyCorrectionPanel(bytes, sections, current, latest, resolve)`
+from [correction-panel.mjs](correction-panel.mjs) for a dashboard with
+[independent sections](../../docs/correction-panel.md). Supply a plain
+array of nonempty arrays of distinct approval digests, 1–32 in total.
+The local host decides the layout and supplies the same checked journal
+and canonical group bytes as above. Never derive permissions from the packet.
+
+The synchronous `latest()` callback returns an ordinary group grant for
+exactly the complete sections selected by the host, flattened in their
+original order. Only those digests reach `resolve(digest)`, which returns
+one local approval object in the form used by `verifyCorrectionGroup`.
+Keep all inputs stable through the call. Verification checks the grant
+before resolution and twice more during group verification. On failure,
+suppress the whole result. A fresh request needs a fresh authorization.
+
+The [peer example](../../experiments/correction_panel/peer.mjs) rebuilds
+the local decision and checks the exact packet. Access to the underlying
+journal and evidence requires separate authorization.
+
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.

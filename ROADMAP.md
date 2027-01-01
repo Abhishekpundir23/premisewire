@@ -481,13 +481,17 @@ Across [96 paired trials](experiments/prepared_correction/RESULTS.md), all prepa
 
 Across [72 matched pairs](experiments/correction_group/RESULTS.md), both methods used one fetch per missed delivery. For 32 approvals at 2,048 events the group cut median recovery from 408.77 to 53.04 ms and repeat reads from 365.55 to 11.59 ms. Node.js verified 84 answers in six groups. The strict group withheld 936 independently available answers across 72 single-row denials.
 
-## Next engineering experiments
-
 ### 88. Which answers can a host safely keep visible when one permission changes?
 
-Compare strict groups with independently authorized sections for a dashboard. Have the host select and authorize the exact visible set before requesting any result. Test revocations, renewals and publication changes across sections and during final display. Require a single publication for all visible rows. Keep denied claims, counts and positions out of the peer message. Compare useful answers displayed, unnecessary refusals, grant reads, bytes, journal loads and latency with fresh individual verification and an independent Node.js peer.
+The [panel study](experiments/correction_panel/RESULTS.md) found that an all-or-none dashboard showed 80 of 320 permitted answers in 24 scripted cases. Complete sections of four showed 208. Independent rows showed all 320 in the same bytes as individual verification. All 36 interruptions prevented display. At 32 approvals and 2,048 events, checking the 31 remaining answers took a median 15.419 ms against 18.747 ms with a shared journal and individual readers. Individual readers often won on short histories.
 
-### 89. Validate a paid pilot
+## Next engineering experiments
+
+### 89. Can a small offline assistant answer a question about the right export?
+
+Give an assistant only the claims the host has already authorized for display. Freeze a set of ordinary questions, paraphrases, ambiguous references and requests outside the visible set before evaluating any models. Compare exact matching, a simple lexical baseline and locally available small models on the same choices. Vary option order. Measure correct answers, confident wrong answers, unnecessary clarification, responses to missing claims, latency and peak memory. Keep the host responsible for verification, fresh display permission and rendering. Require a fresh check after a correction or a permission change. Keep model replies and weights outside Git.
+
+### 90. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

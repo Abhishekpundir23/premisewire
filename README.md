@@ -176,6 +176,22 @@ For 32 answers at 2,048 events, median recovery fell from 408.77 ms to
 53.04 ms in the [one-CPU study](experiments/correction_group/RESULTS.md).
 If one permission is withdrawn, the reader withholds the whole group.
 
+### Keep independently authorized sections visible
+
+Use a [correction panel](docs/correction-panel.md) when a team can
+review some exports independently. The host first chooses complete
+sections. Both Python and Node.js reject changes to that decision
+during verification.
+
+```sh
+python3 -m examples.correction_panel_demo
+```
+
+Across [24 synthetic cases](experiments/correction_panel/RESULTS.md),
+a dashboard requiring every row showed 80 of 320 permitted answers.
+Sections of four showed 208. Independently meaningful rows could show all
+320. Keep related answers together whenever a partial view could mislead.
+
 ### Limit unfinished reviews
 
 Use the [local receiver](docs/correction-receiver.md) when several callers
@@ -1256,7 +1272,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.88.0
+## Scope of v0.89.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

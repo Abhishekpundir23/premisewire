@@ -128,3 +128,7 @@ In the [one-CPU study](../experiments/correction_group/RESULTS.md),
 sharing a receiving journal helped most with larger panels. A single
 denial also hid up to 31 independently available results. Group only
 the claims that need a common decision.
+
+If some sections are independently useful, the host can choose
+[complete authorized sections](correction-panel.md) before the first
+lookup. This uses the same group format and leaves strict groups unchanged.
