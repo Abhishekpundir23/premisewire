@@ -535,6 +535,30 @@ The [peer example](../../experiments/correction_panel/peer.mjs) rebuilds
 the local decision and checks the exact packet. Access to the underlying
 journal and evidence requires separate authorization.
 
+### Confirm a report name
+
+Use [report-menu.mjs](report-menu.mjs) for reports that can each be
+displayed independently. The trusted host supplies an ordered plain
+array of `[digest, label]` pairs as `catalog`. The current panel bytes,
+journal, `latest` and `resolve` follow the panel rules above. Keep all
+inputs stable through each synchronous call.
+
+```js
+import { answerReport, reportMenu } from './report-menu.mjs';
+import { encodeChallenge } from './challenge.mjs';
+
+const menu = reportMenu(question, requestId, panelBytes, current, catalog, latest, resolve);
+const saved = Buffer.from(encodeChallenge(menu));
+```
+
+Send only `menu.labels` and the question to an optional selector. Get the
+exact confirmed label from the person or use `null` to decline. Call
+`answerReport(saved, selection, question, requestId, panelBytes, current, catalog, latest, resolve)`
+with fresh evidence and permissions. A mismatch throws
+`Current report unavailable.` Wait for a new confirmation on a fresh menu.
+See [the protocol](../../docs/report-menu.md) and
+[the independent replay](../../experiments/report_questions/peer.mjs).
+
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.

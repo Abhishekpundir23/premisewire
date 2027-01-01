@@ -1,0 +1,242 @@
+[
+  {
+    "domain": "Library circulation",
+    "labels": [
+      "Print Loans",
+      "Digital Loans",
+      "Print Loan Extensions",
+      "Hold Queue",
+      "Digital Loan Extensions"
+    ],
+    "direct": [
+      "Could I get Print Loans for the circulation meeting?",
+      "Where can I find Digital Loans?",
+      "Please open Print Loan Extensions so I can check the figures.",
+      "Do you have a copy of Hold Queue?"
+    ],
+    "indirect": [
+      "I need the checkout numbers for physical books, excluding renewals.",
+      "Which file shows how many ebooks were borrowed?",
+      "Pull up the figures for readers renewing paperbacks.",
+      "Show me the waiting list for reserved titles."
+    ],
+    "unclear": [
+      "Can I see how much borrowing there was?",
+      "Which sheet has the figures for physical books?"
+    ],
+    "missing": [
+      "Could you send Digital Loan Extensions over as well?",
+      "I'd like the monthly count of cancelled holds."
+    ]
+  },
+  {
+    "domain": "Bicycle hire",
+    "labels": [
+      "Bike Repairs",
+      "Overdue Bike Repairs",
+      "Station Occupancy",
+      "Trip Durations",
+      "Station Repairs"
+    ],
+    "direct": [
+      "I'd like Bike Repairs for the whole fleet.",
+      "Switch to Overdue Bike Repairs, please.",
+      "Can we look at Station Occupancy before the planning call?",
+      "Is there a download for Trip Durations?"
+    ],
+    "indirect": [
+      "Get me the full bicycle maintenance log, including jobs finished on time.",
+      "I'm after the list of bikes still in the workshop past their promised finish date.",
+      "How do I get the breakdown of how full the docking sites were?",
+      "Find the one that lists minutes per ride."
+    ],
+    "unclear": [
+      "I need a report for the repair crew.",
+      "Do you have anything on how the hire service is being used?"
+    ],
+    "missing": [
+      "Let's go straight to Station Repairs.",
+      "Which file gives the distance covered on each trip?"
+    ]
+  },
+  {
+    "domain": "Video broadcasts",
+    "labels": [
+      "Replay Starts",
+      "Replay Completion Rates",
+      "Peak Live Viewers",
+      "Stream Interruptions",
+      "Live Chat Volume"
+    ],
+    "direct": [
+      "Could you bring up Replay Starts rather than the completion figures?",
+      "I want the Replay Completion Rates file.",
+      "Can you locate Peak Live Viewers from the broadcast dashboard?",
+      "Please download Stream Interruptions."
+    ],
+    "indirect": [
+      "Show how many times someone pressed play on the recording.",
+      "Get the percentage of on-demand plays that reached the end.",
+      "I'm looking for our largest simultaneous audience while we were on air.",
+      "Which export lists the times the feed cut out?"
+    ],
+    "unclear": [
+      "Give me the replay stats.",
+      "What do you have for the live portion of the show?"
+    ],
+    "missing": [
+      "I was looking for Live Chat Volume during the premiere.",
+      "I'd like average minutes watched per replay."
+    ]
+  },
+  {
+    "domain": "City buses",
+    "labels": [
+      "Route 8 Boardings",
+      "Route 18 Boardings",
+      "Route 8 Delays",
+      "Cancelled Trips",
+      "Route 18 Delays"
+    ],
+    "direct": [
+      "Can you fetch Route 8 Boardings for me?",
+      "I meant Route 18 Boardings, not the figures for the 8.",
+      "Let's use Route 8 Delays for this slide.",
+      "Where's the Cancelled Trips spreadsheet?"
+    ],
+    "indirect": [
+      "I need the passenger pickup count for the number eight bus.",
+      "Bring up the ridership figures for line eighteen.",
+      "Find the data on how far behind schedule the 8 bus ran.",
+      "Send the list of scheduled bus runs that never operated."
+    ],
+    "unclear": [
+      "I'd like some numbers for route eight.",
+      "Can I get the passenger boarding totals?"
+    ],
+    "missing": [
+      "Do we have Route 18 Delays handy?",
+      "Please pull up passenger drop-offs for route 8."
+    ]
+  },
+  {
+    "domain": "3D printing",
+    "labels": [
+      "Print Queue",
+      "Print Queue Delays",
+      "Failed Prints",
+      "Filament Usage",
+      "Failed Print Causes"
+    ],
+    "direct": [
+      "Show the full Print Queue in order.",
+      "Is Print Queue Delays in the export list?",
+      "I need Failed Prints, if you can pull that up.",
+      "Let's check Filament Usage before ordering supplies."
+    ],
+    "indirect": [
+      "Open the list of jobs waiting for a printer.",
+      "I'm interested in how long jobs waited before a machine became free.",
+      "Which sheet lists the builds that didn't finish successfully?",
+      "Find the breakdown of how much plastic the printers consumed."
+    ],
+    "unclear": [
+      "Can I see some data about the backlog?",
+      "Which file has information on print jobs?"
+    ],
+    "missing": [
+      "Please attach Failed Print Causes.",
+      "Could I get a list of filament deliveries to the lab?"
+    ]
+  },
+  {
+    "domain": "Weather stations",
+    "labels": [
+      "Daily Rainfall",
+      "Hourly Rainfall",
+      "Peak Wind Speeds",
+      "Sensor Outages",
+      "Wind Direction"
+    ],
+    "direct": [
+      "Daily Rainfall is the one I need.",
+      "Can you show Hourly Rainfall instead of the daily summary?",
+      "Pull Peak Wind Speeds into view.",
+      "I'm trying to find the export called Sensor Outages."
+    ],
+    "indirect": [
+      "Find the rain gauge totals for each calendar day.",
+      "I want the precipitation broken down into sixty-minute intervals.",
+      "Which chart gives the speed of the strongest gusts?",
+      "Bring up the periods when the instruments went offline."
+    ],
+    "unclear": [
+      "Send the rain measurements.",
+      "Can I have the precipitation totals for my chart?"
+    ],
+    "missing": [
+      "Open Wind Direction for the field team.",
+      "I need wind speeds averaged over each day."
+    ]
+  },
+  {
+    "domain": "Help desk",
+    "labels": [
+      "Open Tickets",
+      "Reopened Tickets",
+      "First Reply Times",
+      "Total Resolution Times",
+      "Customer Ratings"
+    ],
+    "direct": [
+      "Please find Open Tickets for our backlog review.",
+      "Can we use Reopened Tickets for the retrospective?",
+      "Point me to First Reply Times.",
+      "I meant Total Resolution Times, not how quickly we first responded."
+    ],
+    "indirect": [
+      "Show me all support cases that still need closing.",
+      "Which file tracks cases brought back after being marked solved?",
+      "I need the wait before someone on support answered for the first time.",
+      "Let's look at the elapsed time from a request coming in to its final fix."
+    ],
+    "unclear": [
+      "How do I get the support timing report?",
+      "I'm looking for the ticket status figures."
+    ],
+    "missing": [
+      "Could I take a look at Customer Ratings?",
+      "Send the breakdown of tickets transferred between teams."
+    ]
+  },
+  {
+    "domain": "Radio programming",
+    "labels": [
+      "Song Requests",
+      "Late Night Song Requests",
+      "Repeat Plays",
+      "Listener Count",
+      "Weekend Listener Count"
+    ],
+    "direct": [
+      "Can you pull Song Requests for the entire broadcast day?",
+      "I'd like Late Night Song Requests from the music desk.",
+      "Where did the Repeat Plays export go?",
+      "Bring up Listener Count for our station."
+    ],
+    "indirect": [
+      "Get the complete list of tracks people asked for across all shifts.",
+      "I want the music picks callers asked for during the midnight show.",
+      "Find the figures for tracks that aired more than once.",
+      "Which report tells us the size of our radio audience?"
+    ],
+    "unclear": [
+      "What have we got on requests from callers?",
+      "Send me the stats on songs."
+    ],
+    "missing": [
+      "Could we take Weekend Listener Count to the meeting?",
+      "I was after a list of songs we played for the very first time."
+    ]
+  }
+]

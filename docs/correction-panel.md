@@ -123,3 +123,7 @@ for the current counts that each answer discloses.
 
 See the [measured availability and cost](../experiments/correction_panel/RESULTS.md)
 for the tradeoff between complete sections and independent answers.
+
+For a question about a single independently meaningful claim, offer
+[a report menu](report-menu.md) and confirm the name before displaying
+its current status.

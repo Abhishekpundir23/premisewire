@@ -192,6 +192,22 @@ a dashboard requiring every row showed 80 of 320 permitted answers.
 Sections of four showed 208. Independently meaningful rows could show all
 320. Keep related answers together whenever a partial view could mislead.
 
+### Confirm which report to open
+
+A print shop has both **Print Queue** and **Print Queue Delays**.
+Try the [offline menu](docs/report-menu.md) to see how the desk checks a
+selection before returning a status. Add `--interactive` to choose for
+yourself or `--scenario revoked` to remove access while the menu is open.
+
+```sh
+export PYTHONPATH=src
+python3 -m examples.report_menu_demo
+```
+
+In [64 synthetic withdrawals](experiments/report_questions/RESULTS.md),
+Qwen3 0.6B picked another report 44 times. Exact phrase matching did so
+three times. Keep a separate confirmation step even for a familiar name.
+
 ### Limit unfinished reviews
 
 Use the [local receiver](docs/correction-receiver.md) when several callers
@@ -1272,7 +1288,7 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.89.0
+## Scope of v0.90.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 

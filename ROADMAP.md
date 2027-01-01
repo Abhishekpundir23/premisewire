@@ -485,13 +485,17 @@ Across [72 matched pairs](experiments/correction_group/RESULTS.md), both methods
 
 The [panel study](experiments/correction_panel/RESULTS.md) found that an all-or-none dashboard showed 80 of 320 permitted answers in 24 scripted cases. Complete sections of four showed 208. Independent rows showed all 320 in the same bytes as individual verification. All 36 interruptions prevented display. At 32 approvals and 2,048 events, checking the 31 remaining answers took a median 15.419 ms against 18.747 ms with a shared journal and individual readers. Individual readers often won on short histories.
 
-## Next engineering experiments
-
 ### 89. Can a small offline assistant answer a question about the right export?
 
-Give an assistant only the claims the host has already authorized for display. Freeze a set of ordinary questions, paraphrases, ambiguous references and requests outside the visible set before evaluating any models. Compare exact matching, a simple lexical baseline and locally available small models on the same choices. Vary option order. Measure correct answers, confident wrong answers, unnecessary clarification, responses to missing claims, latency and peak memory. Keep the host responsible for verification, fresh display permission and rendering. Require a fresh check after a correction or a permission change. Keep model replies and weights outside Git.
+In the [report selection study](experiments/report_questions/RESULTS.md), Qwen3 0.6B identified 50 of 64 available reports but picked an alternative in 44 of 64 withdrawals. Even exact matching substituted another report three times. The [confirmation menu](docs/report-menu.md) lets a person choose or decline. Python and Node.js agreed on 232 menus and refused 136 stale selections.
 
-### 90. Validate a paid pilot
+## Next engineering experiments
+
+### 90. Can one short question distinguish similar reports?
+
+Compare a full menu with a short clarification that shows the distinguishing words in similar names. Keep every permitted report reachable and include a way to decline. Freeze new examples with overlapping names and missing targets. Measure the number of words displayed, extra turns, wrong selections and failures to reach the right name. Repeat after a withdrawal, a renewed grant and a correction. Require a fresh check before display. Separate scripted choices from any evidence about real users.
+
+### 91. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 
