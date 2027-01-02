@@ -585,6 +585,34 @@ Display the returned menu and retain its exact canonical bytes. Use
 `answerReport` with those bytes and the new selection from that full view.
 On any failure withhold the display and request a fresh confirmation.
 
+### Keep the original positions
+
+When `offer.more` is true and the person asks for all reports, the
+[append option](../../docs/report-append.md) keeps the heading and
+existing rows. Pass the original `saved` and `names` from the short
+view. Each call to `capture()` supplies fresh host arguments in order
+from `question` through `resolve` for that same request.
+
+```js
+import { answerAppend, appendReports } from './report-append.mjs';
+import { encodeChallenge } from './challenge.mjs';
+
+function addRows(saved, names, capture) {
+  const more = appendReports(saved, ...capture());
+  return { extra: Buffer.from(encodeChallenge(more)), display: names.concat(more.labels) };
+}
+
+function finish(saved, extra, selection, capture) {
+  return answerAppend(saved, extra, selection, ...capture());
+}
+```
+
+Show only the new full names under **Other reports**. Remove the expansion
+action. Keep a decline action and bind each choice to its exact
+`[oneBasedSlot, fullName]` in `display`. Wait for the person to confirm
+a pair or decline with `null`. Keep both byte strings in the host and
+discard the screen on any failure.
+
 ## Check a proposed review step
 
 Use [`checkFollowup`](../../docs/followup.md#nodejs) with the original trace and both independent fingerprints to check how an agent proposes to handle a previously supported decision. It verifies the trace first, then returns the prescribed step, any missing sources and whether the proposal matched. The caller chooses how to present a disagreement. No change is executed.

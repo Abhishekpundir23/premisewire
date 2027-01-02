@@ -2,7 +2,11 @@
 
 The product question is whether a team can keep multiple assistants in agreement as evidence changes, with less effort than it spends reconciling separate logs. The research question is whether reusable reasoning operations let small models delegate precise decisions to a reliable shared representation.
 
-## What works in 0.88.0
+## What works in 0.92.0
+
+- A [full report menu](docs/report-menu.md) lets a person confirm a current answer or decline. A desk can also [ask a short question](docs/report-focus.md) and [add the remaining reports](docs/report-append.md) without moving the first choices. Both Python and Node.js verify the screen and the confirmed position and name against current permissions.
+
+- A [correction panel](docs/correction-panel.md) keeps independently readable sections separate. The host can withdraw one section while still showing permitted reports.
 
 - A [correction group](docs/correction-group.md) checks up to 32 distinct approvals at one publication with one host decision covering all grants. The Python reader can fetch one update for the panel and Node.js verifies the exact group bytes independently.
 
@@ -493,13 +497,17 @@ In the [report selection study](experiments/report_questions/RESULTS.md), Qwen3 
 
 The [clarification study](experiments/report_focus/RESULTS.md) kept all 96 intended names on the first screen. Across 224 requests the informed script displayed 19.7% fewer words. Inspecting the full alternatives before declining took 66 extra turns and 9.2% more words. Python and Node.js rejected all 200 stale replies and all 200 stale expansions. Keep the [short question](docs/report-focus.md) optional.
 
-## Next engineering experiments
-
 ### 91. Can a desk reveal alternatives without making people read the same rows twice?
 
-Compare the full list, a replacement list after clarification and a view that adds only the other names. Keep the first choices visible with stable identifiers and their original heading. Check whether less repetition reduces the total displayed words, logical lines and wrong selections on new cases. Include reports outside the first group and a decline after expansion. Reject stale requests even when a change affects only a hidden alternative. Keep model suggestions separate from confirmation and measure the cost on one CPU.
+The [append study](experiments/report_append/RESULTS.md) kept 229 original rows in place that a replacement list would move. Both readers exposed all 16 targets outside the first view on request. In 256 decisions, checking alternatives before declining cost 5,231 displayed words with [stable positions](docs/report-append.md), 6,180 with replacement and 5,192 with the full list. Keep the full list as the default.
 
-### 92. Validate a paid pilot
+## Next engineering experiments
+
+### 92. Can a desk tell when to show every name immediately?
+
+Test whether a question mentions one report as context and asks for a different one. Compare starting with every name, always offering a shorter question when available and using a simple rule to keep the full list when the evidence is mixed. Freeze the rule before collecting results on new fictional desks. Count first-screen omissions, wrong choices, unnecessary declines, extra turns, displayed words and one-CPU time. Include queries where the requested name is withdrawn. Require explicit confirmation and keep all live checks.
+
+### 93. Validate a paid pilot
 
 Use [the existing alternatives](docs/alternatives.md) to frame the baseline. All 76 workflows resumed in the [LangGraph SQLite replay](integrations/langgraph/README.md). Checking the literal answers and checking references both prevented incorrect deliveries in this simulation. References also kept explicit answer values out of the paused draft.
 

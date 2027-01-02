@@ -109,6 +109,7 @@ from .protocol import (
 from .receipt import receipt, verify
 from .replica_observer import observe_replica
 from .reply import issue_reply, verify_reply
+from .report_append import answer_append, append_reports
 from .report_focus import answer_focus, expand_report, report_focus
 from .report_menu import answer_report, report_menu
 from .review import review
@@ -119,7 +120,7 @@ from .transition import explain_transition
 from .visibility import trace_visibility, verify_visibility
 from .watch import Watch
 
-__version__ = "0.91.0"
+__version__ = "0.92.0"
 
 __all__ = [
     "Replica",
@@ -205,6 +206,8 @@ __all__ = [
     "correction_panel",
     "refresh_correction_panel",
     "verify_correction_panel",
+    "append_reports",
+    "answer_append",
     "report_focus",
     "expand_report",
     "answer_focus",

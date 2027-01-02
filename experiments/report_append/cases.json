@@ -1,0 +1,322 @@
+[
+  {
+    "domain": "Handwoven rug workshop",
+    "labels": [
+      "Loom Setup Hours",
+      "Yarn Deliveries",
+      "Loom Repair Hours",
+      "Finished Rugs",
+      "Loom Weaving Hours",
+      "Fringe Trimming",
+      "Loom Cleaning Hours"
+    ],
+    "direct": [
+      "Could I check Loom Setup Hours before we plan the next batch?",
+      "Open Yarn Deliveries for this week.",
+      "Where can I find Loom Repair Hours?",
+      "Please show me Finished Rugs.",
+      "Do we have the latest Loom Weaving Hours sheet?",
+      "I need Fringe Trimming for our workshop meeting."
+    ],
+    "indirect": [
+      "How long did it take to get the looms ready for use?",
+      "Which bundles of yarn came in from suppliers?",
+      "How much time did we spend fixing broken looms?",
+      "Where is the list of rugs we completed?",
+      "How many hours did we spend actually weaving at the looms?",
+      "Which pieces had their loose tassels cut to length?"
+    ],
+    "outside": [
+      [3, "Leave the loom setup hours aside. How many floor coverings did we complete?"],
+      [1, "I already have the loom repair hours. Which shipments of thread arrived?"]
+    ],
+    "unclear": [
+      "Can I see the hours we put in on the looms?",
+      "Which file lists the labour hours for loom work?"
+    ],
+    "missing": [
+      "Can I get Loom Cleaning Hours for last week?",
+      "Is there a Loom Idle Hours report?"
+    ]
+  },
+  {
+    "domain": "Travelling planetarium",
+    "labels": [
+      "Lens Replacements",
+      "Dawn Show Attendance",
+      "Telescope Rentals",
+      "Noon Show Attendance",
+      "Meteorite Kit Loans",
+      "Dusk Show Attendance",
+      "Midnight Show Attendance"
+    ],
+    "direct": [
+      "Bring up Lens Replacements for the projection crew.",
+      "Can we check Dawn Show Attendance?",
+      "Please pull up Telescope Rentals.",
+      "Do you have Noon Show Attendance for the last stop?",
+      "I need to review Meteorite Kit Loans.",
+      "Where did we save Dusk Show Attendance?"
+    ],
+    "indirect": [
+      "Which projector lenses have we swapped out?",
+      "How many visitors came to the sunrise screening?",
+      "Where do we track people hiring telescopes?",
+      "What was the audience size for the midday screening?",
+      "Which boxes of space rock samples have we lent out?",
+      "Can I get the head count for the twilight screening?"
+    ],
+    "outside": [
+      [2, "Set aside the noon show attendance. How many stargazing scopes did we hire out?"],
+      [4, "The dawn show attendance can wait. Which sets of space rocks went out on loan?"]
+    ],
+    "unclear": [
+      "How many visitors watched the planetarium show?",
+      "Could you find the audience count for one of our screenings?"
+    ],
+    "missing": [
+      "Do we have Midnight Show Attendance?",
+      "Please show the 3 PM Show Attendance sheet."
+    ]
+  },
+  {
+    "domain": "Miniature golf park",
+    "labels": [
+      "Red Course Scores",
+      "Putter Repairs",
+      "Blue Course Scores",
+      "Gold Course Scores",
+      "Windmill Stoppages",
+      "White Course Scores",
+      "Green Course Scores"
+    ],
+    "direct": [
+      "Find Red Course Scores for today's rounds.",
+      "Is Putter Repairs available?",
+      "Show the Blue Course Scores table.",
+      "Please open Gold Course Scores.",
+      "Could I take a look at Windmill Stoppages?",
+      "Can I have White Course Scores for the weekend?"
+    ],
+    "indirect": [
+      "How many strokes did the players take on the red layout?",
+      "Which golf clubs needed fixing?",
+      "Can I check the round totals on the blue layout?",
+      "What were the players' results on the gold route?",
+      "How often did the windmill obstacle jam?",
+      "Find the stroke totals for the white route."
+    ],
+    "outside": [
+      [4, "Skip the red course scores. When did the spinning sails get stuck?"],
+      [1, "I'm done with the blue course scores. Which clubs needed mending?"]
+    ],
+    "unclear": [
+      "Can I see the results for a round of mini golf?",
+      "Which file has the course totals?"
+    ],
+    "missing": [
+      "Could you look up Green Course Scores?",
+      "Where are the Silver Course Scores?"
+    ]
+  },
+  {
+    "domain": "Stained glass studio",
+    "labels": [
+      "Window Sketches",
+      "Amber Pane Count",
+      "Frame Orders",
+      "Violet Pane Count",
+      "Cracked Sheets",
+      "Clear Pane Count",
+      "Ruby Pane Count"
+    ],
+    "direct": [
+      "Can you bring up Window Sketches?",
+      "I'd like Amber Pane Count for the stocktake.",
+      "Which folder contains Frame Orders?",
+      "Show me Violet Pane Count.",
+      "I need the Cracked Sheets file today.",
+      "Can we review Clear Pane Count?"
+    ],
+    "indirect": [
+      "Where are the preliminary drawings for the new windows?",
+      "How many pieces of amber glass do we have in stock?",
+      "Which frames have we asked the supplier to send?",
+      "How many violet glass panels are left?",
+      "Can I see which sheets of glass have fractures?",
+      "What's the inventory of colourless panes?"
+    ],
+    "outside": [
+      [0, "I have the amber pane count already. Could I see the design drawings for the windows?"],
+      [4, "Put the violet pane count aside. Which whole sheets have fractures?"]
+    ],
+    "unclear": [
+      "Do we have a count for the coloured glass?",
+      "How many panes are in stock?"
+    ],
+    "missing": [
+      "Could I get Ruby Pane Count?",
+      "Can I check Frosted Pane Count too?"
+    ]
+  },
+  {
+    "domain": "Kite makers guild",
+    "labels": [
+      "Silk Tail Orders",
+      "Bamboo Spar Lengths",
+      "Flying Line Purchases",
+      "Cotton Tail Orders",
+      "Launch Failures",
+      "Sail Patterns",
+      "Foil Tail Orders"
+    ],
+    "direct": [
+      "I need Silk Tail Orders before we cut the fabric.",
+      "Pull up Bamboo Spar Lengths.",
+      "Could we go over Flying Line Purchases?",
+      "Where is Cotton Tail Orders?",
+      "Can I see Launch Failures from the trial day?",
+      "Please find Sail Patterns for the next kite."
+    ],
+    "indirect": [
+      "Which orders specify a tail made from silk?",
+      "How long are the bamboo rods for the kite frames?",
+      "How much string did we buy for flying the kites?",
+      "Which orders are for tails made of cotton?",
+      "Which kites failed to get airborne?",
+      "Where are the cutting templates for the fabric wings?"
+    ],
+    "outside": [
+      [1, "Forget the silk tail orders for a moment. How long are the bamboo rods?"],
+      [4, "I finished checking the cotton tail orders. Which kites never got off the ground?"]
+    ],
+    "unclear": [
+      "Have we got the list of orders for tails?",
+      "How many fabric tails did customers request?"
+    ],
+    "missing": [
+      "Please open Foil Tail Orders.",
+      "Could we check Nylon Tail Orders as well?"
+    ]
+  },
+  {
+    "domain": "Ice carving festival",
+    "labels": [
+      "Ice Block Arrivals",
+      "Swan Carving Times",
+      "Blade Sharpening",
+      "Dragon Carving Times",
+      "Meltwater Volume",
+      "Castle Carving Times",
+      "Bear Carving Times"
+    ],
+    "direct": [
+      "Show the Ice Block Arrivals log.",
+      "Can I check Swan Carving Times?",
+      "Bring up Blade Sharpening for the tool tent.",
+      "I'd like to compare Dragon Carving Times from both days.",
+      "Where is Meltwater Volume recorded?",
+      "Do we have Castle Carving Times?"
+    ],
+    "indirect": [
+      "When did the slabs of ice reach the festival?",
+      "How long did it take to sculpt the swans?",
+      "Which cutting blades were honed?",
+      "How many minutes did we spend sculpting dragons?",
+      "How much water did we collect as the sculptures melted?",
+      "Can I check the hours spent shaping the ice castles?"
+    ],
+    "outside": [
+      [4, "The dragon carving times are sorted. How much liquid did the thaw leave behind?"],
+      [2, "Leave swan carving times for later. Which cutting edges were honed?"]
+    ],
+    "unclear": [
+      "Can I get the carving times for the festival?",
+      "Where can I see how long a sculpture took to finish?"
+    ],
+    "missing": [
+      "Are Bear Carving Times available?",
+      "Can you bring up Eagle Carving Times?"
+    ]
+  },
+  {
+    "domain": "Model railway club",
+    "labels": [
+      "Freight Wagon Builds",
+      "Track Voltage",
+      "Passenger Coach Builds",
+      "Signal Failures",
+      "Locomotive Builds",
+      "Tunnel Clearance",
+      "Caboose Builds"
+    ],
+    "direct": [
+      "Find Freight Wagon Builds for the exhibition.",
+      "Let's check Track Voltage.",
+      "Could I open Passenger Coach Builds?",
+      "Show me Signal Failures since the layout changed.",
+      "Can we review Locomotive Builds?",
+      "Which sheet has Tunnel Clearance?"
+    ],
+    "indirect": [
+      "Which miniature cargo wagons did we assemble?",
+      "How many volts are we supplying to the rails?",
+      "Where are the construction records for the carriages that carry passengers?",
+      "Which trackside signals stopped working?",
+      "What engines have the modellers put together?",
+      "How much headroom is there inside the tunnel?"
+    ],
+    "outside": [
+      [5, "Skip the freight wagon builds. How much room is there under the tunnel roof?"],
+      [3, "I already checked passenger coach builds. Which trackside lights failed?"]
+    ],
+    "unclear": [
+      "What rolling stock did we build?",
+      "Can I see the construction log for one of the train cars?"
+    ],
+    "missing": [
+      "Please show Caboose Builds.",
+      "Is there a Water Tower Builds report?"
+    ]
+  },
+  {
+    "domain": "Shadow puppet troupe",
+    "labels": [
+      "Fox Puppet Cutouts",
+      "Screen Sizes",
+      "Owl Puppet Cutouts",
+      "Lantern Repairs",
+      "Backdrop Sketches",
+      "Fish Puppet Cutouts",
+      "Cat Puppet Cutouts"
+    ],
+    "direct": [
+      "Could you pull up Fox Puppet Cutouts?",
+      "I need to check Screen Sizes.",
+      "Can I see Owl Puppet Cutouts before rehearsal?",
+      "Where is the Lantern Repairs log?",
+      "Open Backdrop Sketches for the scenery crew.",
+      "Please bring up Fish Puppet Cutouts."
+    ],
+    "indirect": [
+      "Where are the fox silhouettes for our shadow figures?",
+      "How wide and tall are the projection screens?",
+      "Show me the owl shapes cut from card.",
+      "Which lamps needed fixing?",
+      "Do you have the draft drawings of the stage backgrounds?",
+      "Where are the fish shapes for the shadow play?"
+    ],
+    "outside": [
+      [3, "Leave the owl puppet cutouts alone. Which lights needed fixing?"],
+      [1, "I'm finished with the fox puppet cutouts. What are the screen dimensions?"]
+    ],
+    "unclear": [
+      "What animal silhouettes have we cut out?",
+      "Which report lists the shapes for the puppets?"
+    ],
+    "missing": [
+      "Can I get Cat Puppet Cutouts?",
+      "Please show Rabbit Puppet Cutouts."
+    ]
+  }
+]

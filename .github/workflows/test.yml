@@ -32,6 +32,6 @@ jobs:
         run: |
           python -m pip wheel . --no-deps -w dist
           python -m pip install dist/*.whl
-          python -m unittest discover -s tests -v
+          python -m tools.parallel_tests
           premisewire example | premisewire check -
           python examples/relay.py

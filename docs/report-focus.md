@@ -88,7 +88,10 @@ and, whenever `more` is true, an action to show all reports.
   A different grant generation or publication invalidates the whole menu
   even if the selected report's status stayed the same.
 
-A choice number is local to the exact screen a person saw. Never reuse it
+To keep the original heading and positions instead, follow the
+[append guide](report-append.md) when `more` is true.
+
+For a replacement list, a choice number is local to the exact screen a person saw. Never reuse it
 across expansion. Authenticate the response and bind it to this screen
 and session. Close the turn after a choice or decline. The library does
 not persist sessions, consume a ticket or distinguish a person's choice

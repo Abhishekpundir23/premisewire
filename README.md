@@ -225,6 +225,22 @@ report reachable. Across 224 scripted requests, checking every partial
 list before declining took 66 extra turns and 9.2% more words than the
 full menu. The short question is optional.
 
+### Show more reports without moving a choice
+
+In the [ferry demo](docs/report-append.md), West stays at number 2 when
+the traveler opens three more reports. The Python and Node.js readers
+check the exact position, full name and current access before answering.
+Add `--interactive` to choose for yourself.
+
+```sh
+export PYTHONPATH=src
+python3 -m examples.report_append_demo
+```
+
+The [comparison](experiments/report_append/RESULTS.md) includes 16 requests
+whose intended report only appears after expansion. The full list remains
+the default and a person confirms the choice.
+
 ### Limit unfinished reviews
 
 Use the [local receiver](docs/correction-receiver.md) when several callers
@@ -1305,12 +1321,12 @@ PYTHONPATH=src python3 -m experiments.transfer.explorer > /tmp/premisewire-trans
 
 A [paired comparison](experiments/paired.md) on the release cases found a purpose-built Python dictionary matched all 404 verdicts, including invalid ones. The engineering question is whether portable rules, shared evidence and traceable corrections reduce work across different applications. The [roadmap](ROADMAP.md) defines how to test that.
 
-## Scope of v0.91.0
+## Scope of v0.92.0
 
 This developer preview targets a small case with explicit rules and known participants. It implements external symbolic reasoning that a model can use. Model internals and weights remain unchanged. A valid proof establishes what follows from the recorded observations. It cannot establish whether an observation was truthful.
 
 A host must authenticate senders, enforce access, select the right session and handle delivery. Treat evidence as untrusted data. Hashes detect mismatches, and anyone with a copy can compute them. Keep the service on loopback. The package supplies no hosted storage, account system, encryption, distributed consensus or release authority. Do not automate consequential actions based on a verdict alone.
 
-Run the suite with `PYTHONPATH=src python3 -m unittest discover -s tests -v`. Node.js 22+ enables the cross-runtime tests. Continuous integration builds and tests an installed wheel on Python 3.11–3.14.
+Run the suite with `PYTHONPATH=src python3 -m unittest discover -s tests -v`. Node.js 22+ enables the cross-runtime tests. Continuous integration builds and tests an installed wheel on Python 3.11–3.14 with [two test workers](docs/parallel-tests.md).
 
 Available for research review. No public distribution license has been granted.
